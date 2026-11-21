@@ -271,7 +271,6 @@ export function importExcalidraw(source: string): CanvasElement[] {
 function externalStyle(element: CanvasPrimitive): { stroke: string; fill: string; strokeWidth: number; opacity: number } {
   if (element.type === "freehand") return { stroke: element.color, fill: "transparent", strokeWidth: element.thickness, opacity: element.opacity ?? 1 };
   if (element.type === "text") return { stroke: element.color, fill: "transparent", strokeWidth: 1, opacity: element.opacity ?? 1 };
-  if (element.type === "schemaTable") return { stroke: "#9ca3af", fill: "#ffffff", strokeWidth: 1, opacity: element.opacity ?? 1 };
   if (element.type === "image") return { stroke: "#6b7280", fill: "transparent", strokeWidth: 1, opacity: element.opacity ?? 1 };
   return { stroke: element.color, fill: element.fillColor ?? "transparent", strokeWidth: element.thickness, opacity: element.opacity ?? 1 };
 }
@@ -287,7 +286,7 @@ export function exportExcalidraw(elements: CanvasElement[]): string {
   const visible = grouped.map(entry => entry.element);
   const groupIdsByElement = new Map(grouped.flatMap(entry => entry.element.id ? [[entry.element.id, entry.groups] as const] : []));
   for (const element of visible) if (element.id) elementIds.set(element.id, id("excalidraw"));
-  for (const element of visible) if (element.id && (element.type === "schemaTable" || element.type === "rectangle" || element.type === "circle" || element.type === "diamond" || element.type === "triangle" || element.type === "flowchart" || element.type === "svgPath") && (element.type === "schemaTable" || !!element.label?.text)) labelIds.set(element.id, id("excalidraw-text"));
+  for (const element of visible) if (element.id && (element.type === "rectangle" || element.type === "circle" || element.type === "diamond" || element.type === "triangle" || element.type === "flowchart" || element.type === "svgPath") && !!element.label?.text) labelIds.set(element.id, id("excalidraw-text"));
   const connectorBounds = new Map<string, { id: string; type: "arrow" }[]>();
   for (const element of visible) if ((element.type === "line" || element.type === "arrow") && element.id) {
     const externalId = elementIds.get(element.id); if (!externalId) continue;
@@ -302,11 +301,9 @@ export function exportExcalidraw(elements: CanvasElement[]): string {
     const base = element.type === "freehand" ? { x: strokeBounds!.x, y: strokeBounds!.y, width: strokeBounds!.w, height: strokeBounds!.h }
       : element.type === "line" || element.type === "arrow" ? { x: Math.min(element.x, element.x + element.w), y: Math.min(element.y, element.y + element.h), width: Math.max(1, Math.abs(element.w)), height: Math.max(1, Math.abs(element.h)) }
       : element.type === "text" ? { x: element.x, y: element.y, width: Math.max(80, element.text.length * element.fontSize * 0.56), height: Math.max(24, element.fontSize * 1.4) }
-        : element.type === "schemaTable" ? { x: element.x, y: element.y, width: element.w, height: element.h }
-          : element.type === "image" ? { x: element.x, y: element.y, width: element.w, height: element.h }
-            : { x: element.x, y: element.y, width: element.w, height: element.h };
+        : { x: element.x, y: element.y, width: element.w, height: element.h };
     const style = externalStyle(element);
-    const type = element.type === "freehand" ? "freedraw" : element.type === "schemaTable" || element.type === "flowchart" || element.type === "triangle" || element.type === "svgPath" ? "rectangle" : element.type === "image" ? "image" : element.type === "circle" ? "ellipse" : element.type;
+    const type = element.type === "freehand" ? "freedraw" : element.type === "flowchart" || element.type === "triangle" || element.type === "svgPath" ? "rectangle" : element.type === "image" ? "image" : element.type === "circle" ? "ellipse" : element.type;
     const labelId = element.id ? labelIds.get(element.id) : undefined;
     const boundElements = [...(element.id ? connectorBounds.get(element.id) ?? [] : []), ...(labelId ? [{ id: labelId, type: "text" as const }] : [])];
     const common: Record<string, unknown> = {
@@ -346,16 +343,16 @@ export function exportExcalidraw(elements: CanvasElement[]): string {
     }
     external.push(common);
     const shapeElement = element.type === "rectangle" || element.type === "circle" || element.type === "diamond" || element.type === "triangle" || element.type === "flowchart" || element.type === "svgPath" ? element : undefined;
-    const label = element.type === "schemaTable" ? [element.name, ...element.columns.map(column => `${column.primaryKey ? "◆ " : ""}${column.name}: ${column.dataType}`)].join("\n") : shapeElement ? textForShape(shapeElement) : undefined;
+    const label = shapeElement ? textForShape(shapeElement) : undefined;
     if (label && labelId) external.push({
       id: labelId, type: "text", x: base.x, y: base.y, width: base.width, height: base.height,
-      angle: common.angle, strokeColor: element.type === "schemaTable" ? "#111827" : shapeElement?.label?.color ?? "#111827", backgroundColor: "transparent",
+      angle: common.angle, strokeColor: shapeElement?.label?.color ?? "#111827", backgroundColor: "transparent",
       fillStyle: "solid", strokeWidth: 1, strokeStyle: "solid", roughness: 0, opacity: Math.round(style.opacity * 100),
       groupIds: common.groupIds, frameId: null, roundness: null, seed: Math.floor(Math.random() * 2_147_483_647), version: 1,
       versionNonce: Math.floor(Math.random() * 2_147_483_647), isDeleted: false, boundElements: null, updated: Date.now(),
       link: null, locked: element.locked ?? false, text: label, originalText: label,
-      fontSize: element.type === "schemaTable" ? element.fontSize ?? 14 : shapeElement?.label?.fontSize ?? 16,
-      fontFamily: shapeElement?.label?.fontFamily === "hand" ? 1 : shapeElement?.label?.fontFamily === "mono" ? 3 : 2, fontWeight: shapeElement?.label?.bold ? "bold" : "normal", fontStyle: shapeElement?.label?.italic ? "italic" : "normal", textAlign: shapeElement?.label?.textAlign ?? "center", verticalAlign: shapeElement?.label?.verticalAlign === "top" ? "top" : shapeElement?.label?.verticalAlign === "bottom" ? "bottom" : "middle", baseline: element.type === "schemaTable" ? element.fontSize ?? 14 : shapeElement?.label?.fontSize ?? 16,
+      fontSize: shapeElement?.label?.fontSize ?? 16,
+      fontFamily: shapeElement?.label?.fontFamily === "hand" ? 1 : shapeElement?.label?.fontFamily === "mono" ? 3 : 2, fontWeight: shapeElement?.label?.bold ? "bold" : "normal", fontStyle: shapeElement?.label?.italic ? "italic" : "normal", textAlign: shapeElement?.label?.textAlign ?? "center", verticalAlign: shapeElement?.label?.verticalAlign === "top" ? "top" : shapeElement?.label?.verticalAlign === "bottom" ? "bottom" : "middle", baseline: shapeElement?.label?.fontSize ?? 16,
       containerId: common.id, autoResize: false, lineHeight: 1.25,
     });
   }
@@ -542,7 +539,7 @@ export async function importDrawio(source: string): Promise<CanvasElement[]> {
       const title = plainLabel(cell.getAttribute("value") ?? "");
       const group: GroupElement = {
         type: "group", id: groupId, elements: children,
-        ...(geometry ? { componentBounds: { x: numberAttr(geometry, "x", 0) + offset.x, y: numberAttr(geometry, "y", 0) + offset.y, w: clamp(numberAttr(geometry, "width", 1), 1, 100_000), h: clamp(numberAttr(geometry, "height", 1), 1, 100_000) } } : {}),
+        ...(geometry ? { bounds: { x: numberAttr(geometry, "x", 0) + offset.x, y: numberAttr(geometry, "y", 0) + offset.y, w: clamp(numberAttr(geometry, "width", 1), 1, 100_000), h: clamp(numberAttr(geometry, "height", 1), 1, 100_000) } } : {}),
         ...(title ? { container: { kind: "container", name: title, showBorder: false, showLabel: true, clipChildren: false, autoResize: false, padding: 0 } as ContainerMetadata } : {}),
       };
       grouped.set(groupId, group);
@@ -667,8 +664,8 @@ export function exportDrawio(elements: CanvasElement[]): string {
       continue;
     }
     let bounds: { x: number; y: number; w: number; h: number }; let label = ""; let shape = "rectangle"; let color = style.stroke; let fill = style.fill; let fontColor = "#111827"; let fontSize = 16; let bold = false; let italic = false; let underline = false; let align = "center"; let verticalAlign = "middle"; let rotation = 0;
-    if (element.type === "schemaTable") { bounds = { x: element.x, y: element.y, w: element.w, h: element.h }; label = [element.name, ...element.columns.map(column => `${column.primaryKey ? "◆ " : ""}${column.name}: ${column.dataType}`)].join("\n"); }
-    else if (element.type === "text") { bounds = { x: element.x, y: element.y, w: Math.max(80, element.text.length * element.fontSize * 0.56), h: Math.max(24, element.fontSize * 1.4) }; label = element.text; shape = "text"; color = element.color; fontColor = element.color; fontSize = element.fontSize; bold = !!element.bold; italic = !!element.italic; underline = !!element.underline; align = element.textAlign ?? "left"; rotation = element.rotation ?? 0; }
+
+    if (element.type === "text") { bounds = { x: element.x, y: element.y, w: Math.max(80, element.text.length * element.fontSize * 0.56), h: Math.max(24, element.fontSize * 1.4) }; label = element.text; shape = "text"; color = element.color; fontColor = element.color; fontSize = element.fontSize; bold = !!element.bold; italic = !!element.italic; underline = !!element.underline; align = element.textAlign ?? "left"; rotation = element.rotation ?? 0; }
     else { bounds = { x: element.x, y: element.y, w: element.w, h: element.h }; label = element.label?.text ?? ""; shape = drawioShape(element); fontSize = element.label?.fontSize ?? 16; color = element.color; fontColor = element.label?.color ?? "#111827"; fill = element.fillColor ?? "none"; bold = element.label?.bold ?? false; italic = element.label?.italic ?? false; underline = element.label?.underline ?? false; align = element.label?.textAlign ?? "center"; verticalAlign = element.label?.verticalAlign ?? "middle"; rotation = element.rotation ?? 0; }
     const fillOpacityValue = element.type === "rectangle" || element.type === "circle" || element.type === "diamond" || element.type === "triangle" || element.type === "flowchart" ? element.fillOpacity : undefined;
     const fillOpacity = fillOpacityValue === undefined ? "" : `fillOpacity=${Math.round(fillOpacityValue * 100)};`;

@@ -67,7 +67,7 @@ export const WINDOWS_BRUSH_VARIANTS = [
 
 export type WindowsToolDefinition = {
   label: string;
-  group: "navigation" | "ink" | "connectors" | "shapes" | "content" | "components" | "precision";
+  group: "navigation" | "ink" | "connectors" | "shapes" | "content" | "precision";
   kind: "tool" | "mode" | "action" | "panel";
   defaultPlacement: "toolbar" | "more" | "shapePalette";
   iconPath: string;
@@ -101,11 +101,10 @@ export const WINDOWS_TOOL_CATALOG = {
   flowchart: { label: "Flowchart shapes", group: "shapes", kind: "tool", defaultPlacement: "toolbar", iconPath: "M4 4h6v6H4zM14 4h6v6h-6zM9 14l4 0 3 3-3 3H9l-3-3z", shortcut: "F", properties: [...shapeProperties, "shape"] },
   text: { label: "Text", group: "content", kind: "tool", defaultPlacement: "toolbar", iconPath: "M5 6h14M12 6v13M8 19h8", shortcut: "T", properties: ["strokeColor", "opacity", "fontSize", "fontFamily", "bold", "italic", "underline", "textAlign", "listType"] },
   image: { label: "Image", group: "content", kind: "action", defaultPlacement: "toolbar", iconPath: "M4 5h16v14H4zM8 14l3-3 5 5m-4-2 2-2 4 4M9 9h.01", properties: [] },
-  componentLibrary: { label: "Components", group: "components", kind: "panel", defaultPlacement: "toolbar", iconPath: "M3 4h8v8H3zM14 4h7v6h-7zM3 15h8v5H3zM14 13h7v7h-7z", properties: [] },
   bucket: { label: "Fill bucket", group: "content", kind: "tool", defaultPlacement: "more", iconPath: "M4 14l6-6 8 8-6 6H4zM10 8l3-3 8 8-3 3M18 19h.01", shortcut: "B", properties: ["fillColor"] },
   crop: { label: "Crop image", group: "content", kind: "tool", defaultPlacement: "more", iconPath: "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8h8v8H8z", shortcut: "X", properties: [] },
   measure: { label: "Measure distance", group: "precision", kind: "mode", defaultPlacement: "more", iconPath: "M4 19 19 4l2 2L6 21H4zM8 15l2 2m1-5 2 2m1-5 2 2", shortcut: "M", properties: [] },
-  codeData: { label: "Code & data", group: "precision", kind: "panel", defaultPlacement: "toolbar", iconPath: "M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z", properties: [] },
+  codeData: { label: "Live diagram editor", group: "precision", kind: "panel", defaultPlacement: "toolbar", iconPath: "M4 5h6l2 2-2 2H4m16 4h-6l-2 2 2 2h6M9 12l-2 2 2 2m6-8 2 2-2 2", properties: [] },
   pathEdit: { label: "Edit selected path nodes", group: "precision", kind: "mode", defaultPlacement: "toolbar", iconPath: "M5 5v14h14M5 5l14 14M5 12h7m0-7v7", properties: [], requiresSelection: true },
   frame: { label: "Create frame from selection", group: "precision", kind: "action", defaultPlacement: "toolbar", iconPath: "M3 4h18v16H3zM7 8h10v8H7z", properties: [], requiresSelection: true },
 } as const satisfies Record<ToolbarItem, WindowsToolDefinition>;

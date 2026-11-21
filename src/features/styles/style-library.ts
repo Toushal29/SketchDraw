@@ -93,7 +93,7 @@ const isConnectorType = (element: Element) => element.type === "line" || element
 const isShapeType = (element: Element): element is ShapeElement => element.type === "rectangle" || element.type === "circle" || element.type === "diamond" || element.type === "triangle" || element.type === "flowchart" || element.type === "svgPath" || isConnectorType(element);
 
 /** Groups whose children are styled individually when a token is applied to a selection. */
-export const isStructuralGroup = (element: Element): boolean => element.type === "group" && !element.note && !element.libraryComponent && !element.container && !element.masterId;
+export const isStructuralGroup = (element: Element): boolean => element.type === "group" && !element.note && !element.container;
 
 function readSlot(element: Element, slot: StyleSlot): SlotValues | undefined {
   if (element.type === "freehand") return slot === "stroke" ? { color: element.color } : slot === "strokeStyle" ? { thickness: element.thickness } : undefined;
@@ -112,13 +112,7 @@ function readSlot(element: Element, slot: StyleSlot): SlotValues | undefined {
     if (slot === "strokeStyle") return { thickness: element.container.borderThickness ?? null, lineStyle: element.container.borderStyle ?? "solid" };
     return undefined;
   }
-  const component = element.libraryComponent;
-  if (!component) return undefined;
-  if (slot === "stroke") return { color: component.styleOverrides?.color ?? null };
-  if (slot === "fill") return { color: component.styleOverrides?.fillColor ?? null };
-  if (slot === "strokeStyle") return { lineStyle: component.styleOverrides?.lineStyle ?? "solid" };
-  if (slot === "text") return { color: component.textStyle?.color ?? null };
-  return { fontSize: component.textStyle?.fontSize ?? null, fontFamily: component.textStyle?.fontFamily ?? "sans", bold: !!component.textStyle?.bold, italic: !!component.textStyle?.italic, underline: !!component.textStyle?.underline, textAlign: component.textStyle?.textAlign ?? "left" };
+  return undefined;
 }
 
 function writeSlot(element: Element, slot: StyleSlot, values: SlotValues): Element {
@@ -141,14 +135,6 @@ function writeSlot(element: Element, slot: StyleSlot, values: SlotValues): Eleme
     if (slot === "strokeStyle") return { ...element, container: { ...element.container, ...(thickness ? { borderThickness: Math.min(24, thickness) } : {}), ...(lineStyle ? { borderStyle: lineStyle } : {}) } };
     return element;
   }
-  const component = element.libraryComponent;
-  if (!component) return element;
-  const overrides = component.styleOverrides ?? {};
-  if (slot === "stroke" && color) return { ...element, libraryComponent: { ...component, styleOverrides: { ...overrides, color } } };
-  if (slot === "fill" && color) return { ...element, libraryComponent: { ...component, styleOverrides: { ...overrides, fillColor: color, fillOpacity: overrides.fillOpacity ?? 1 } } };
-  if (slot === "strokeStyle" && lineStyle) return { ...element, libraryComponent: { ...component, styleOverrides: { ...overrides, lineStyle } } };
-  if (slot === "text" && color) return { ...element, libraryComponent: { ...component, textStyle: { ...component.textStyle, color } } };
-  if (slot === "textStyle") return { ...element, libraryComponent: { ...component, textStyle: { ...component.textStyle, ...textFieldPatch(values) } } };
   return element;
 }
 

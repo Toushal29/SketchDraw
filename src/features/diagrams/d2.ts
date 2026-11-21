@@ -1,5 +1,4 @@
-import type { D2Metadata, Element, FlowchartShape, GroupElement, SchemaConstraint, SchemaField, SchemaTableElement, ShapeElement } from "../../model";
-import { buildLibraryComponent } from "../components/library-components";
+import type { D2Metadata, Element, FlowchartShape, GroupElement, ShapeElement } from "../../model";
 import { elementBounds, unionBounds } from "../canvas/bounds";
 
 type D2Direction = "up" | "down" | "right" | "left";
@@ -419,23 +418,19 @@ export function d2ToDiagram(source: string): Element[] {
     const basic = standard[node.shape];
     if (basic) return { type: basic, ...common };
     if (flowMap[node.shape]) return { type: "flowchart", flowchartShape: flowMap[node.shape], ...common };
-    return { type: "rectangle", componentRole: `d2-shape-fallback:${node.shape}`, ...common };
+    return { type: "rectangle", ...common };
   };
-  const classElement = (node: D2Node): GroupElement => {
+  const classElement = (node: D2Node): ShapeElement => {
     const attributes = node.rows.filter(row => row.name.startsWith("field:")).map(row => row.name.slice(6));
     const methods = node.rows.filter(row => row.name.startsWith("method:")).map(row => row.name.slice(7));
-    const base = buildLibraryComponent("uml-class", node.x, node.y);
-    const componentFields = (base.libraryComponent?.componentFields ?? []).map(field => field.key === "attributes" ? { ...field, value: attributes.join("\n") } : field.key === "methods" ? { ...field, value: methods.join("\n") } : field);
-    return { ...base, id: elementId("d2-class", node.path), liveKey: node.path, d2: metadata(node), componentRole: `d2-class:${node.path}`, componentBounds: { x: node.x, y: node.y, w: node.w, h: node.h }, libraryComponent: { ...base.libraryComponent!, label: node.label || node.id, componentFields }, ...(node.icon ? { altText: `D2 icon: ${node.icon}`, tooltip: `D2 icon: ${node.icon}` } : {}) };
+    const labelText = [node.label || node.id, ...attributes.map(a => `  ${a}`), ...(methods.length ? ["──────────", ...methods.map(m => `  ${m}`)] : [])].join("\n");
+    return { type: "rectangle", id: elementId("d2-class", node.path), liveKey: node.path, d2: metadata(node), x: node.x, y: node.y, w: node.w, h: node.h, color: color(node), thickness: node.strokeWidth ?? 2, fillColor: node.fill ?? "#ffffff", edgeStyle: "sharp" as const, label: { text: labelText, color: node.fontColor ?? "#172033", fontSize: node.fontSize ?? 13, fontFamily: "mono" as const, bold: false, italic: false, underline: false, textAlign: "left" as const, listType: "none" as const, verticalAlign: "top" as const }, ...(node.icon ? { altText: `D2 icon: ${node.icon}`, tooltip: `D2 icon: ${node.icon}` } : {}) };
   };
-  const tableElement = (node: D2Node): SchemaTableElement => {
-    const fields: SchemaField[] = node.rows.map((row, index) => {
-      const references = row.constraints.find(item => item.startsWith("references:"))?.slice("references:".length);
-      const [foreignTable, foreignColumn] = references?.split(/\.(?=[^.]+$)/) ?? [];
-      return { id: elementId("d2-column", `${node.path}-${row.name}-${index}`), name: row.name, dataType: row.type, primaryKey: row.constraints.includes("primary_key"), nullable: row.constraints.includes("not_null") || row.constraints.includes("NOT NULL") || row.constraints.includes("primary_key") ? false : undefined, ...(foreignTable ? { foreignTable, foreignColumn } : {}) };
-    });
-    const constraints: SchemaConstraint[] = [...node.rows.filter(row => row.constraints.includes("unique")).map(row => ({ kind: "unique" as const, columns: [row.name] })), ...node.rows.filter(row => row.constraints.includes("foreign_key") && !row.constraints.some(value => value.startsWith("references:"))).map(row => ({ kind: "foreign-key" as const, columns: [row.name] }))];
-    return { type: "schemaTable", id: elementId("d2-table", node.path), liveKey: node.path, d2: metadata(node), name: node.label || node.id, x: node.x, y: node.y, w: node.w, h: node.h, columns: fields, schemaDiagramId: "d2-import", schemaSource: "", ...(constraints.length ? { constraints } : {}) };
+  const tableElement = (node: D2Node): ShapeElement => {
+    const headerLine = node.label || node.id;
+    const rowLines = node.rows.map(row => `  ${row.name}: ${row.type}${row.constraints.includes("primary_key") ? " (PK)" : ""}`);
+    const labelText = [headerLine, "──────────", ...rowLines].join("\n");
+    return { type: "rectangle", id: elementId("d2-table", node.path), liveKey: node.path, d2: metadata(node), x: node.x, y: node.y, w: node.w, h: node.h, color: color(node), thickness: node.strokeWidth ?? 2, fillColor: node.fill ?? "#ffffff", edgeStyle: "sharp" as const, label: { text: labelText, color: node.fontColor ?? "#172033", fontSize: node.fontSize ?? 12, fontFamily: "mono" as const, bold: false, italic: false, underline: false, textAlign: "left" as const, listType: "none" as const, verticalAlign: "top" as const }, ...(node.icon ? { altText: `D2 icon: ${node.icon}`, tooltip: `D2 icon: ${node.icon}` } : {}) };
   };
   for (const node of allNodes) {
     if (sequence || node.children.length) continue;
@@ -450,7 +445,7 @@ export function d2ToDiagram(source: string): Element[] {
       const id = elementId("d2-sequence", node.path); const messageHeight = Math.max(1, edges.length) * 58;
       const header: ShapeElement = { type: "rectangle", id: `${id}-header`, liveKey: node.path, d2: { ...metadata(node), sequenceKind: "participant", sequenceOrder: index }, x: node.x, y: node.y, w: node.w, h: 46, color: color(node), thickness: node.strokeWidth ?? 1.5, fillColor: node.fill ?? "#f4f7fa", label: { text: node.label || node.id, color: node.fontColor ?? "#172033", fontSize: node.fontSize ?? 14, fontFamily: "sans", bold: true, italic: false, underline: false, textAlign: "center", listType: "none", verticalAlign: "middle" } };
       const lifeline: ShapeElement = { type: "line", id: `${id}-lifeline`, x: node.x + node.w / 2, y: node.y + 46, w: 0, h: messageHeight, color: "#94a3b8", thickness: 1.2, lineStyle: "dashed" };
-      const group: GroupElement = { type: "group", id, liveKey: node.path, d2: { ...metadata(node), sequenceKind: "participant", sequenceOrder: index }, componentRole: `d2-sequence-participant:${node.path}`, elements: [header, lifeline], componentBounds: { x: node.x, y: node.y, w: node.w, h: 46 + messageHeight }, container: { kind: "container", name: node.label || node.id, showBorder: false, showLabel: false, clipChildren: false, autoResize: false, padding: 0 } };
+      const group: GroupElement = { type: "group", id, liveKey: node.path, d2: { ...metadata(node), sequenceKind: "participant", sequenceOrder: index }, elements: [header, lifeline], bounds: { x: node.x, y: node.y, w: node.w, h: 46 + messageHeight }, container: { kind: "container", name: node.label || node.id, showBorder: false, showLabel: false, clipChildren: false, autoResize: false, padding: 0 } };
       participantGroups.set(node.path, group); elementByPath.set(node.path, group);
     }
     const messageElements: ShapeElement[] = edges.map((edge, index) => {
@@ -458,11 +453,11 @@ export function d2ToDiagram(source: string): Element[] {
       if (!from || !to) throw new Error("D2 sequence message refers to an unknown participant.");
       const actualFrom = edge.direction === "reverse" ? to : from; const actualTo = edge.direction === "reverse" ? from : to;
       const fromGroup = participantGroups.get(actualFrom.path)!; const toGroup = participantGroups.get(actualTo.path)!;
-      const fromBounds = fromGroup.componentBounds!; const toBounds = toGroup.componentBounds!;
+      const fromBounds = fromGroup.bounds ?? { x: 0, y: 0, w: 0, h: 0 }; const toBounds = toGroup.bounds ?? { x: 0, y: 0, w: 0, h: 0 };
       const y = padding + 78 + index * 58; const forward = fromBounds.x <= toBounds.x;
       const startAnchor = { x: forward ? 1 : 0, y: Math.max(0, Math.min(1, (y - fromBounds.y) / fromBounds.h)) };
       const endAnchor = { x: forward ? 0 : 1, y: Math.max(0, Math.min(1, (y - toBounds.y) / toBounds.h)) };
-      return { type: edge.direction === "none" ? "line" : "arrow", id: elementId("d2-message", String(index + 1)), d2: { shape: "sequence-message", sequenceKind: "message", sequenceOrder: edge.order, layout: metadataLayout }, componentRole: `d2-sequence-message:${edge.direction}`, x: forward ? fromBounds.x + fromBounds.w : fromBounds.x, y, w: forward ? toBounds.x - fromBounds.x - fromBounds.w : toBounds.x + toBounds.w - fromBounds.x, h: 0, color: "#64748b", thickness: 1.5, ...(edge.direction === "none" ? { lineRoute: "straight" as const } : { arrowRoute: "straight" as const, endHead: edge.direction === "both" ? "solid" as const : "solid" as const, ...(edge.direction === "both" ? { startHead: "solid" as const } : {}) }), ...(edge.dotted ? { lineStyle: "dotted" as const } : {}), startBinding: { elementId: fromGroup.id!, anchor: startAnchor }, endBinding: { elementId: toGroup.id!, anchor: endAnchor }, ...(edge.label ? { label: { text: edge.label, color: "#475569", fontSize: 12, fontFamily: "sans" as const, bold: false, italic: false, underline: false, textAlign: "center" as const, listType: "none" as const, verticalAlign: "top" as const } } : {}) } as ShapeElement;
+      return { type: edge.direction === "none" ? "line" : "arrow", id: elementId("d2-message", String(index + 1)), d2: { shape: "sequence-message", sequenceKind: "message", sequenceOrder: edge.order, layout: metadataLayout }, x: forward ? fromBounds.x + fromBounds.w : fromBounds.x, y, w: forward ? toBounds.x - fromBounds.x - fromBounds.w : toBounds.x + toBounds.w - fromBounds.x, h: 0, color: "#64748b", thickness: 1.5, ...(edge.direction === "none" ? { lineRoute: "straight" as const } : { arrowRoute: "straight" as const, endHead: edge.direction === "both" ? "solid" as const : "solid" as const, ...(edge.direction === "both" ? { startHead: "solid" as const } : {}) }), ...(edge.dotted ? { lineStyle: "dotted" as const } : {}), startBinding: { elementId: fromGroup.id!, anchor: startAnchor }, endBinding: { elementId: toGroup.id!, anchor: endAnchor }, ...(edge.label ? { label: { text: edge.label, color: "#475569", fontSize: 12, fontFamily: "sans" as const, bold: false, italic: false, underline: false, textAlign: "center" as const, listType: "none" as const, verticalAlign: "top" as const } } : {}) } as ShapeElement;
     });
     return [...messageElements, ...participants.map(node => participantGroups.get(node.path)!)];
   }
@@ -476,15 +471,16 @@ export function d2ToDiagram(source: string): Element[] {
     });
     const bounds = unionBounds(contents.map(elementBounds));
     const padding = 20;
-    const group: GroupElement = { type: "group", id: elementId("d2-group", node.path), liveKey: node.path, d2: metadata(node), componentRole: `d2-container:${node.path}`, elements: contents, componentBounds: bounds ? { x: bounds.x - padding, y: bounds.y - padding, w: bounds.w + padding * 2, h: bounds.h + padding * 2 } : { x: node.x, y: node.y, w: node.w, h: node.h }, container: { kind: "container", name: node.label || node.id, showBorder: true, showLabel: true, borderColor: node.stroke ?? "#64748b", borderThickness: node.strokeWidth ?? 1.5, background: node.fill, clipChildren: false, autoResize: false, padding } };
+    const cb = bounds ? { x: bounds.x - padding, y: bounds.y - padding, w: bounds.w + padding * 2, h: bounds.h + padding * 2 } : { x: node.x, y: node.y, w: node.w, h: node.h };
+    const group: GroupElement = { type: "group", id: elementId("d2-group", node.path), liveKey: node.path, d2: metadata(node), elements: contents, bounds: cb, container: { kind: "container", name: node.label || node.id, showBorder: true, showLabel: true, borderColor: node.stroke ?? "#64748b", borderThickness: node.strokeWidth ?? 1.5, background: node.fill, clipChildren: false, autoResize: false, padding } };
     elementByPath.set(node.path, group);
     return group;
   };
   for (const node of allNodes.filter(item => item.near)) {
     if (node.children.length) continue;
     const item = elementByPath.get(node.path);
-    if (item && (item.type === "rectangle" || item.type === "circle" || item.type === "diamond" || item.type === "flowchart" || item.type === "schemaTable")) { item.x = node.x; item.y = node.y; }
-    else if (item?.type === "group" && item.componentBounds) { item.componentBounds = { ...item.componentBounds, x: node.x, y: node.y }; }
+    if (item && (item.type === "rectangle" || item.type === "circle" || item.type === "diamond" || item.type === "flowchart")) { item.x = node.x; item.y = node.y; }
+    else if (item?.type === "group" && item.bounds) { item.bounds = { ...item.bounds, x: node.x, y: node.y }; }
   }
   for (const node of allNodes.filter(item => item.children.length)) buildContainer(node);
   const resolveEdgeNode = (sourceId: string) => {
@@ -494,7 +490,7 @@ export function d2ToDiagram(source: string): Element[] {
       if (matches.length === 1) return matches[0];
     }
     const parts = sourceId.split(".");
-    for (let index = parts.length - 1; index > 0; index--) { const parent = elementByPath.get(parts.slice(0, index).join(".")); if (parent?.type === "schemaTable") return parent; }
+    for (let index = parts.length - 1; index > 0; index--) { const parent = elementByPath.get(parts.slice(0, index).join(".")); if (parent) return parent; }
     return undefined;
   };
   const connectors: ShapeElement[] = edges.flatMap((edge, index) => {

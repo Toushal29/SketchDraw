@@ -19,7 +19,7 @@ export type ToolLayer = {
 const TOOL_LAYER_LABELS: Record<Element["type"], string> = {
   freehand: "Pen and brushes", rectangle: "Rectangles", circle: "Circles", diamond: "Diamonds", triangle: "Triangles",
   flowchart: "Flowchart symbols", line: "Lines", arrow: "Arrows", svgPath: "SVG vectors", text: "Text", image: "Images",
-  schemaTable: "Schema tables", group: "Groups and cards",
+  group: "Groups and cards",
 };
 
 const ELEMENT_TYPES = new Set(Object.keys(TOOL_LAYER_LABELS));

@@ -1,8 +1,6 @@
-import type { PersonalLibraryData, SketchFile, WindowsSyncMetadata } from "../../model";
+import type { SketchFile, WindowsSyncMetadata } from "../../model";
 
 export { mergeLatestSnapshots } from "../../features/files/snapshot-merge";
-
-const librarySyncEntriesCache = new WeakMap<PersonalLibraryData, [string, string][]>();
 
 export function getWindowsDeviceId() {
   try {
@@ -22,29 +20,7 @@ function snapshotEntries(snapshot: SketchFile): Map<string, string> {
     current.set(`p:${page.id}`, JSON.stringify({ name: page.name, canvasState: page.canvasState }));
     for (const element of page.elements) if (element.id) current.set(`e:${page.id}:${element.id}`, JSON.stringify(element));
   }
-  const library = snapshot.library ?? emptyLibrary();
-  for (const [key, value] of librarySyncEntries(library)) current.set(key, value);
   return current;
-}
-
-function librarySyncEntries(library: PersonalLibraryData): [string, string][] {
-  const cached = librarySyncEntriesCache.get(library);
-  if (cached) return cached;
-  const entries: [string, string][] = [];
-  for (const note of library.quickNotes) entries.push([`w:quick-note:${note.id}`, JSON.stringify(note)]);
-  for (const note of library.studyNotes) entries.push([`w:sn:${note.id}`, JSON.stringify(note)]);
-  for (const card of library.studyCards) entries.push([`w:sc:${card.id}`, JSON.stringify(card)]);
-  for (const article of library.wikiArticles) entries.push([`w:wiki:${article.id}`, JSON.stringify(article)]);
-  for (const entry of library.journalEntries) entries.push([`w:journal:${entry.id}`, JSON.stringify(entry)]);
-  for (const draft of library.writingDrafts) entries.push([`w:writing:${draft.id}`, JSON.stringify(draft)]);
-  for (const source of library.researchSources) entries.push([`w:research:${source.id}`, JSON.stringify(source)]);
-  for (const entry of library.mediaEntries) entries.push([`w:media:${entry.id}`, JSON.stringify(entry)]);
-  librarySyncEntriesCache.set(library, entries);
-  return entries;
-}
-
-function emptyLibrary(): PersonalLibraryData {
-  return { quickNotes: [], studyNotes: [], studyCards: [], wikiArticles: [], journalEntries: [], writingDrafts: [], researchSources: [], mediaEntries: [] };
 }
 
 /** Tracks per-record clocks and deletions while leaving file polling in the app shell. */

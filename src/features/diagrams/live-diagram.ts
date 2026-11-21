@@ -1,19 +1,14 @@
 import type { Element, LiveDiagramFormat, Point } from "../../model";
 import { layoutMermaidFlowchart, layoutMermaidSequence, parseMermaidFlowchart, parseMermaidSequence } from "../../mermaid";
-import { detectExtendedMermaidType, layoutExtendedMermaid } from "./mermaid-extended";
 import { elementBounds, unionBounds } from "../canvas/bounds";
 import { translateElement } from "../canvas/translate";
 import { isConnector } from "../../operations";
 import { plantUmlToDiagram } from "./code-formats";
-import { cloudDiagramFromText } from "./cloud-diagram";
-import { ORG_CHART_EXAMPLE, buildOrgChart } from "./org-chart";
 
 export const LIVE_DIAGRAM_FORMATS: readonly { id: LiveDiagramFormat; label: string; example: string }[] = [
   { id: "mermaid", label: "Mermaid", example: "flowchart TD\n  Start([Start]) --> Check{Ready?}\n  Check -->|Yes| Done[Finish]\n  Check -->|No| Fix[Fix issues]\n  Fix --> Check\n" },
   { id: "plantuml", label: "PlantUML", example: "@startuml\nclass User {\n  id: UUID\n  name: string\n}\nclass Order {\n  id: UUID\n}\nUser \"1\" --> \"many\" Order : places\n@enduml\n" },
   { id: "d2", label: "D2", example: "client: Client\nserver: API server\ndb: Database {shape: cylinder}\nclient -> server: HTTPS\nserver -> db: SQL\n" },
-  { id: "org", label: "Org chart (CSV)", example: ORG_CHART_EXAMPLE },
-  { id: "cloud", label: "Cloud architecture", example: "direction right\nUsers [icon: user]\nVPC {\n  Gateway [icon: aws-api-gateway]\n  Orders [icon: aws-lambda]\n  DB [icon: aws-rds]\n}\nQueue [icon: aws-sqs]\nUsers > Gateway: HTTPS\nGateway > Orders\nOrders > DB: SQL\nOrders > Queue\n" },
 ];
 
 export function isLiveDiagramFormat(value: unknown): value is LiveDiagramFormat { return LIVE_DIAGRAM_FORMATS.some(format => format.id === value); }
@@ -45,11 +40,8 @@ export function loadLiveDiagramParser(format: LiveDiagramFormat): Promise<(sourc
 export function generateLiveDiagram(format: LiveDiagramFormat, source: string, center: Point, sessionId: string, d2Parser?: (source: string) => Element[]): LiveDiagramResult {
   let elements: Element[]; let warnings: string[] = [];
   if (format === "mermaid") {
-    const extended = detectExtendedMermaidType(source);
-    elements = /^\s*sequenceDiagram\b/im.test(source) ? layoutMermaidSequence(parseMermaidSequence(source), center) : extended ? layoutExtendedMermaid(source, center).elements : layoutMermaidFlowchart(parseMermaidFlowchart(source), center);
+    elements = /^\s*sequenceDiagram\b/im.test(source) ? layoutMermaidSequence(parseMermaidSequence(source), center) : layoutMermaidFlowchart(parseMermaidFlowchart(source), center);
   }
-  else if (format === "org") { const built = buildOrgChart(source, center); elements = built.elements; warnings = built.warnings; }
-  else if (format === "cloud") { const built = cloudDiagramFromText(source, center); elements = built.elements; warnings = built.warnings; }
   else {
     const generated = format === "plantuml" ? plantUmlToDiagram(source) : d2Parser ? d2Parser(source) : [];
     if (format === "d2" && !d2Parser) throw new Error("The D2 parser has not been loaded yet.");
@@ -70,8 +62,7 @@ function mentions(line: string, key: string): boolean {
 }
 function labelOf(element: Element): string {
   if (element.type === "text") return element.text;
-  if (element.type === "schemaTable") return element.name;
-  if (element.type === "group") return element.container?.name ?? element.libraryComponent?.label ?? "";
+  if (element.type === "group") return element.container?.name ?? element.note?.title ?? "";
   return "label" in element ? element.label?.text ?? "" : "";
 }
 /** Words in the source that name this object: its key first, then its visible label. */

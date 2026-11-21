@@ -1,15 +1,12 @@
-import type { CanvasState, ComponentMaster, Element, PersonalLibraryData, SketchFile, SketchFileDocumentV3, SketchPage, Theme, WindowsSyncMetadata } from "../../model";
+import type { CanvasState, Element, SketchFile, SketchFileDocumentV4, SketchPage, Theme, WindowsSyncMetadata } from "../../model";
 import { SKETCH_FORMAT_VERSION } from "../../model";
 import { normalizeElement } from "./parse-sketch";
-import { compactComponentMasterForStorage, compactElementForStorage } from "../components/component-storage";
 
-const pageListMarker = "__SKETCHDRAW_PAGE_CHUNKS_V3__";
-const elementListMarker = "__SKETCHDRAW_ELEMENT_CHUNK_V3__";
-const componentMasterListMarker = "__SKETCHDRAW_COMPONENT_MASTER_CHUNKS_V3__";
+const pageListMarker = "__SKETCHDRAW_PAGE_CHUNKS_V4__";
+const elementListMarker = "__SKETCHDRAW_ELEMENT_CHUNK_V4__";
 const NORMALIZED_PAGE_CACHE_BYTES = 4 * 1024 * 1024;
 const SERIALIZED_PAGE_CACHE_BYTES = 4 * 1024 * 1024;
 const normalizedElementCache = new WeakMap<Element, Element | null>();
-const serializedComponentMasterCache = new WeakMap<ComponentMaster, string>();
 
 type NormalizedPageCacheEntry = { elements: Element[]; bytes: number };
 type SerializedPageCacheEntry = { metadataKey: string; block: string; elementsJson: string; bytes: number };
@@ -23,14 +20,12 @@ function estimateElementBytes(element: Element, limit: number): number {
   if (element.type === "freehand") bytes += element.points.length * 64;
   else if (element.type === "text") bytes += element.text.length * 2;
   else if (element.type === "image") bytes += element.dataUrl.length * 2;
-  else if (element.type === "schemaTable") bytes += element.schemaSource.length * 2 + element.columns.length * 160;
   else if (element.type === "group") {
     for (const child of element.elements) {
       bytes += estimateElementBytes(child, limit - bytes);
       if (bytes > limit) return bytes;
     }
     if (element.note) bytes += element.note.content.length * 2 + (element.note.checklist?.items.reduce((total, item) => total + item.text.length * 2 + item.id.length * 2 + 24, 0) ?? 0) + (element.note.title?.length ?? 0) * 2;
-    if (element.mermaid) bytes += element.mermaid.source.length * 2;
   } else if ("label" in element && element.label) bytes += element.label.text.length * 2;
   return bytes;
 }
@@ -76,17 +71,15 @@ function normalizedElements(source: Element[]): Element[] {
 }
 
 function serializedPage(page: SketchPage): string {
-  const metadataKey = JSON.stringify([page.id, page.name, page.canvasState, page.layers, page.visibilityPresets, page.styleLibrary, page.bookmarks, page.prototypeVariables, page.dataSources, page.comments]);
+  const metadataKey = JSON.stringify([page.id, page.name, page.canvasState, page.layers, page.visibilityPresets, page.styleLibrary, page.bookmarks, page.comments]);
   const cached = serializedPageCache.get(page.elements);
   if (cached?.metadataKey === metadataKey) {
     serializedPageCache.delete(page.elements);
     serializedPageCache.set(page.elements, cached);
     return cached.block;
   }
-  // Reuse element JSON when page metadata changes. The v3 file stays compact,
-  // ordinary JSON, so saved documents remain portable and inspectable.
-  const elementsJson = cached?.elementsJson ?? JSON.stringify(page.elements.map(compactElementForStorage));
-  const pageShell = JSON.stringify({ id: page.id, name: page.name, canvasState: page.canvasState, ...(page.layers?.length ? { layers: page.layers } : {}), ...(page.visibilityPresets?.length ? { visibilityPresets: page.visibilityPresets } : {}), ...(page.styleLibrary ? { styleLibrary: page.styleLibrary } : {}), ...(page.bookmarks?.length ? { bookmarks: page.bookmarks } : {}), ...(page.prototypeVariables?.length ? { prototypeVariables: page.prototypeVariables } : {}), ...(page.dataSources?.length ? { dataSources: page.dataSources } : {}), ...(page.comments?.length ? { comments: page.comments } : {}), elements: elementListMarker });
+  const elementsJson = cached?.elementsJson ?? JSON.stringify(page.elements);
+  const pageShell = JSON.stringify({ id: page.id, name: page.name, canvasState: page.canvasState, ...(page.layers?.length ? { layers: page.layers } : {}), ...(page.visibilityPresets?.length ? { visibilityPresets: page.visibilityPresets } : {}), ...(page.styleLibrary ? { styleLibrary: page.styleLibrary } : {}), ...(page.bookmarks?.length ? { bookmarks: page.bookmarks } : {}), ...(page.comments?.length ? { comments: page.comments } : {}), elements: elementListMarker });
   const block = pageShell.replace(`"elements":"${elementListMarker}"`, `"elements":${elementsJson}`);
   const bytes = (block.length + elementsJson.length) * 2;
   if (cached) {
@@ -107,14 +100,6 @@ function serializedPage(page: SketchPage): string {
   return block;
 }
 
-function serializedComponentMaster(master: ComponentMaster): string {
-  const cached = serializedComponentMasterCache.get(master);
-  if (cached) return cached;
-  const encoded = JSON.stringify(compactComponentMasterForStorage(master));
-  serializedComponentMasterCache.set(master, encoded);
-  return encoded;
-}
-
 type CreateSnapshotOptions = {
   pages: SketchPage[];
   activePageId: string;
@@ -122,7 +107,6 @@ type CreateSnapshotOptions = {
   activeCanvasState: CanvasState;
   activeRenderedBoardColor: string;
   theme: Theme;
-  library: PersonalLibraryData;
   windowsSync?: WindowsSyncMetadata;
 };
 
@@ -135,7 +119,7 @@ export function createSketchSnapshot(options: CreateSnapshotOptions): SketchFile
     const invalidIndex = normalized.findIndex(element => !element);
     if (invalidIndex >= 0) {
       const invalid = sourceElements[invalidIndex];
-      throw new Error(`The ${invalid?.type ?? "unknown"} element ${invalid?.id ?? invalidIndex + 1} on “${page.name}” cannot be saved in SketchDraw format v${SKETCH_FORMAT_VERSION}.`);
+      throw new Error(`The ${invalid?.type ?? "unknown"} element ${invalid?.id ?? invalidIndex + 1} on "${page.name}" cannot be saved in SketchDraw format v${SKETCH_FORMAT_VERSION}.`);
     }
     const state = isCurrent ? options.activeCanvasState : page.canvasState;
     const backgroundColor = isCurrent
@@ -148,11 +132,8 @@ export function createSketchSnapshot(options: CreateSnapshotOptions): SketchFile
       elements: normalized as Element[],
       ...(page.layers?.length ? { layers: page.layers } : {}),
       ...(page.visibilityPresets?.length ? { visibilityPresets: page.visibilityPresets } : {}),
-      ...(page.componentMasters?.length ? { componentMasters: page.componentMasters } : {}),
       ...(page.styleLibrary ? { styleLibrary: page.styleLibrary } : {}),
       ...(page.bookmarks?.length ? { bookmarks: page.bookmarks } : {}),
-      ...(page.prototypeVariables?.length ? { prototypeVariables: page.prototypeVariables } : {}),
-      ...(page.dataSources?.length ? { dataSources: page.dataSources } : {}),
       ...(page.comments?.length ? { comments: page.comments } : {}),
     };
   });
@@ -161,28 +142,21 @@ export function createSketchSnapshot(options: CreateSnapshotOptions): SketchFile
     version: SKETCH_FORMAT_VERSION,
     activePageId: options.activePageId || pages[0].id,
     pages,
-    library: options.library,
     ...(options.windowsSync ? { windowsSync: options.windowsSync } : {}),
   };
 }
 
 export function serializeSketchSnapshot(snapshot: SketchFile): string {
-  const componentMasters = [...new Map(snapshot.pages.flatMap(page => page.componentMasters ?? []).map(master => [master.id, master] as const)).values()];
-  const document: SketchFileDocumentV3 = {
+  const document: SketchFileDocumentV4 = {
     format: "SketchDraw",
     version: SKETCH_FORMAT_VERSION,
     canvas: {
       activePageId: snapshot.activePageId,
-      pages: pageListMarker as unknown as SketchFileDocumentV3["canvas"]["pages"],
-      ...(componentMasters.length ? { componentMasters: componentMasterListMarker as unknown as ComponentMaster[] } : {}),
+      pages: pageListMarker as unknown as SketchFileDocumentV4["canvas"]["pages"],
     },
     ...(snapshot.windowsSync ? { windowsSync: snapshot.windowsSync } : {}),
   };
-  let documentJson = JSON.stringify(document);
-  if (componentMasters.length) {
-    const masterChunks = componentMasters.map(serializedComponentMaster).join(",");
-    documentJson = documentJson.replace(`"componentMasters":"${componentMasterListMarker}"`, `"componentMasters":[${masterChunks}]`);
-  }
+  const documentJson = JSON.stringify(document);
   const pageBlocks = snapshot.pages.map(serializedPage).join(",");
   const pageArray = `"pages":[${pageBlocks}]`;
   return documentJson.replace(`"pages":"${pageListMarker}"`, pageArray);

@@ -7,10 +7,6 @@ import { normalizeExternalHref } from "../links/links";
 import { fontCss, themeInk } from "../canvas/rendering";
 import { freehandSvg } from "../canvas/freehand-rendering";
 import { strokeDashPattern } from "../canvas/stroke-style";
-import { modelComponentSvg } from "../components/model-component-renderer";
-import { renderLibraryChartSvg } from "../components/chart-engine";
-import { relationshipDisplayElement } from "../diagrams/relationships";
-import { fitSchemaTableText, schemaTableColors, schemaTableContentInset, schemaTableMetrics, schemaTableRowHeight, schemaTableRowLayout } from "../diagrams/schema-table-layout";
 import { defaultNoteTitle, isMarkdownTableDivider, markdownCells, noteCardPalette, noteCardMaxScroll, noteInlineRuns, wrapNoteMarkup } from "../../notes";
 import { standaloneMarkdownTableRows } from "../../app/markdown-table";
 import { layoutChecklist } from "../notes/checklist";
@@ -19,37 +15,19 @@ type SvgRendererPorts = {
   theme: () => Theme;
   isHidden?: (element: Element) => boolean;
   sourceItems?: readonly Element[];
-  simpleComponentElement: (element: Element) => Element;
   connectorForView: (element: ShapeElement, sourceItems?: Element[]) => ShapeElement;
   labelSvg: (shape: ShapeElement) => string;
 };
 
 export function createSvgElementSerializer(ports: SvgRendererPorts) {
-  const { theme, simpleComponentElement, connectorForView, labelSvg } = ports;
+  const { theme, connectorForView, labelSvg } = ports;
   const hidden = (element: Element) => ports.isHidden?.(element) ?? element.hidden === true;
-  const componentSymbolIds = new Map<string, string>();
-  const emittedComponentSymbols = new Set<string>();
-  const usedComponentSymbolIds = new Set<string>();
   const emittedIds = new Map<string, number>();
   const stableHash = (value: string) => { let hash = 2166136261; for (let index = 0; index < value.length; index++) hash = Math.imul(hash ^ value.charCodeAt(index), 16777619); return (hash >>> 0).toString(36); };
-  function componentUseSvg(element: Extract<Element, { type: "group" }>, bounds: NonNullable<Extract<Element, { type: "group" }>["componentBounds"]>) {
-    const local = { ...element, rotation: 0, componentBounds: { x: 0, y: 0, w: bounds.w, h: bounds.h } };
-    const vector = modelComponentSvg(local, theme(), ports.sourceItems);
-    const key = `${bounds.w}x${bounds.h}:${vector}`;
-    let id = componentSymbolIds.get(key);
-    if (!id) {
-      const base = `component-${stableHash(key)}`; id = base; let suffix = 2;
-      while (usedComponentSymbolIds.has(id)) id = `${base}-${suffix++}`;
-      componentSymbolIds.set(key, id); usedComponentSymbolIds.add(id);
-    }
-    const definition = emittedComponentSymbols.has(id) ? "" : `<defs><symbol id="${id}" viewBox="0 0 ${bounds.w} ${bounds.h}">${vector}</symbol></defs>`;
-    emittedComponentSymbols.add(id);
-    return `${definition}<use href="#${id}" x="${bounds.x}" y="${bounds.y}" width="${bounds.w}" height="${bounds.h}"/>`;
-  }
 function noteCardSvg(group: Extract<Element, { type: "group" }>): string {
     const meta = group.note; const background = group.elements.find((child): child is ShapeElement => child.type === "rectangle");
     if (!meta || !background) return "";
-    const x = background.x, y = background.y, width = Math.abs(background.w), height = Math.abs(background.h), simple = true, palette = noteCardPalette(meta.kind, theme(), "simple");
+    const x = background.x, y = background.y, width = Math.abs(background.w), height = Math.abs(background.h), simple = true, palette = noteCardPalette(meta.kind, theme() === "dark" ? "dark" : "light", "simple");
     const standaloneTable = meta.kind === "note" ? standaloneMarkdownTableRows(meta.content) : undefined;
     if (standaloneTable) {
       const columns = standaloneTable[0].length; const cellWidth = width / columns; const rowHeight = height / standaloneTable.length;
@@ -132,47 +110,40 @@ function noteCardSvg(group: Extract<Element, { type: "group" }>): string {
     const base = `sketchdraw-${element.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`; const count = emittedIds.get(base) ?? 0; emittedIds.set(base, count + 1);
     // Alt text becomes the object's accessible name and tooltip in exported SVG.
     const alt = element.altText?.trim(); const title = element.tooltip?.trim() || alt; const link = normalizeExternalHref(element.href);
-    const targetId = element.prototypeTargetId ? `sketchdraw-${element.prototypeTargetId.replace(/[^a-zA-Z0-9_-]/g, "-")}` : undefined;
-    const data = `${element.layerId ? ` data-layer="${escapeXml(element.layerId)}"` : ""}${element.pageLinkId ? ` data-page-link="${escapeXml(element.pageLinkId)}" data-transition="${element.pageLinkTransition ?? "instant"}"` : ""}${targetId ? ` data-prototype-target="${escapeXml(targetId)}"` : ""}`;
+    const data = element.layerId ? ` data-layer="${escapeXml(element.layerId)}"` : "";
     const group = `<g id="${base}${count ? `-${count + 1}` : ""}" data-sketchdraw-type="${element.type}"${data}${alt ? ` role="img" aria-label="${escapeXml(alt)}"` : ""}>${title ? `<title>${escapeXml(title)}</title>` : ""}${content}</g>`;
     return link ? `<a href="${escapeXml(link)}" target="_blank" rel="noopener noreferrer">${group}</a>` : group;
   }
 
   function serializeElement(element: Element): string {
     if (hidden(element)) return "";
-    element = simpleComponentElement(element);
     if (element.type === "group") {
       if (element.note) return noteCardSvg(element);
-      if (element.container?.collapsed && element.componentBounds) {
-        const box = element.componentBounds; const countChildren = (items: Element[]): number => items.reduce((total, item) => total + 1 + (item.type === "group" ? countChildren(item.elements) : 0), 0); const count = countChildren(element.elements);
+      if (element.container?.collapsed && element.bounds) {
+        const box = element.bounds; const countChildren = (items: Element[]): number => items.reduce((total, item) => total + 1 + (item.type === "group" ? countChildren(item.elements) : 0), 0); const count = countChildren(element.elements);
         const fill = element.container.background ?? (theme() === "dark" ? "#242a35" : "#f7f9fc"); const border = element.container.borderColor ?? "#77859a";
         const content = `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="8" fill="${escapeXml(fill)}" stroke="${escapeXml(border)}" stroke-width="${element.container.borderThickness ?? 1.5}"/><text x="${box.x + 14}" y="${box.y + box.h / 2}" dominant-baseline="middle" font-family="sans-serif" font-size="13" font-weight="600" fill="${theme() === "dark" ? "#f2f4f8" : "#253044"}">${escapeXml(`${element.container.name || "Group"} · ${count} items`)}</text>`;
         return element.rotation ? `<g transform="rotate(${element.rotation} ${box.x + box.w / 2} ${box.y + box.h / 2})">${content}</g>` : content;
       }
-      if (element.componentBounds) {
-        const bounds = element.componentBounds; const cx = bounds.x + bounds.w / 2; const cy = bounds.y + bounds.h / 2;
-        const component = element.libraryComponent?.kind?.startsWith("viz-")
-          ? renderLibraryChartSvg(element, theme())
-          : element.libraryComponent ? componentUseSvg(element, bounds) : "";
-        const clipId = `model-${(element.id ?? `component-${stableHash(JSON.stringify([bounds.x, bounds.y, bounds.w, bounds.h]))}`).replace(/[^a-zA-Z0-9_-]/g, "")}`;
-        const clippedComponent = component ? `<defs><clipPath id="${clipId}"><rect x="${bounds.x}" y="${bounds.y}" width="${Math.max(0, bounds.w)}" height="${Math.max(0, bounds.h)}"/></clipPath></defs><g clip-path="url(#${clipId})">${component}</g>` : "";
-        const children = element.container ? element.elements.map(elementToSvg).join("") : "";
+      if (element.bounds) {
+        const bounds = element.bounds; const cx = bounds.x + bounds.w / 2; const cy = bounds.y + bounds.h / 2;
+        const clipId = `group-${(element.id ?? stableHash(JSON.stringify([bounds.x, bounds.y, bounds.w, bounds.h]))).replace(/[^a-zA-Z0-9_-]/g, "")}`;
+        const children = element.elements.map(elementToSvg).join("");
         const borderStyle = element.container?.borderStyle ?? (element.container?.kind === "frame" ? "dashed" : "solid"); const borderWidth = element.container?.borderThickness ?? 1.5;
         const borderDashValues = strokeDashPattern(borderStyle, borderWidth); const borderDash = borderDashValues.length ? ` stroke-dasharray="${borderDashValues.join(" ")}"` : "";
-        const containerRect = element.container && !element.libraryComponent && (element.container.showBorder !== false || !!element.container.background)
+        const containerRect = element.container && (element.container.showBorder !== false || !!element.container.background)
           ? `<rect x="${bounds.x}" y="${bounds.y}" width="${bounds.w}" height="${bounds.h}" fill="${element.container.background ?? "none"}"${element.container.showBorder === false ? ' stroke="none"' : ` stroke="${element.container.borderColor ?? "#667085"}" stroke-width="${borderWidth}"${borderDash}`}/>${element.container.showBorder !== false && borderStyle === "double" ? `<rect x="${bounds.x + Math.max(2, borderWidth * 1.5)}" y="${bounds.y + Math.max(2, borderWidth * 1.5)}" width="${Math.max(0, bounds.w - Math.max(2, borderWidth * 1.5) * 2)}" height="${Math.max(0, bounds.h - Math.max(2, borderWidth * 1.5) * 2)}" fill="none" stroke="${element.container.borderColor ?? "#667085"}" stroke-width="${borderWidth}"/>` : ""}` : "";
-        const containerLabel = element.container && !element.libraryComponent && element.container.showLabel !== false && element.container.name.trim()
+        const containerLabel = element.container && element.container.showLabel !== false && element.container.name.trim()
           ? `<text x="${bounds.x + 8}" y="${bounds.y - 5}" font-family="sans-serif" font-size="14" font-weight="600" fill="#475467">${escapeXml(element.container.name)}</text>` : "";
         const container = `${containerRect}${containerLabel}`;
-        const content = `${container}${clippedComponent}${children}`;
+        const content = `${container}${children}`;
         const clipped = element.container?.clipChildren ? `<defs><clipPath id="${clipId}-children"><rect x="${bounds.x}" y="${bounds.y}" width="${Math.max(0, bounds.w)}" height="${Math.max(0, bounds.h)}"/></clipPath></defs><g clip-path="url(#${clipId}-children)">${content}</g>` : content;
         return element.rotation ? `<g transform="rotate(${element.rotation} ${cx} ${cy})">${clipped}</g>` : clipped;
       }
       return `<g>${element.elements.map(elementToSvg).join("")}</g>`;
     }
     const bounds = elementBounds(element); const cx = bounds.x + bounds.w / 2; const cy = bounds.y + bounds.h / 2;
-    const labelTarget = isConnector(element) ? relationshipDisplayElement(element) : element;
-    const content = elementSvgBody(element) + (isLabelShape(element) || isConnector(element) ? labelSvg(labelTarget as ShapeElement) : "");
+    const content = elementSvgBody(element) + (isLabelShape(element) || isConnector(element) ? labelSvg(element as ShapeElement) : "");
     return element.rotation ? `<g transform="rotate(${element.rotation} ${cx} ${cy})">${content}</g>` : content;
   }
 
@@ -180,36 +151,6 @@ function noteCardSvg(group: Extract<Element, { type: "group" }>): string {
     if (element.type === "group") return `<g>${element.elements.map(elementToSvg).join("")}</g>`;
     if (hidden(element)) return "";
     if (element.type === "image") { const sx = element.cropX ?? 0; const sy = element.cropY ?? 0; const sw = element.cropW ?? element.sourceWidth ?? element.w; const sh = element.cropH ?? element.sourceHeight ?? element.h; return `<svg x="${element.x}" y="${element.y}" width="${element.w}" height="${element.h}" viewBox="${sx} ${sy} ${sw} ${sh}" preserveAspectRatio="none" opacity="${element.opacity ?? 1}"><image width="${element.sourceWidth ?? sw}" height="${element.sourceHeight ?? sh}" href="${element.dataUrl}"/></svg>`; }
-    // Keep the vector card layout in step with canvas sizing and field-bound connector anchors.
-    if (element.type === "schemaTable") {
-      const { fontSize, titleHeight } = schemaTableMetrics(element.fontSize ?? 12); const rowHeight = schemaTableRowHeight(element.columns.length, element.h, fontSize);
-      const contentInset = schemaTableContentInset(fontSize);
-      const colors = schemaTableColors(theme()); const left = element.x; const top = element.y; const right = left + element.w;
-      const rowsTop = top + titleHeight;
-      const rows = element.columns.map((column, index) => {
-        const rowTop = rowsTop + index * rowHeight; const middle = rowTop + rowHeight / 2;
-        const unique = element.constraints?.some(constraint => constraint.kind === "unique" && constraint.columns?.some(name => name.toLowerCase() === column.name.toLowerCase())) ?? false;
-        const layout = schemaTableRowLayout(left, element.w, column, fontSize, unique);
-        const markers = layout.markers.map(marker => {
-          const ink = marker.kind === "primary" ? colors.primaryKey : marker.kind === "foreign" ? colors.foreignKey : colors.required;
-          return `<text x="${marker.x}" y="${middle + fontSize * .2}" font-family="sans-serif" font-size="${Math.max(6, fontSize * .58)}" font-weight="700" fill="${ink}">${marker.label}</text>`;
-        }).join("");
-          return `${markers}
-          <text x="${layout.fieldX}" y="${middle + fontSize * .29}" font-family="monospace" font-size="${fontSize * .82}" font-weight="600" fill="${colors.text}">${escapeXml(fitSchemaTableText(column.name, layout.fieldWidth, fontSize * .82))}</text>
-            ${column.dataType ? `<text x="${layout.typeRight}" y="${middle + fontSize * .24}" text-anchor="end" font-family="monospace" font-size="${fontSize * .7}" fill="${colors.muted}">${escapeXml(fitSchemaTableText(column.dataType, layout.typeWidth, fontSize * .7))}</text>` : ""}`;
-      }).join("");
-        const objectBadge = element.objectKind === "view" ? "VIEW" : element.objectKind === "enum" ? "ENUM" : "";
-      return `<g opacity="${element.opacity ?? 1}">
-        <rect x="${left + 1}" y="${top + 2}" width="${element.w}" height="${element.h}" rx="4" fill="${theme() === "dark" ? "rgba(0,0,0,.28)" : "rgba(33,43,54,.14)"}"/>
-        <rect x="${left}" y="${top}" width="${element.w}" height="${element.h}" rx="4" fill="${colors.surface}"/>
-        <path d="M ${left + 4} ${top} H ${right - 4} Q ${right} ${top} ${right} ${top + 4} V ${top + titleHeight} H ${left} V ${top + 4} Q ${left} ${top} ${left + 4} ${top} Z" fill="${colors.header}"/>
-        <line x1="${left}" y1="${top + titleHeight}" x2="${right}" y2="${top + titleHeight}" stroke="${colors.divider}"/>
-          <text x="${left + contentInset}" y="${top + titleHeight * .68}" font-family="sans-serif" font-size="${fontSize * .96}" font-weight="600" fill="${colors.title}">${escapeXml(fitSchemaTableText(element.name, element.w - contentInset * 2 - (objectBadge ? 38 : 0), fontSize * .96))}</text>
-          ${objectBadge ? `<text x="${right - contentInset}" y="${top + titleHeight * .65}" text-anchor="end" font-family="sans-serif" font-size="${fontSize * .58}" font-weight="700" fill="${colors.muted}">${objectBadge}</text>` : ""}
-        ${rows}
-        <rect x="${left}" y="${top}" width="${element.w}" height="${element.h}" rx="4" fill="none" stroke="${colors.border}" stroke-width="1"/>
-      </g>`;
-    }
     if (element.type === "text") {
       const family = fontCss(element.fontFamily);
       const lines = textElementLines(element).map((line, index) => `<tspan x="${element.x}" dy="${index === 0 ? 0 : element.fontSize * 1.25}">${escapeXml(line)}</tspan>`).join("");

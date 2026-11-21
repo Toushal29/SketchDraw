@@ -151,7 +151,7 @@ function containsId(element: Element, id: string): boolean {
 /** Move selected root objects into a group without changing their world coordinates. */
 export function moveElementsIntoContainer(items: Element[], sourceIds: string[], targetId: string): Element[] {
   const movingIds = new Set(sourceIds); const targetOriginal = flatten(items).find(item => item.id === targetId);
-  if (targetOriginal?.type !== "group" || !targetOriginal.container && !targetOriginal.libraryComponent || movingIds.has(targetId)) return items;
+  if (targetOriginal?.type !== "group" || !targetOriginal.container || movingIds.has(targetId)) return items;
   const roots = items.filter(item => movingIds.has(item.id ?? ""));
   if (!roots.length || roots.some(root => containsId(root, targetId))) return items;
   const moved: Element[] = [];
@@ -183,7 +183,7 @@ export function removeContainer(items: Element[], id: string): Element[] {
   const remove = (children: Element[]): Element[] => {
     const result: Element[] = [];
     for (const child of children) {
-      if (child.id === id && child.type === "group" && (child.container || child.libraryComponent)) { found = true; result.push(...child.elements); continue; }
+      if (child.id === id && child.type === "group" && child.container) { found = true; result.push(...child.elements); continue; }
       if (child.type !== "group") { result.push(child); continue; }
       const nested = remove(child.elements);
       result.push(nested.length === child.elements.length && nested.every((item, index) => item === child.elements[index]) ? child : { ...child, elements: nested });
@@ -197,12 +197,12 @@ export function fitContainerToContent(group: GroupElement, padding = group.conta
   const content = unionBounds(group.elements.filter(item => !item.hidden).map(elementBounds));
   if (!content) return group;
   const inset = Math.max(0, Math.min(500, padding));
-  return { ...group, componentBounds: { x: content.x - inset, y: content.y - inset, w: content.w + inset * 2, h: content.h + inset * 2 } };
+  return { ...group, bounds: { x: content.x - inset, y: content.y - inset, w: content.w + inset * 2, h: content.h + inset * 2 } };
 }
 
 /** Scale a container's bounds and every child from the same world-space transform. */
 export function resizeContainerWithChildren(group: GroupElement, target: Bounds): GroupElement {
-  const source = group.componentBounds ?? elementBounds(group);
+  const source = group.bounds ?? elementBounds(group);
   if (source.w <= 0 || source.h <= 0 || target.w <= 0 || target.h <= 0) return group;
   const sx = target.w / source.w; const sy = target.h / source.h; const fontScale = Math.sqrt(Math.abs(sx * sy));
   const mapPoint = (point: Point): Point => ({ x: target.x + (point.x - source.x) * sx, y: target.y + (point.y - source.y) * sy });
@@ -210,15 +210,12 @@ export function resizeContainerWithChildren(group: GroupElement, target: Bounds)
   const scale = (item: Element): Element => {
     if (item.type === "group") {
       const container = item.container && item.container.padding !== undefined ? { ...item.container, padding: item.container.padding * fontScale } : item.container;
-      const libraryComponent = item.libraryComponent?.textStyle?.fontSize !== undefined
-        ? { ...item.libraryComponent, textStyle: { ...item.libraryComponent.textStyle, fontSize: Math.max(8, item.libraryComponent.textStyle.fontSize * fontScale) } }
-        : item.libraryComponent;
       const note = item.note ? { ...item.note, ...(item.note.width !== undefined ? { width: item.note.width * sx } : {}), ...(item.note.height !== undefined ? { height: item.note.height * sy } : {}), ...(item.note.fontSize !== undefined ? { fontSize: Math.max(8, item.note.fontSize * fontScale) } : {}) } : item.note;
-      return { ...item, ...(item.componentBounds ? { componentBounds: mapBounds(item.componentBounds) } : {}), ...(container ? { container } : {}), ...(libraryComponent ? { libraryComponent } : {}), ...(note ? { note } : {}), elements: item.elements.map(scale) };
+      return { ...item, ...(item.bounds ? { bounds: mapBounds(item.bounds) } : {}), ...(container ? { container } : {}), ...(note ? { note } : {}), elements: item.elements.map(scale) };
     }
     if (item.type === "freehand") return { ...item, points: item.points.map(point => ({ ...point, ...mapPoint(point) })), thickness: Math.max(0.5, item.thickness * fontScale) };
     if (item.type === "text") return { ...item, x: mapPoint(item).x, y: mapPoint(item).y, fontSize: Math.max(8, item.fontSize * fontScale) };
-    if (item.type === "image" || item.type === "schemaTable") return { ...item, ...mapPoint(item), w: item.w * sx, h: item.h * sy };
+    if (item.type === "image") return { ...item, ...mapPoint(item), w: item.w * sx, h: item.h * sy };
     const label = item.label ? { ...item.label, fontSize: Math.max(8, item.label.fontSize * fontScale), ...(item.label.offsetX !== undefined ? { offsetX: item.label.offsetX * sx } : {}), ...(item.label.offsetY !== undefined ? { offsetY: item.label.offsetY * sy } : {}) } : undefined;
     const connectorLabels = item.type === "line" || item.type === "arrow" ? item.connectorLabels?.map(label => ({ ...label, fontSize: Math.max(8, label.fontSize * fontScale), ...(label.offsetX !== undefined ? { offsetX: label.offsetX * sx } : {}), ...(label.offsetY !== undefined ? { offsetY: label.offsetY * sy } : {}) })) : undefined;
     return {
@@ -236,7 +233,7 @@ export function resizeContainerWithChildren(group: GroupElement, target: Bounds)
       ...(item.forkLower ? { forkLower: { ...item.forkLower, ...(item.forkLower.end ? { end: mapPoint(item.forkLower.end) } : {}), ...(item.forkLower.routePoints ? { routePoints: item.forkLower.routePoints.map(mapPoint) } : {}) } } : {}),
     } as Element;
   };
-  return { ...group, componentBounds: target, elements: group.elements.map(scale) };
+  return { ...group, bounds: target, elements: group.elements.map(scale) };
 }
 
 const autoResizePresenceCache = new WeakMap<Element, boolean>();
@@ -281,7 +278,7 @@ export function selectConnectedIndices(items: Element[], selectedIndices: number
 }
 
 function similarityKey(item: Element): string {
-  if (item.type === "group") return `group:${item.container?.kind ?? ""}:${item.libraryComponent?.kind ?? ""}`;
+  if (item.type === "group") return `group:${item.container?.kind ?? ""}`;
   if (item.type === "flowchart") return `flowchart:${item.flowchartShape ?? "process"}`;
   return item.type;
 }
@@ -296,5 +293,5 @@ export function getElementIdsInLayer(items: Element[], layerId: string): Set<str
 }
 
 export function containerBounds(group: GroupElement): Bounds | undefined {
-  return group.componentBounds ?? unionBounds(group.elements.filter(child => !child.hidden).map(elementBounds));
+  return group.bounds ?? unionBounds(group.elements.filter(child => !child.hidden).map(elementBounds));
 }

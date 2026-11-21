@@ -2,7 +2,6 @@ import type { ChecklistItem, GroupElement, NoteKind, ShapeElement, Theme } from 
 import { standaloneMarkdownTableRows } from "./app/markdown-table";
 import { checklistIndexAt, layoutChecklist, toggleChecklistItem, type ChecklistMeasureText } from "./features/notes/checklist";
 import { noteInlineRuns, type NoteInlineRun, wrapNoteMarkup } from "./features/notes/inline-markup";
-export type { LibraryChartData } from "./model";
 export { noteInlineRuns, wrapNoteMarkup };
 export type { NoteInlineRun };
 export { checklistIndexAt, toggleChecklistItem };
@@ -58,7 +57,7 @@ export function noteCardMaxScroll(group: GroupElement, measureText?: ChecklistMe
   return Math.max(0, contentHeight - height);
 }
 
-const NOTE_CARD_PALETTES: Record<Theme, Record<NoteKind, { surface: string; border: string; accent: string; ink: string; muted: string; rule: string; soft: string; check: string }>> = {
+const NOTE_CARD_PALETTES: Record<"light" | "dark", Record<NoteKind, { surface: string; border: string; accent: string; ink: string; muted: string; rule: string; soft: string; check: string }>> = {
   light: {
     note: { surface: "#ffffff", border: "#d9e0e8", accent: "#607d9a", ink: "#263445", muted: "#738196", rule: "#e8edf2", soft: "#f4f7fa", check: "#557ea8" },
     sticky: { surface: "#fbf8f0", border: "#e6ddc8", accent: "#a28850", ink: "#49402d", muted: "#93845f", rule: "#eee7d8", soft: "#f4eedf", check: "#8c7545" },
@@ -69,13 +68,9 @@ const NOTE_CARD_PALETTES: Record<Theme, Record<NoteKind, { surface: string; bord
     sticky: { surface: "#332d20", border: "#55472b", accent: "#e2b95e", ink: "#f3ead1", muted: "#caba95", rule: "#4a402c", soft: "#403821", check: "#d9ad49" },
     checklist: { surface: "#223329", border: "#3e5747", accent: "#85c99a", ink: "#e4f1e6", muted: "#a8c0ac", rule: "#354a3b", soft: "#2a3d31", check: "#7cc392" },
   },
-  get system() { return this.light; },
-  get ai() { return this.dark; },
-  get minimalist() { return this.light; },
-  get custom() { return this.light; },
 };
 export const defaultNoteTitle = (kind: NoteKind) => kind === "sticky" ? "Sticky note" : kind === "checklist" ? "Checklist" : "Note + code";
-export const noteCardPalette = (kind: NoteKind, theme: Theme, appearance: "modern" | "simple" = "modern") => appearance === "simple"
+export const noteCardPalette = (kind: NoteKind, theme: "light" | "dark", appearance: "modern" | "simple" = "modern") => appearance === "simple"
   ? { surface: theme === "dark" ? kind === "sticky" ? "#30291e" : "#202428" : kind === "sticky" ? "#fffaf0" : "#ffffff", border: theme === "dark" ? "#58636b" : kind === "sticky" ? "#ddd4bd" : "#cbd5df", accent: theme === "dark" ? "#b7c2cb" : "#65758a", ink: theme === "dark" ? "#f0f0f0" : "#263445", muted: theme === "dark" ? "#b4bec8" : "#677588", rule: theme === "dark" ? "#49525a" : "#dfe5eb", soft: theme === "dark" ? "#2d3339" : "#f4f6f8", check: theme === "dark" ? "#84bc98" : "#4d8965" }
   : NOTE_CARD_PALETTES[theme][kind];
 
@@ -114,7 +109,7 @@ export function drawNoteCard(ctx: CanvasRenderingContext2D, group: GroupElement,
   const meta = group.note; const background = group.elements.find((item): item is ShapeElement => item.type === "rectangle");
   if (!meta || !background) return;
   const { x, y } = background; const width = Math.abs(background.w); const height = Math.abs(background.h);
-  const palette = noteCardPalette(meta.kind, theme, appearance); const fontSize = Math.round(Math.max(8, Math.min(48, meta.fontSize ?? 12)));
+  const palette = noteCardPalette(meta.kind, theme === "dark" ? "dark" : "light", appearance); const fontSize = Math.round(Math.max(8, Math.min(48, meta.fontSize ?? 12)));
   const standaloneTable = meta.kind === "note" ? standaloneMarkdownTableRows(meta.content) : undefined;
   if (standaloneTable) {
     const columns = standaloneTable[0].length; const cellWidth = width / columns; const rowHeight = height / standaloneTable.length;
@@ -251,5 +246,3 @@ export function noteCollapseHit(group: GroupElement, point: { x: number; y: numb
   return point.x >= x && point.x <= x + 24 && point.y >= y && point.y <= y + 24;
 }
 
-export { LIBRARY_COMPONENTS, buildLibraryRelationship, defaultLibraryUiComponent, defaultLibraryChartData, defaultLibraryComponentFields, buildLibraryComponent } from "./features/components/library-components";
-export type { LibraryComponentKind } from "./features/components/library-components";

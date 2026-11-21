@@ -18,10 +18,8 @@ export function replaceElementText(element: Element, search: string, replacement
       ...item,
       elements: item.elements.map(visit),
       ...(item.note ? { note: { ...item.note, content: replace(item.note.content) ?? item.note.content, ...(item.note.checklist ? { checklist: { items: item.note.checklist.items.map(entry => ({ ...entry, text: replace(entry.text) ?? entry.text })) } } : {}), ...(item.note.title !== undefined ? { title: replace(item.note.title) } : {}) } } : {}),
-      ...(item.libraryComponent ? { libraryComponent: { ...item.libraryComponent, ...(item.libraryComponent.label !== undefined ? { label: replace(item.libraryComponent.label) } : {}) } } : {}),
     };
     if (item.type === "text") return { ...item, text: replace(item.text) ?? item.text };
-    if (item.type === "schemaTable") return { ...item, name: replace(item.name) ?? item.name };
     if ("label" in item && (item.label || item.type === "line" || item.type === "arrow")) return {
       ...item,
       ...(item.label ? { label: { ...item.label, text: replace(item.label.text) ?? item.label.text } } : {}),

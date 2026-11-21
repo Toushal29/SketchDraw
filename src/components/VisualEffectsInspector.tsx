@@ -43,10 +43,10 @@ export function VisualEffectsInspector(props: Props) {
 
     {/* Gradient fill */}
     <div class="effect-toggle">
-      <label class="component-state-control">
+      <label class="inspector-state-control">
         <input type="checkbox" checked={!!gradient()} disabled={props.disabled}
           onChange={e => props.onGradientChange(e.currentTarget.checked ? DEFAULT_GRADIENT : undefined)} />
-        <span class="component-switch" aria-hidden="true" />
+        <span class="inspector-switch" aria-hidden="true" />
         <strong>Gradient fill</strong>
       </label>
     </div>
@@ -86,10 +86,10 @@ export function VisualEffectsInspector(props: Props) {
 
     {/* Pattern fill */}
     <div class="effect-toggle">
-      <label class="component-state-control">
+      <label class="inspector-state-control">
         <input type="checkbox" checked={!!pattern()} disabled={props.disabled}
           onChange={e => props.onPatternChange(e.currentTarget.checked ? DEFAULT_PATTERN : undefined)} />
-        <span class="component-switch" aria-hidden="true" />
+        <span class="inspector-switch" aria-hidden="true" />
         <strong>Pattern fill</strong>
       </label>
     </div>
@@ -113,10 +113,10 @@ export function VisualEffectsInspector(props: Props) {
 
     {/* Drop shadow */}
     <div class="effect-toggle">
-      <label class="component-state-control">
+      <label class="inspector-state-control">
         <input type="checkbox" checked={!!shadow()} disabled={props.disabled}
           onChange={e => props.onShadowChange(e.currentTarget.checked ? DEFAULT_SHADOW : undefined)} />
-        <span class="component-switch" aria-hidden="true" />
+        <span class="inspector-switch" aria-hidden="true" />
         <strong>Drop shadow</strong>
       </label>
     </div>

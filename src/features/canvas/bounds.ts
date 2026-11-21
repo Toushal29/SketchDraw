@@ -2,7 +2,7 @@ import type { Point, Element, Bounds, ShapeElement } from "../../model";
 import { labelBox, textElementBox } from "../../operations";
 import { connectorPolylines, arrowHeadEntries, arrowHeadPoints } from "../connectors/geometry";
 import { stylusStrokeWidth } from "./freehand-rendering";
-import { relationshipDisplayElement } from "../diagrams/relationships";
+
 import { strokeStyleLineGap } from "./stroke-style";
 
 const boundsCache = new WeakMap<Element, Bounds>();
@@ -81,16 +81,15 @@ export function lockAspectResizeBounds(before: Bounds, requested: Bounds, handle
 export function elementBounds(element: Element): Bounds {
   const cached = boundsCache.get(element); if (cached) return cached;
   if (element.type === "group") {
-    if (element.componentBounds) return cacheBounds(element, rotatedBounds(element.componentBounds, element.rotation ?? 0));
+    if (element.bounds) return cacheBounds(element, rotatedBounds(element.bounds, element.rotation ?? 0));
     if (element.note) {
       const surface = element.elements.find((child): child is ShapeElement => child.type === "rectangle");
       if (surface) return cacheBounds(element, rotatedBounds({ x: surface.x, y: surface.y, w: Math.abs(surface.w), h: Math.abs(surface.h) }, element.rotation ?? 0));
     }
     const bounds = unionBounds(element.elements.filter((child) => !child.hidden).map(elementBounds)) ?? { x: 0, y: 0, w: 0, h: 0 };
-    return cacheBounds(element, element.libraryComponent ? rotatedBounds(bounds, element.rotation ?? 0) : bounds);
+    return cacheBounds(element, bounds);
   }
   if (element.type === "image") return cacheBounds(element, rotatedBounds({ x: element.x, y: element.y, w: element.w, h: element.h }, element.rotation ?? 0));
-  if (element.type === "schemaTable") return cacheBounds(element, rotatedBounds({ x: element.x, y: element.y, w: element.w, h: element.h }, element.rotation ?? 0));
   if (element.type === "text") {
     return cacheBounds(element, rotatedBounds(textElementBox(element), element.rotation ?? 0));
   }
@@ -114,9 +113,8 @@ export function elementBounds(element: Element): Bounds {
     }
     const doubleOffset = strokeStyleLineGap(element.lineStyle, element.thickness);
     const routeBounds = rotatedBounds(boundsOfPoints(points, element.thickness / 2 + doubleOffset), element.rotation ?? 0);
-    const displayElement = relationshipDisplayElement(element);
-    const labelBounds = [displayElement.label, ...(displayElement.type === "line" || displayElement.type === "arrow" ? displayElement.connectorLabels ?? [] : [])]
-      .flatMap(label => label?.text ? [rotatedBounds(labelBox(displayElement, label), element.rotation ?? 0)] : []);
+    const labelBounds = [element.label, ...(element.connectorLabels ?? [])]
+      .flatMap(label => label?.text ? [rotatedBounds(labelBox(element, label), element.rotation ?? 0)] : []);
     return cacheBounds(element, labelBounds.length ? unionBounds([routeBounds, ...labelBounds])! : routeBounds);
   }
   return cacheBounds(element, rotatedBounds({ x, y, w, h }, element.rotation ?? 0));
@@ -126,7 +124,7 @@ export function elementBounds(element: Element): Bounds {
 export function visibleElementBounds(element: Element, isHidden: (element: Element) => boolean = item => !!item.hidden): Bounds[] {
   if (isHidden(element)) return [];
   if (element.type !== "group") return [elementBounds(element)];
-  const ownBounds = element.note || element.componentBounds ? [elementBounds(element)] : [];
+  const ownBounds = element.note || element.bounds ? [elementBounds(element)] : [];
   if (element.container?.collapsed) return ownBounds.length ? ownBounds : [elementBounds(element)];
   if (element.container?.showLabel !== false && element.container?.name.trim()) {
     const box = elementBounds(element);
@@ -138,14 +136,14 @@ export function visibleElementBounds(element: Element, isHidden: (element: Eleme
       ownBounds.push(boundsOfPoints(corners.map(point => ({ x: centerX + (point.x - centerX) * Math.cos(angle) - (point.y - centerY) * Math.sin(angle), y: centerY + (point.x - centerX) * Math.sin(angle) + (point.y - centerY) * Math.cos(angle) }))));
     } else ownBounds.push(label);
   }
-  if (element.note || element.container?.clipChildren && element.componentBounds || element.componentBounds && element.libraryComponent && !element.container) return ownBounds;
+  if (element.note || element.container?.clipChildren && element.bounds) return ownBounds;
   return [...ownBounds, ...element.elements.flatMap(child => visibleElementBounds(child, isHidden))];
 }
 
 /** Returns the item's geometric bounds without stroke, shadow, or arrowhead padding. */
 export function elementGridBounds(element: Element): Bounds | undefined {
   if (element.type === "group") {
-    if (element.componentBounds) return { ...element.componentBounds };
+    if (element.bounds) return { ...element.bounds };
     return unionBounds(element.elements.filter(child => !child.hidden).flatMap(child => {
       const bounds = elementGridBounds(child);
       return bounds ? [bounds] : [];

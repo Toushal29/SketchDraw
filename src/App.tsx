@@ -1,4 +1,4 @@
-import { batch, createEffect, createMemo, createSignal, For, Index, lazy, on, onCleanup, onMount, Show, Suspense } from "solid-js";
+import { batch, createEffect, createMemo, createSignal, For, lazy, on, onCleanup, onMount, Show, Suspense } from "solid-js";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { readFile, readTextFile, watch, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { getVersion } from "@tauri-apps/api/app";
@@ -12,56 +12,27 @@ import type { PdfRasterPage } from "./features/export/pdf-renderer";
 import sketchDrawMark from "../icons/sketchdraw-mark.svg";
 
 import { SKETCH_CLIPBOARD_VERSION, SKETCH_FORMAT_VERSION } from "./model";
-import type { Point, StrokePoint, FreehandElement, ArrowHead, FlowchartShape, ArrowRoute, LineRoute, StrokeStyle, ShapeElement, TextElement, ImageElement, SchemaTableElement, Element, GroupElement, Tool, ToolbarItem, CanvasState, CanvasSnapGuides, CanvasSnapTarget, SketchPage, SketchFile, Preview, Bounds, TextDraft, Theme, Binding, ShapeLabel, EdgeStyle, FontFamily, RelationshipDirection, ConnectionPoint, CanvasLayer, CanvasLayerVisibilityPreset, ContainerMetadata, ComponentMaster, ComponentOverrides, LibraryChartKind, LibraryChartData, PageLinkTransition, PrototypeAction, PrototypeVariable, PrototypeComponentState, DecisionCardMetadata } from "./model";
-import { ensureIds, resolveBindings, copyElements, flatten, isConnector, isLabelShape, isConnectable, anchorPoint, nearestBinding, validReferences, labelBox, alignedTextStartX, textElementLines, textFont, textLayout, DEFAULT_TEXT_WRAP_WIDTH, reattachDanglingConnectors } from "./operations";
+import type { Point, StrokePoint, ArrowHead, FlowchartShape, ArrowRoute, LineRoute, StrokeStyle, ShapeElement, TextElement, ImageElement, Element, GroupElement, Tool, ToolbarItem, CanvasState, CanvasSnapGuides, CanvasSnapTarget, SketchPage, SketchFile, Preview, Bounds, TextDraft, Theme, Binding, ShapeLabel, EdgeStyle, FontFamily, CanvasLayer, CanvasLayerVisibilityPreset } from "./model";
+import { ensureIds, resolveBindings, copyElements, flatten, isConnector, isLabelShape, isConnectable, anchorPoint, nearestBinding, validReferences, labelBox, alignedTextStartX, textElementLines, textFont, textLayout, DEFAULT_TEXT_WRAP_WIDTH } from "./operations";
 import type { ChecklistItem, NoteKind } from "./model";
 import { buildNoteGroup, checklistIndexAt, noteCollapseHit, drawNoteCard, defaultNoteTitle, measureNoteInlineText, noteCardMaxScroll, toggleChecklistItem } from "./notes";
-import { checklistTextLength, checklistToText, formatChecklistTextSelection, parseChecklistText } from "./features/notes/checklist";
-import { buildLibraryComponent, buildLibraryRelationship, defaultLibraryChartData, defaultLibraryUiComponent, LIBRARY_COMPONENTS, type LibraryComponentKind } from "./features/components/library-components";
-import { MAX_SCHEMA_SOURCE_CHARACTERS, parseSchema } from "./schema";
-import { createSchemaInsertion } from "./app/schema-insertion";
+import { checklistTextLength, checklistToText, parseChecklistText } from "./features/notes/checklist";
 import { importDrawioWithReport, importExcalidraw, exportDrawio, exportExcalidraw } from "./features/diagrams/interchange";
-import { importVsdx, exportVsdx } from "./features/diagrams/visio-vsdx";
-import { cloudProviderComponent, loadCloudProviderGlyph } from "./features/diagrams/cloud-providers";
-import type { DiagramLayoutAlgorithm } from "./features/diagrams/auto-layout";
-import type { DiagramGuideId } from "./features/diagram-guides/guide-diagrams";
-import { csvToDiagram, parseCsv } from "./features/diagrams/csv-diagram";
-import { chartDataFromCsv, chartDataToCsv } from "./features/components/chart-import";
-import { readCustomStencils, writeCustomStencils, readStencilFavorites, writeStencilFavorites, readRecentStencils, rememberRecentStencil, exportPortableStencilLibrary, parsePortableStencilLibrary, stencilPreviewText, substituteStencilParameters, updateStencilParameter, type CustomStencil } from "./features/components/custom-stencils";
-import { applyInstanceOverrides, componentPrimaryLabel, createComponentMaster, instantiateComponentMaster, normalizeMasterVariant, refreshComponentInstances, setComponentMasterLabel } from "./features/components/component-masters";
-import { DIAGRAM_LINT_PROFILES, checkDocumentLinks, issuesForProfile, validateDiagram, type DiagramIssue, type DiagramLintProfile } from "./features/diagrams/validation";
-import { parseBpmnContext, simulateBpmn, type BpmnSimulationStep } from "./features/diagrams/bpmn-analysis";
-import { relationshipDirectionHeads, relationshipDisplayElement } from "./features/diagrams/relationships";
-import { svgPrimitivesToElements } from "./features/diagrams/svg-vectors";
-import { dotExportLosses, exportDiagramCode, isPlantUmlClassDiagram, isPlantUmlSequence, plantUmlToDiagram, sqlSchemaExportLosses, type DiagramCodeFormat, type SqlDialect } from "./features/diagrams/code-formats";
-import { detectPlantUmlFamily, plantUmlCapabilitySummary } from "./features/diagrams/plantuml-diagrams";
-import type { BlueprintFormat } from "./features/diagrams/blueprint-export";
+import { autoLayoutElements, type DiagramLayoutAlgorithm } from "./features/diagrams/auto-layout";
 import { makeWebPreviewCard, webEmbedUrl } from "./features/canvas/web-preview";
-import { assignLibraryComponentIds, libraryComponentFields, libraryComponentMinimum, libraryLifelineLength, resizeLibraryFont, resizeLibraryGroup, restoreDirectLibraryComponent, setLibraryLifelineLength, setLibraryRelationshipField, setUiChoiceValue, setUiSelectedItem, updateUiComponentProperties, upgradeLegacyLibraryComponent } from "./features/components/library-component-editor";
-import { isUiComponentKind, uiChoiceIndexAtPoint, uiItemIndexAtPoint } from "./features/components/ui-components";
-import { layoutMermaidFlowchart, layoutMermaidSequence, parseMermaidFlowchart, parseMermaidSequence } from "./mermaid";
-import { detectExtendedMermaidType, layoutExtendedMermaid, mermaidCapabilitySummary } from "./features/diagrams/mermaid-extended";
 import { DesktopPageTabs } from "./platform/windows/DesktopPageTabs";
 import { WindowsShapePalette, type WindowsShapeChoice } from "./platform/windows/WindowsShapePalette";
 import { TextToolPanel } from "./features/canvas/TextToolPanel";
-import { CanvasOptionsMenu } from "./components/CanvasOptionsMenu";
 import { WelcomeScreen } from "./components/WelcomeScreen";
 import { AppSettingsMenu } from "./components/AppSettingsMenu";
 import { ToolbarOrderEditor } from "./components/ToolbarOrderEditor";
-import { DialogInfoTip } from "./components/DialogInfoTip";
-import { SchemaCodeEditor } from "./features/diagrams/SchemaCodeEditor";
 import { ViewSettingsPopover } from "./components/ViewSettingsPopover";
-import { VisualEffectsInspector } from "./components/VisualEffectsInspector";
-import type { BlendMode, DropShadow, GradientFill, PatternFill } from "./model";
 import { createCanvasGradient, createPatternCanvas, applyShadowToContext, clearShadowFromContext, applyBlendMode } from "./features/canvas/visual-effects";
 import { ghostLayerElements, drawGhostLayer } from "./features/canvas/ghost-layer";
 import { PressureCurveEditor } from "./components/PressureCurveEditor";
 import { WindowsRadialMenu, type WindowsRadialAction, type WindowsRadialContext } from "./platform/windows/WindowsRadialMenu";
 import { addToClipboard } from "./features/canvas/infinite-clipboard";
 import { addFileCard, readSpatialLayout, writeSpatialLayout } from "./features/canvas/spatial-file-browser";
-import { QuickPropertiesIcon } from "./components/PropertyPanelIcons";
-import { DesignShapePalette, type DesignPaletteItem } from "./features/workspace/DesignShapePalette";
-import { ComponentLibraryPanel } from "./features/components/ComponentLibraryPanel";
 import { BASIC_SHAPES, FLOWCHART_SHAPES, GENERAL_SHAPES } from "./features/shapes/shape-catalog";
 import { pointInPolygon } from "./features/canvas/geometry";
 import { adjustShapeAtPoint, shapeAdjustmentHandles, shapeDetailPathObject, shapeFillRule, shapePathObject } from "./features/shapes/geometry";
@@ -69,7 +40,7 @@ import { arrowHeadPoints, connectorControlPoints, connectorPoint, defaultCurveCo
 import { unionBounds, elementBounds, elementGridBounds, visibleElementBounds, distanceToSegment, lockAspectResizeBounds, resizeHandleAxes, type ResizeHandleAxes } from "./features/canvas/bounds";
 import { ElementSpatialIndex } from "./features/canvas/spatial-index";
 import { getToolLayers, reorderToolLayers, toggleToolLayer, type ToolLayerKind } from "./features/canvas/tool-layers";
-import { changeCanvasLayerNesting, deleteCanvasLayers, descendantLayerIds, ensureCanvasLayerPath, fitAutoResizeContainers, fitContainerToContent, layerHidden, layerLocked, moveCanvasLayer, moveElementsIntoContainer, orderCanvasLayers, removeContainer, resizeContainerWithChildren, selectConnectedIndices, selectSimilarIndices } from "./features/canvas/structure";
+import { changeCanvasLayerNesting, deleteCanvasLayers, descendantLayerIds, ensureCanvasLayerPath, fitAutoResizeContainers, fitContainerToContent, layerHidden, layerLocked, moveCanvasLayer, orderCanvasLayers, resizeContainerWithChildren } from "./features/canvas/structure";
 import { translateElement } from "./features/canvas/translate";
 import { createCanvasHistory } from "./features/canvas/history";
 import { canvasStateForTouchGesture, gridStepForStyle, gridSvgPattern, isometricRowHeight, isometricRowOffset, pointerToWorld, snapCanvasPoint, strokePointFromPointer as makeStrokePoint, zoomCanvasStateAt } from "./features/canvas/input";
@@ -77,55 +48,31 @@ import { canGroupSelection, deletableSelectionCount as countDeletableSelection, 
 import { createCanvasRenderScheduler, drawShapeLabel, fontCss, shapeLabelSvg, themeInk } from "./features/canvas/rendering";
 import { strokeDashPattern, strokeStyleLineGap } from "./features/canvas/stroke-style";
 import { createCanvasSceneRenderer, transformHandlePoints } from "./features/canvas/scene-renderer";
-import { drawLibraryChartLazy } from "./features/components/chart-loader";
-import { fitComponentSpecimen } from "./features/components/component-specimen-sheet";
-import { replaceWithLibraryComponent } from "./features/components/replace-component";
-import { cacheComponentIconImage, drawModelComponent, preloadComponentArtwork } from "./features/components/model-component-renderer";
-import { componentGeometry, componentPathObject } from "./features/components/component-geometry";
 import { createFreehandRenderer } from "./features/canvas/freehand-rendering";
 import { CanvasInteractionOverlay } from "./features/canvas/CanvasInteractionOverlay";
 import { parseEditablePath, updateEditablePath } from "./features/canvas/path-editing";
 import { replaceElementText } from "./features/canvas/text-replace";
 import { ObjectSearchDialog, type ObjectSearchResult } from "./features/canvas/ObjectSearchDialog";
-import { recognizeStroke } from "./features/canvas/stroke-recognition";
 import { createStrokeSampleGate } from "./features/canvas/stroke-input";
 import { appendSimplifiedStrokePoint } from "./features/canvas/stroke-simplification";
 import { appendLassoPoint, lassoSelectIndices } from "./features/canvas/lasso-selection";
-import { type TidyPreview } from "./features/canvas/tidy-selection";
-import { clusterStickyNotes, createPrioritizationBoard, placeSelectionInQuadrant } from "./features/canvas/design-actions";
-import { DesignWorkbenchPanel } from "./features/canvas/DesignWorkbenchPanel";
 import { ALT_TEXT_MAX_LENGTH, buildDocumentOutline, describeElement, type OutlineEntry } from "./features/accessibility/accessibility";
-import { MAX_COLOR_TOKENS, MAX_STROKE_STYLES, MAX_STYLE_MODES, MAX_TEXT_STYLES, STYLE_SLOT_LABELS, resolveColorToken, wouldCreateAliasCycle, applyTokenDeep, bindingState, captureToken, countTokenUsage, isStructuralGroup, isStyleLibraryEmpty, mergeStyleLibraries, newColorToken, newStrokeStyleToken, newTextStyleToken, refreshElementList, removeBinding, supportedSlots } from "./features/styles/style-library";
+import { MAX_COLOR_TOKENS, MAX_STROKE_STYLES, MAX_STYLE_MODES, MAX_TEXT_STYLES, STYLE_SLOT_LABELS, resolveColorToken, wouldCreateAliasCycle, applyTokenDeep, bindingState, captureToken, countTokenUsage, isStructuralGroup, isStyleLibraryEmpty, newColorToken, newStrokeStyleToken, newTextStyleToken, refreshElementList, removeBinding, supportedSlots } from "./features/styles/style-library";
 import "./features/accessibility/accessibility.css";
-import { normalizeAutoLayout, reflowAutoLayoutFrames, type AutoLayoutPorts } from "./features/canvas/auto-layout-frame";
-import { resizeSwimlaneDivider, swimlaneCenterY, swimlaneDividerHandles, swimlaneIndexAtY, swimlaneLayout } from "./features/canvas/swimlanes";
-import { addMindMapChild, addMindMapSibling, createMindMapNode, isMindMapNode, layoutMindMap, mindMapParentId, mindMapRootId, removeMindMapBranch } from "./features/diagrams/mind-map";
-import type { AutoLayoutConfig, CanvasBookmark, LiveDiagramFormat } from "./model";
+import { reflowAutoLayoutFrames } from "./features/canvas/auto-layout-frame";
+import type { CanvasBookmark, LiveDiagramFormat } from "./model";
 import { LIVE_DIAGRAM_FORMATS, findLineForElement, generateLiveDiagram, loadLiveDiagramParser, matchLineElements } from "./features/diagrams/live-diagram";
 import { MAX_BOOKMARKS_PER_PAGE, adjacentFrame, collectFrames, pageFrames } from "./features/navigation/frame-navigation";
 import { MAX_PDF_IMPORT_PAGES, renderPdfPages } from "./features/files/pdf-import";
-import { parseTypedHref } from "./features/links/links";
-import { MAX_METRIC_VALUE, metricsSummaryText, summarizeMetrics } from "./features/diagrams/metrics";
-import { MAX_DATA_SOURCES, applyDataLink, parseDataTable, refreshDataLinks } from "./features/data/data-binding";
-import type { DataLink, DataSource } from "./model";
-import { rootIndexContaining, sequenceSteps, type SequenceStep } from "./features/diagrams/sequence-playback";
-import type { ViewerPage } from "./features/export/interactive-viewer";
 import type { StyleLibrary, StyleSlot } from "./model";
 import { MAX_STROKE_POINTS } from "./features/canvas/stroke-limits";
-import { isLibraryChartData, isRecord, normalizeElement, parseSketchFile } from "./features/files/parse-sketch";
+import { isRecord, normalizeElement, parseSketchFile } from "./features/files/parse-sketch";
 import { compareNamedDocumentSnapshot, parsePortableNamedSnapshots, readNamedDocumentSnapshots, serializePortableNamedSnapshots, writeNamedDocumentSnapshots, type NamedDocumentSnapshot } from "./features/document/named-snapshots";
 import { withSketchExtension, normalizeFileUri, isSketchPath, isMissingFileError, displayPathName, filePathIdentity } from "./features/files/paths";
-import { indentTextarea } from "./components/textarea-indent";
-import { ThicknessTuner } from "./components/ThicknessTuner";
 import { isWindowsPlatform } from "./platform/runtime";
 import type { PaletteCommand } from "./platform/windows/CommandPalette";
 import { createWindowsSyncMetadata } from "./platform/windows/sync";
 import { DEFAULT_WINDOWS_SHORTCUTS, WINDOWS_SHORTCUTS, displayShortcut, formatShortcutBindings, loadWindowsShortcuts, matchesWindowsMouseShortcut, matchesWindowsShortcut, normalizeShortcut, shortcutFromMouseEvent, type WindowsShortcutId, type WindowsShortcutMap, type WindowsShortcutSlot } from "./platform/windows/shortcuts";
-import { autoRouteConnectorSet, autoRouteMayIntersect, autoRoutePoints, createAutoRouteContext, type AutoRouteContext } from "./features/diagrams/connector-routing";
-import { createPlanningSession } from "./features/project/planning-session";
-import { fitSchemaTableText, schemaTableColors, schemaTableContentInset, schemaTableMetrics, schemaTableMinimumHeight, schemaTableResizeMinimumWidth, schemaTableRowHeight, schemaTableRowLayout } from "./features/diagrams/schema-table-layout";
-import { clearRetiredLibraryData, createLegacyLibraryData, createRetiredLibraryArchive, hasRetiredLibraryData } from "./features/files/legacy-library-data";
-import type { WorkspaceArea } from "./features/workspace/workspace-types";
 import { createDocumentSession } from "./features/document/document-session";
 import { createDocumentSnapshotCoordinator } from "./features/document/document-snapshot";
 import { createDocumentController } from "./features/document/document-controller";
@@ -135,39 +82,27 @@ import { sketchFileStore } from "./features/files/sketch-file-store";
 import { sketchRecoveryStore } from "./features/files/sketch-recovery-store";
 import { createLocalDocumentArchive } from "./features/files/local-archive";
 import { type OrderedToolbarEntry, toolbarItemsForCurrentPlatform, defaultToolbarLayout, readToolbarLayout } from "./app/toolbar-layout";
-import { findMarkdownTableBlock, replaceMarkdownTableBlock, standaloneMarkdownTableRows } from "./app/markdown-table";
-import { MarkdownTableEditor } from "./components/MarkdownTableEditor";
-import { FONT_FAMILY_CHOICES, type WhiteboardStyle, type DisplayMetrics, readDisplayMetrics, GRID_SIZE, DEFAULT_UI_ACCENT, BOARD_COLORS, UI_ACCENTS, TOOLBAR_COLORS, BOARD_COLOR_NAMES, readPreference, readWhiteboardStyle, THICKNESS_PRESETS, ERASER_SIZE_PRESETS, ARROW_ROUTES, LINE_ROUTES, ARROW_HEADS, RELATIONSHIP_TYPES } from "./app/canvas-options";
-import { THEME_OPTIONS, readThemePreference, writeThemePreference, applyTheme, resolvedColorScheme, readCustomTokens, writeCustomTokens, applyCustomTokens, clearCustomTokens, type CustomThemeTokens } from "./app/theme";
+import { FONT_FAMILY_CHOICES, type WhiteboardStyle, type DisplayMetrics, readDisplayMetrics, GRID_SIZE, DEFAULT_UI_ACCENT, BOARD_COLORS, UI_ACCENTS, TOOLBAR_COLORS, BOARD_COLOR_NAMES, readPreference, readWhiteboardStyle, ERASER_SIZE_PRESETS, ARROW_ROUTES, LINE_ROUTES } from "./app/canvas-options";
+import { THEME_OPTIONS, readThemePreference, writeThemePreference, applyTheme, resolvedColorScheme } from "./app/theme";
 import { createDialogState } from "./app/dialog-state";
-import { rotateCanvasPoint, emptyCanvas, cloneElements, sameCanvasPoints, isShapeLike, isShapeLikeType } from "./app/canvas-helpers";
-import { ArrowHeadIcon } from "./components/ArrowHeadIcon";
+import { rotateCanvasPoint, emptyCanvas, cloneElements, isShapeLike, isShapeLikeType } from "./app/canvas-helpers";
 import { WindowsToolBar } from "./platform/windows/WindowsToolBar";
-const OPEN_POPOVER_DETAILS_SELECTOR = ".menu-dropdown[open], .page-menu[open], .project-dependency-picker[open]";
+const OPEN_POPOVER_DETAILS_SELECTOR = ".topbar-menu[open], .menu-dropdown[open], .page-menu[open]";
 
 
 type TouchGesture = { fingerCount: 2 | 3; action: "panZoom"; initialDistance: number; initialZoom: number; initialPanX: number; initialPanY: number; initialMidpoint: Point; worldAnchor: Point };
 const StyleLibraryPanel = lazy(() => import("./features/styles/StyleLibraryPanel").then(module => ({ default: module.StyleLibraryPanel })));
-const DataLinkPanel = lazy(() => import("./features/data/DataLinkPanel").then(module => ({ default: module.DataLinkPanel })));
-const SequencePlaybackPanel = lazy(() => import("./features/diagrams/SequencePlaybackPanel").then(module => ({ default: module.SequencePlaybackPanel })));
-const DiagramGuideGallery = lazy(() => import("./features/diagram-guides/gallery/DiagramGuideGallery").then(module => ({ default: module.DiagramGuideGallery })));
 const LiveDiagramPanel = lazy(() => import("./features/diagrams/LiveDiagramPanel").then(module => ({ default: module.LiveDiagramPanel })));
 const FrameNavigatorPanel = lazy(() => import("./features/navigation/FrameNavigatorPanel").then(module => ({ default: module.FrameNavigatorPanel })));
 const DocumentOutlineDialog = lazy(() => import("./features/accessibility/DocumentOutlineDialog").then(module => ({ default: module.DocumentOutlineDialog })));
-const LibraryComponentEditor = lazy(() => import("./components/LibraryComponentEditor").then(module => ({ default: module.LibraryComponentEditor })));
 const HelpDialog = lazy(() => import("./components/HelpDialog").then(module => ({ default: module.HelpDialog })));
 
 
-const MermaidPreview = lazy(async () => {
-  const module = await import("./MermaidPreview");
-  return { default: module.MermaidPreview };
-});
 const WindowsCommandPalette = lazy(async () => { const module = await import("./platform/windows/CommandPalette"); return { default: module.CommandPalette }; });
 const WindowsDocumentTabs = lazy(async () => { const module = await import("./platform/windows/DocumentTabs"); return { default: module.DocumentTabs }; });
 const WindowsKeyboardShortcutsDialog = lazy(async () => { const module = await import("./platform/windows/KeyboardShortcutsDialog"); return { default: module.KeyboardShortcutsDialog }; });
 const CanvasMinimap = lazy(async () => { const module = await import("./components/CanvasMinimap"); return { default: module.CanvasMinimap }; });
 const WindowsFocusTools = lazy(async () => { const module = await import("./platform/windows/WindowsFocusTools"); return { default: module.WindowsFocusTools }; });
-const ProjectWorkspace = lazy(async () => { const module = await import("./features/project/ProjectWorkspace"); return { default: module.ProjectWorkspace }; });
 
 function App() {
   async function chooseSketchDocument() {
@@ -177,47 +112,8 @@ function App() {
   async function createSketchDocument(fileName: string) {
     return save({ title: "Create SketchDraw file", defaultPath: fileName, filters: [{ name: "SketchDraw", extensions: ["sketch"] }] });
   }
-  async function choosePlanningDocument() {
-    const selected = await open({ title: "Open Planning file", multiple: false, pickerMode: "document", filters: [{ name: "SketchDraw Planning", extensions: ["sdplan"] }] });
-    return typeof selected === "string" ? selected : null;
-  }
-  async function choosePlanningDocuments() {
-    const selected = await open({ title: "Add Planning files to overview", multiple: true, pickerMode: "document", filters: [{ name: "SketchDraw Planning", extensions: ["sdplan"] }] });
-    return Array.isArray(selected) ? selected : typeof selected === "string" ? [selected] : [];
-  }
-  async function createPlanningDocument(fileName: string) {
-    return save({ title: "Create Planning file", defaultPath: fileName, filters: [{ name: "SketchDraw Planning", extensions: ["sdplan"] }] });
-  }
-  async function exportPlanningText(fileName: string, extension: "html" | "csv" | "ics", contents: string): Promise<boolean> {
-    try {
-      const filters = [{ name: extension === "ics" ? "Calendar" : extension === "csv" ? "Comma-separated values" : "HTML report", extensions: [extension] }];
-      const target = await save({ title: `Export Planning ${extension.toUpperCase()}`, defaultPath: fileName, filters });
-      if (!target) return false;
-      await writeTextFile(target, contents);
-      return true;
-    } catch (cause) {
-      setError(`Could not export Planning file: ${String(cause)}`);
-      return false;
-    }
-  }
-  async function exportTextDocument(fileName: string, extension: DiagramCodeFormat | "html", contents: string): Promise<boolean> {
-    try {
-      const labels: Record<DiagramCodeFormat | "html", string> = { html: "Interactive HTML viewer", mmd: "Mermaid flowchart", dot: "Graphviz DOT", d2: "D2 diagram", csv: "Diagram CSV", sql: "SQL schema", json: "JSON Schema", puml: "PlantUML", bpmn: "BPMN 2.0 XML", "structurizr-json": "Structurizr workspace JSON" };
-      const fileExtension = extension === "structurizr-json" ? "json" : extension;
-      const selected = await save({ title: `Export ${labels[extension]}`, defaultPath: fileName, filters: [{ name: labels[extension], extensions: [fileExtension] }] });
-      if (!selected) return false;
-      const target = selected.toLowerCase().endsWith(`.${fileExtension}`) ? selected : `${selected}.${fileExtension}`;
-      await writeTextFile(target, contents);
-      return true;
-    } catch (cause) {
-      setError(`Could not export diagram code: ${String(cause)}`);
-      return false;
-    }
-  }
   const [documentRevision, setDocumentRevision] = createSignal(0);
-  let prototypeRuntimeActive = false;
-  let prototypeEditDuringRun = false;
-  const advanceDocumentRevision = () => { if (!prototypeRuntimeActive) setDocumentRevision(revision => revision + 1); };
+  const advanceDocumentRevision = () => setDocumentRevision(revision => revision + 1);
   const [rootElements, setElementsSignal] = createSignal<Element[]>([]);
   const [groupEditPath, setGroupEditPathSignal] = createSignal<string[]>([]);
   const activeElementSpatialIndex = new ElementSpatialIndex();
@@ -244,7 +140,7 @@ function App() {
     return found ? updated : items;
   }
   const tracksGroupEditBounds = (group: GroupElement) => {
-    if (group.libraryComponent || group.note || group.mermaid) return false;
+    if (group.note) return false;
     if (!group.container) return true;
     return !group.container.lockedSize && (group.container.kind === "container" && !group.container.clipChildren || group.container.autoResize === true);
   };
@@ -258,7 +154,7 @@ function App() {
     let updated = children === group.elements ? group : { ...group, elements: children };
     if (tracksGroupEditBounds(updated)) {
       const fitted = fitContainerToContent(updated, updated.container?.padding ?? 3);
-      const before = updated.componentBounds; const after = fitted.componentBounds;
+      const before = updated.bounds; const after = fitted.bounds;
       if (after && (!before || before.x !== after.x || before.y !== after.y || before.w !== after.w || before.h !== after.h)) {
         if (before && updated.rotation) {
           const centerBefore = { x: before.x + before.w / 2, y: before.y + before.h / 2 };
@@ -315,7 +211,7 @@ function App() {
     const groups = groupEditBreadcrumbs(); const group = groups[groups.length - 1];
     if (!group) return undefined;
     const boundary = tracksGroupEditBounds(group) ? fitContainerToContent(group, group.container?.padding ?? 3) : group;
-    return { bounds: boundary.componentBounds ?? elementBounds({ ...boundary, rotation: 0 }), color: accentColor() };
+    return { bounds: boundary.bounds ?? elementBounds({ ...boundary, rotation: 0 }), color: accentColor() };
   };
   const groupEditPointToScope = (point: Point): Point => {
     const transforms = groupEditTransforms();
@@ -348,38 +244,7 @@ function App() {
     setGroupEditPath([...groupEditPath(), group.id]);
     setSelectedIndices([]); setTool("select"); setSidebarTab("properties"); setStyleMenuMode("full");
   };
-  const autoRoutePresenceCache = new WeakMap<Element, boolean>();
-  const hasAutoRoute = (item: Element): boolean => {
-    const cached = autoRoutePresenceCache.get(item);
-    if (cached !== undefined) return cached;
-    const result = isConnector(item) && item.autoRoute === true
-      || item.type === "group" && item.elements.some(hasAutoRoute);
-    autoRoutePresenceCache.set(item, result);
-    return result;
-  };
-  function withWindowsRouteSnapshots(items: Element[]): Element[] {
-    if (!isWindowsPlatform()) return items;
-    if (!items.some(hasAutoRoute)) return items;
-    const routeContext = createAutoRouteContext(items, isElementHidden);
-    const refresh = (item: Element): Element => {
-      if (item.type === "group") {
-        if (!hasAutoRoute(item)) return item;
-        let elements: Element[] | undefined;
-        for (let index = 0; index < item.elements.length; index++) {
-          const child = refresh(item.elements[index]);
-          if (child !== item.elements[index]) (elements ??= item.elements.slice())[index] = child;
-        }
-        return elements ? { ...item, elements } : item;
-      }
-      if (!isConnector(item) || !item.autoRoute) return item;
-      const routePoints = autoRoutePoints(item, routeContext);
-      return sameCanvasPoints(item.routePoints, routePoints) ? item : { ...item, routePoints };
-    };
-    return items.map(refresh);
-  }
-  // Auto-layout frames re-flow on every document change; library components resize through their own rules.
-  const autoLayoutPorts: AutoLayoutPorts = { resize: (element, bounds) => element.type === "group" && element.libraryComponent ? resizeLibraryGroup(element, bounds) : undefined };
-  const reflowFrames = (items: Element[]) => reflowAutoLayoutFrames(items, autoLayoutPorts);
+  const reflowFrames = (items: Element[]) => reflowAutoLayoutFrames(items);
   function setElements(next: Element[] | ((previous: Element[]) => Element[])) {
     advanceDocumentRevision();
     const path = groupEditPath();
@@ -389,7 +254,7 @@ function App() {
       const requested = typeof next === "function" ? next(previousScope) : next;
       const candidate = replaceElementsAtGroupPath(previousRoot, path, requested);
       const normalized = reflowFrames(fitAutoResizeContainers(resolveBindings(ensureIds(candidate))));
-      const updated = withWindowsRouteSnapshots(fitEditedGroupBounds(normalized, path));
+      const updated = fitEditedGroupBounds(normalized, path);
       activeElementSpatialIndex.update(elementsAtGroupPath(updated, path) ?? updated);
       return updated;
     });
@@ -434,34 +299,13 @@ function App() {
       return updatedRoot;
     });
   }
-  function setElementTransientAt(index: number, operation: (element: Element) => Element) {
-    advanceDocumentRevision();
-    const path = groupEditPath();
-    return setElementsSignal(previousRoot => {
-      const previous = elementsAtGroupPath(previousRoot, path);
-      const current = previous?.[index];
-      if (!previous || !current) return previousRoot;
-      const updatedElement = operation(current);
-      if (updatedElement === current) return previousRoot;
-      const updated = [...previous];
-      updated[index] = updatedElement;
-      const updatedRoot = replaceElementsAtGroupPath(previousRoot, path, updated);
-      activeElementSpatialIndex.updateChanged(elementsAtGroupPath(updatedRoot, path) ?? updatedRoot, [index]);
-      return updatedRoot;
-    });
-  }
   const [canvasState, setCanvasStateSignal] = createSignal<CanvasState>(emptyCanvas());
   const setCanvasState: typeof setCanvasStateSignal = next => { advanceDocumentRevision(); return setCanvasStateSignal(next); };
   const documentSession = createDocumentSession();
-  const [workspaceArea, setWorkspaceAreaRaw] = createSignal<WorkspaceArea>("canvas");
-  const setWorkspaceArea = (area: WorkspaceArea) => {
-    setWorkspaceAreaRaw(area);
-  };
   const {
     pages, setPages: setPagesSignal,
     activePageId, setActivePageId: setActivePageIdSignal,
     activePath, setActivePath,
-    legacyLibraryData, setLegacyLibraryData: setLegacyLibraryDataSignal,
     readOnlyView, setReadOnlyView,
     dirty, setDirty: setDirtySignal,
     saving, setSaving,
@@ -470,9 +314,7 @@ function App() {
   } = documentSession;
   const setPages: typeof setPagesSignal = next => { advanceDocumentRevision(); return setPagesSignal(next); };
   const setActivePageId: typeof setActivePageIdSignal = next => { advanceDocumentRevision(); setGroupEditPath([]); return setActivePageIdSignal(next); };
-  const setLegacyLibraryData: typeof setLegacyLibraryDataSignal = next => { advanceDocumentRevision(); return setLegacyLibraryDataSignal(next); };
   const setDirty = (value: boolean) => {
-    if (prototypeRuntimeActive && value) prototypeEditDuringRun = true;
     if (value) advanceDocumentRevision();
     setDirtySignal(value);
   };
@@ -480,39 +322,32 @@ function App() {
   const {
     renameFileOpen, setRenameFileOpen, styleLibraryOpen, setStyleLibraryOpen,
     outlineOpen, setOutlineOpen, navigatorOpen, setNavigatorOpen,
-    dataPanelOpen, setDataPanelOpen, commandPaletteOpen, setCommandPaletteOpen,
-    diagramGuidesOpen, setDiagramGuidesOpen, shortcutDialogOpen, setShortcutDialogOpen,
-    showPressureCurve, setShowPressureCurve, designWorkbenchOpen, setDesignWorkbenchOpen,
+    commandPaletteOpen, setCommandPaletteOpen,
+    shortcutDialogOpen, setShortcutDialogOpen,
+    showPressureCurve, setShowPressureCurve,
     layerPanelOpen, setLayerPanelOpen, helpOpen, setHelpOpen,
     toolBarOpen, setToolBarOpen, showClearConfirm, setShowClearConfirm,
-    exportOptionsOpen, setExportOptionsOpen, canvasOptionsOpen, setCanvasOptionsOpen,
+    exportOptionsOpen, setExportOptionsOpen,
     toolbarOrganizerOpen, setToolbarOrganizerOpen, moreToolsOpen, setMoreToolsOpen,
-    moreBrushPickerOpen, setMoreBrushPickerOpen, schemaDialog, setSchemaDialog,
-    validationOpen, setValidationOpen, bpmnSimulationOpen, setBpmnSimulationOpen,
     namedSnapshotsOpen, setNamedSnapshotsOpen, objectSearchOpen, setObjectSearchOpen,
-    mermaidDialog, setMermaidDialog, codeDataOpen, setCodeDataOpen,
-    diagramSourcePreviewOpen, setDiagramSourcePreviewOpen, csvChartOpen, setCsvChartOpen,
-    diagramCodeExportOpen, setDiagramCodeExportOpen, blueprintExportOpen, setBlueprintExportOpen,
-    webEmbedDialog, setWebEmbedDialog, componentLibraryOpen, setComponentLibraryOpen,
+    webEmbedDialog, setWebEmbedDialog,
   } = createDialogState();
   const [renameFileName, setRenameFileName] = createSignal("");
   const [renameFileError, setRenameFileError] = createSignal("");
   const [topbarHeight, setTopbarHeight] = createSignal(66);
-  const isCanvasWorkspace = () => workspaceArea() === "canvas" || workspaceArea() === "design";
-  const showWelcomeScreen = () => isCanvasWorkspace() ? !activePath() : !planningPath();
+  
+  const [moreBrushPickerOpen, setMoreBrushPickerOpen] = createSignal(false);
+  const showWelcomeScreen = () => !activePath();
   const [tool, setTool] = createSignal<Tool>("pen");
   const [color, setColor] = createSignal("#252525");
   const [thickness, setThickness] = createSignal(2);
   const [eraserSize, setEraserSize] = createSignal(2);
   const [thicknessPickerMode, setThicknessPickerMode] = createSignal<"presets" | "stepper">(readPreference("sketchdraw-thickness-picker", "presets") === "stepper" ? "stepper" : "presets");
-  const [penPressure, setPenPressure] = createSignal(true);
-  const [penTilt, setPenTilt] = createSignal(true);
-  const [penEraser, setPenEraser] = createSignal(true);
+  const [penPressure] = createSignal(true);
+  const [penTilt] = createSignal(true);
+  const [penEraser] = createSignal(true);
   // Select and Lasso are separate toolbar tools that share the Select tool: Lasso switches the empty-space drag to a freeform loop.
   const [selectionMode, setSelectionMode] = createSignal<"box" | "lasso">("box");
-  const [dataMessage, setDataMessage] = createSignal("");
-  const [playback, setPlayback] = createSignal<{ steps: SequenceStep[]; index: number; playing: boolean }>();
-  let playbackTimer: number | undefined;
   const [liveEditor, setLiveEditor] = createSignal<{ sessionId: string; format: LiveDiagramFormat; source: string }>();
   const [liveStatus, setLiveStatus] = createSignal<{ kind: "idle" | "ok" | "error"; message: string }>({ kind: "idle", message: "" });
   const [liveLinkedLine, setLiveLinkedLine] = createSignal<number>();
@@ -534,29 +369,18 @@ function App() {
   const [shortcuts, setShortcuts] = createSignal<WindowsShortcutMap>(isWindowsPlatform() ? loadWindowsShortcuts() : { ...DEFAULT_WINDOWS_SHORTCUTS });
   const [presentationMode, setPresentationMode] = createSignal(false);
   const [radialMenu, setRadialMenu] = createSignal<{ x: number; y: number; world: Point; targetIndex?: number; context: WindowsRadialContext } | null>(null);
-  const [canvasRunMode, setCanvasRunMode] = createSignal(false);
-  const prototypeRuntimePages = new Map<string, { before: Element[]; runtime: Element[] }>();
-  const prototypeRuntimeVariables = new Map<string, Record<string, string | number | boolean>>();
-  const prototypeScrollOffsets = new Map<string, Point>();
-  let prototypeHoveredElementId: string | undefined;
-  let prototypePressedElementId: string | undefined;
-  const prototypeComponentStates = new Map<string, PrototypeComponentState>();
-  let prototypeStartPageId: string | undefined;
-  let prototypeStartCanvasState: CanvasState | undefined;
-  let prototypePriorDirty = false;
   const [layerPresetName, setLayerPresetName] = createSignal("");
   const [selectedLayerPresetId, setSelectedLayerPresetId] = createSignal("");
   const [presentationTarget, setPresentationTarget] = createSignal<"pages" | "frames">("pages");
-  const [presentationTransition, setPresentationTransition] = createSignal<PageLinkTransition>();
+  const [presentationTransition, setPresentationTransition] = createSignal<"instant" | "fade" | "slide">();
   let presentationTransitionOutTimer: number | undefined;
   let presentationTransitionClearTimer: number | undefined;
   const [presentationFrameIndex, setPresentationFrameIndex] = createSignal(-1);
   const [openSketchPaths, setOpenSketchPaths] = createSignal<string[]>([]);
-  const [openPlanningPaths, setOpenPlanningPaths] = createSignal<string[]>([]);
   const [whiteboardStyle, setWhiteboardStyle] = createSignal<WhiteboardStyle>(readWhiteboardStyle());
   const [snapToGrid, setSnapToGrid] = createSignal(false);
   const [snapToObjects, setSnapToObjects] = createSignal(true);
-  const [snapMovesToPixel, setSnapMovesToPixelValue] = createSignal(readPreference("sketchdraw-snap-moves-to-pixel", readPreference("sketchdraw-snap-moves-to-ten", "true")) !== "false");
+  const [snapMovesToPixel] = createSignal(readPreference("sketchdraw-snap-moves-to-pixel", readPreference("sketchdraw-snap-moves-to-ten", "true")) !== "false");
   const [measureMode, setMeasureMode] = createSignal(false);
   const [measureSourceIndex, setMeasureSourceIndex] = createSignal<number>();
   const [measurement, setMeasurement] = createSignal<{ start: Point; end: Point; detail?: { gapX: number; gapY: number; distance: number; alignment: string; equalSpacing?: { axis: "x" | "y"; gap: number } } }>();
@@ -572,82 +396,32 @@ function App() {
   const setLineRoute = (value: LineRoute) => { if (orthogonalConnectors() && value !== "elbow") return; setLineRouteValue(value); };
   const [arrowRoute, setArrowRouteValue] = createSignal<ArrowRoute>(readPreference("sketchdraw-orthogonal-connectors", "false") === "true" ? "elbow" : "straight");
   const setArrowRoute = (value: ArrowRoute) => { if (orthogonalConnectors() && value !== "elbow") return; setArrowRouteValue(value); };
-  const [orthogonalConnectors, setOrthogonalConnectors] = createSignal(readPreference("sketchdraw-orthogonal-connectors", "false") === "true");
-  const [layoutAlgorithm, setLayoutAlgorithm] = createSignal<DiagramLayoutAlgorithm>((() => { const value = readPreference("sketchdraw-layout-algorithm", "layered"); return (["layered", "mrtree", "radial", "force", "stress"] as string[]).includes(value) ? value as DiagramLayoutAlgorithm : "layered"; })());
-  const [layoutSelectionOnly, setLayoutSelectionOnly] = createSignal(false);
-  const [layoutSpacing, setLayoutSpacing] = createSignal(48);
+  const [orthogonalConnectors] = createSignal(readPreference("sketchdraw-orthogonal-connectors", "false") === "true");
+  const [layoutAlgorithm] = createSignal<DiagramLayoutAlgorithm>((() => { const value = readPreference("sketchdraw-layout-algorithm", "layered"); return (["layered", "mrtree", "radial", "force", "stress"] as string[]).includes(value) ? value as DiagramLayoutAlgorithm : "layered"; })());
+  const [layoutSpacing] = createSignal(48);
   const [flowchartShape, setFlowchartShape] = createSignal<FlowchartShape>("process");
-  const [edgeStyle, setEdgeStyle] = createSignal<EdgeStyle>("sharp");
-  const [cornerRadius, setCornerRadius] = createSignal(14);
+  const [edgeStyle] = createSignal<EdgeStyle>("sharp");
+  const [cornerRadius] = createSignal(14);
   const [defaultStartHead, setDefaultStartHead] = createSignal<ArrowHead>("none");
   const [defaultEndHead, setDefaultEndHead] = createSignal<ArrowHead>("open");
   const [defaultLineStartHead, setDefaultLineStartHead] = createSignal<ArrowHead>("none");
   const [defaultLineEndHead, setDefaultLineEndHead] = createSignal<ArrowHead>("none");
-  const [defaultForkUpperHead, setDefaultForkUpperHead] = createSignal<ArrowHead>("open");
-  const [defaultForkLowerHead, setDefaultForkLowerHead] = createSignal<ArrowHead>("open");
+  const [defaultForkUpperHead] = createSignal<ArrowHead>("open");
+  const [defaultForkLowerHead] = createSignal<ArrowHead>("open");
   const [boardColor, setBoardColor] = createSignal("#ffffff");
   const [boardColorFollowsTheme, setBoardColorFollowsTheme] = createSignal(true);
   const [boardLocked, setBoardLocked] = createSignal(false);
   const [sidebarTab, setSidebarTab] = createSignal<"properties">("properties");
   const [selectedLayerKeys, setSelectedLayerKeys] = createSignal<ToolLayerKind[]>([]);
-  const [classCardDraft, setClassCardDraft] = createSignal<{ x: number; y: number; name: string; attributes: string; methods: string; fontSize: number; width?: number; height?: number; componentId?: string }>();
-  const [libraryComponentDraft, setLibraryComponentDraft] = createSignal<GroupElement>();
-  const [componentEditorCollapsed, setComponentEditorCollapsedValue] = createSignal(readPreference("sketchdraw-component-editor-collapsed", "true") === "true");
-  const savedComponentEditorWidth = Number(readPreference("sketchdraw-component-editor-width", "320"));
-  const [componentEditorWidth, setComponentEditorWidth] = createSignal(Math.max(190, Math.min(640, Number.isFinite(savedComponentEditorWidth) ? savedComponentEditorWidth : 320)));
-  let componentDockResize: { pointerId: number; startX: number; startWidth: number } | undefined;
-  const resizeComponentEditor = (width: number, persist = true) => {
-    const maxWidth = Math.max(190, Math.min(640, window.innerWidth / interfaceScale() - 76));
-    const nextWidth = Math.round(Math.max(190, Math.min(maxWidth, width)));
-    setComponentEditorWidth(nextWidth);
-    if (persist) try { localStorage.setItem("sketchdraw-component-editor-width", String(nextWidth)); } catch { /* The width still applies for this session. */ }
-  };
-  const beginComponentEditorResize = (event: PointerEvent & { currentTarget: HTMLDivElement }) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    event.stopPropagation();
-    componentDockResize = { pointerId: event.pointerId, startX: event.clientX, startWidth: componentEditorWidth() };
-    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Pointer capture may be unavailable in a webview. */ }
-  };
-  const moveComponentEditorResize = (event: PointerEvent & { currentTarget: HTMLDivElement }) => {
-    const current = componentDockResize;
-    if (!current || current.pointerId !== event.pointerId) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const delta = (current.startX - event.clientX) / interfaceScale();
-    resizeComponentEditor(current.startWidth + delta, false);
-  };
-  const finishComponentEditorResize = (event: PointerEvent & { currentTarget: HTMLDivElement }) => {
-    const current = componentDockResize;
-    if (!current || current.pointerId !== event.pointerId) return;
-    event.stopPropagation();
-    componentDockResize = undefined;
-    resizeComponentEditor(componentEditorWidth());
-    try { event.currentTarget.releasePointerCapture(event.pointerId); } catch { /* The pointer may already have been released. */ }
-  };
-  const keyComponentEditorResize = (event: KeyboardEvent & { currentTarget: HTMLDivElement }) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    resizeComponentEditor(componentEditorWidth() + (event.key === "ArrowLeft" ? 12 : -12));
-  };
-  const [componentDisclosureState, setComponentDisclosureState] = createSignal<Record<string, boolean>>({});
-  const componentDisclosureOpen = (key: string, defaultOpen = false) => componentDisclosureState()[key] ?? defaultOpen;
-  const componentDisclosureToggle = (key: string, defaultOpen = false) => (event: Event) => {
-    const open = (event.currentTarget as HTMLDetailsElement).open;
-    setComponentDisclosureState(current => (current[key] ?? defaultOpen) === open ? current : { ...current, [key]: open });
-  };
-  const setComponentEditorCollapsed = (collapsed: boolean) => {
-    setComponentEditorCollapsedValue(collapsed);
-    try { localStorage.setItem("sketchdraw-component-editor-collapsed", String(collapsed)); } catch { /* Preference storage can be unavailable in embedded contexts. */ }
-  };
   const [styleMenuMode, setStyleMenuMode] = createSignal<"quick" | "full">("quick");
+  const [inspectorCollapsed, setInspectorCollapsed] = createSignal(readPreference("sketchdraw-inspector-collapsed", "false") === "true");
   const [quickStylePopover, setQuickStylePopover] = createSignal<"color" | "thickness" | "fill" | "route" | "lineStyle" | "heads" | "laser" | "brushes" | "text">();
   const [autosaveSeconds, setAutosaveSeconds] = createSignal<5 | 10>(readPreference("sketchdraw-autosave-seconds", "10") === "5" ? 5 : 10);
   const [interfaceScale, setInterfaceScale] = createSignal((() => { const value = Number(readPreference("sketchdraw-interface-scale", "1")); return [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4].includes(value) ? value : 1; })());
   const initialToolbarLayout = readToolbarLayout();
   const [toolbarOrder, setToolbarOrder] = createSignal<ToolbarItem[]>(initialToolbarLayout.toolbar);
   const [moreToolsOrder, setMoreToolsOrder] = createSignal<ToolbarItem[]>(initialToolbarLayout.more);
-  const [whiteboardMode, setWhiteboardMode] = createSignal(readPreference("sketchdraw-whiteboard-mode", "false") === "true");
+  const [whiteboardMode] = createSignal(readPreference("sketchdraw-whiteboard-mode", "false") === "true");
   const [historyActionsVisible, setHistoryActionsVisible] = createSignal(readPreference("sketchdraw-history-actions-visible", "true") !== "false");
   const [displayMetrics, setDisplayMetrics] = createSignal<DisplayMetrics>(readDisplayMetrics());
   const [toolbarColorChoice, setToolbarColorChoice] = createSignal((() => { const value = readPreference("sketchdraw-toolbar-color", "auto"); if (value.toLowerCase() === "#252c31") return "#171717"; return value === "auto" || /^#[\da-f]{6}$/i.test(value) ? value : "auto"; })());
@@ -672,10 +446,7 @@ function App() {
   const [defaultTextAlign, setDefaultTextAlign] = createSignal<"left" | "center" | "right">("left");
   const [defaultListType, setDefaultListType] = createSignal<"none" | "bullet" | "number">("none");
   const [windowsFullscreenMode, setWindowsFullscreenMode] = createSignal(false);
-  const [designPanelCollapsed, setDesignPanelCollapsed] = createSignal(false);
-  const [schemaEditorCollapsed, setSchemaEditorCollapsed] = createSignal(false);
   const [recoveryPrompt, setRecoveryPrompt] = createSignal<{ path: string; snapshot: SketchFile; baselineRaw?: string }>();
-  const [legacyMigrationPath, setLegacyMigrationPath] = createSignal<string>();
   const [syncConflict, setSyncConflict] = createSignal<{ path: string; remote: string }>();
   const [documentControllerStatus, setDocumentControllerStatus] = createSignal<DocumentControllerStatus>("idle");
   const [exportFormat, setExportFormat] = createSignal<"png" | "svg" | "pdf">("png");
@@ -691,68 +462,20 @@ function App() {
   const [noteEditorSession, setNoteEditorSession] = createSignal(0);
   let noteEditorTextarea: HTMLTextAreaElement | undefined;
   let noteEditorChecklistTextarea: HTMLTextAreaElement | undefined;
-  let selectedNoteTextarea: HTMLTextAreaElement | undefined;
-  let selectedNoteChecklistTextarea: HTMLTextAreaElement | undefined;
   let noteEditorTitleInput: HTMLInputElement | undefined;
-  const noteFormatActions = [
-    { label: "B", name: "Bold", open: "**", close: "**" },
-    { label: "I", name: "Italic", open: "*", close: "*" },
-    { label: "U", name: "Underline", open: "<u>", close: "</u>" },
-    { label: "Highlight", name: "Highlight", open: "==", close: "==" },
-    { label: "S", name: "Strikethrough", open: "~~", close: "~~" },
-    { label: "Code", name: "Inline code", open: "`", close: "`" },
-  ];
-  const [schemaImporting, setSchemaImporting] = createSignal(false);
-  const [schemaInput, setSchemaInput] = createSignal("");
-  const [schemaPanelTextWrap, setSchemaPanelTextWrap] = createSignal(true);
-  const savedSchemaEditorWidth = Number(readPreference("sketchdraw-schema-editor-width", "380"));
-  const [schemaEditorWidth, setSchemaEditorWidth] = createSignal(Math.max(220, Math.min(720, Number.isFinite(savedSchemaEditorWidth) ? savedSchemaEditorWidth : 380)));
-  let schemaEditorResize: { pointerId: number; startX: number; startWidth: number } | undefined;
-  const [schemaError, setSchemaError] = createSignal("");
-  const [schemaEditingDiagram, setSchemaEditingDiagram] = createSignal<string>();
-  const [schemaPanelDiagramId, setSchemaPanelDiagramId] = createSignal<string>();
-  let schemaPanelTextarea: HTMLTextAreaElement | undefined;
-  // activeSchemaPanelDiagramId, lastAppliedSchemaSource, schemaLiveUndo* moved to schemaCtx (created after isElementHidden)
-  let schemaLiveTimer: number | undefined;
-  let schemaLivePending: { value: string; diagramId: string } | undefined;
-  // schemaLiveApplying moved to schemaCtx
-  const [validationIssues, setValidationIssues] = createSignal<DiagramIssue[]>([]);
-  const [validationProfile, setValidationProfile] = createSignal<DiagramLintProfile>("general");
-  const [validationIncludeOverlaps, setValidationIncludeOverlaps] = createSignal(false);
-  const [validationWarnEmptyLabels, setValidationWarnEmptyLabels] = createSignal(false);
   const [importSummary, setImportSummary] = createSignal<{ fileName: string; format: string; kept: number; simplified: number; skipped: number; details?: string[] }>();
-  const [bpmnSimulationSteps, setBpmnSimulationSteps] = createSignal<BpmnSimulationStep[]>([]);
-  const [bpmnSimulationIndex, setBpmnSimulationIndex] = createSignal(-1);
-  const [bpmnContextText, setBpmnContextText] = createSignal("");
-  let bpmnSimulationTimer: number | undefined;
   const [namedSnapshots, setNamedSnapshots] = createSignal<NamedDocumentSnapshot[]>([]);
   const [namedSnapshotTitle, setNamedSnapshotTitle] = createSignal("");
   const [snapshotComparison, setSnapshotComparison] = createSignal<string[]>([]);
   const [snapshotVisuals, setSnapshotVisuals] = createSignal<{ before: string; current: string }>();
   const [objectSearchQuery, setObjectSearchQuery] = createSignal("");
   const [objectReplaceText, setObjectReplaceText] = createSignal("");
-  const [mermaidEditingDiagram, setMermaidEditingDiagram] = createSignal<string>();
-  const [mermaidFormat, setMermaidFormat] = createSignal<"mermaid" | "plantuml">("mermaid");
-  const [mermaidInput, setMermaidInput] = createSignal("flowchart TD\n  Start([Start]) --> Check{Ready?}\n  Check -->|Yes| Done[Finish]\n  Check -->|No| Wait[Wait]");
-  const [mermaidError, setMermaidError] = createSignal("");
-  const [diagramSourceDraft, setDiagramSourceDraft] = createSignal("");
-  const [diagramSourceMessage, setDiagramSourceMessage] = createSignal("");
-  const [csvEditingChartId, setCsvEditingChartId] = createSignal<string>();
-  const [csvChartInput, setCsvChartInput] = createSignal("Category,Sales,Costs\nNorth,42,18\nSouth,35,21\nWest,58,24");
-  const [csvChartLabelColumn, setCsvChartLabelColumn] = createSignal(0);
-  const [csvChartSeriesColumns, setCsvChartSeriesColumns] = createSignal<number[]>([1, 2]);
-  const [csvChartKind, setCsvChartKind] = createSignal<LibraryChartKind>("viz-bar");
-  const [csvChartError, setCsvChartError] = createSignal("");
-  const [diagramCodeFormat, setDiagramCodeFormat] = createSignal<DiagramCodeFormat>("mmd");
-  const [diagramCodeScope, setDiagramCodeScope] = createSignal<"page" | "selection">("page");
-  const [sqlExportDialect, setSqlExportDialect] = createSignal<SqlDialect>("postgresql");
-  const [blueprintFormat, setBlueprintFormat] = createSignal<BlueprintFormat>("java");
   const [webEmbedInput, setWebEmbedInput] = createSignal("");
   const [webEmbedError, setWebEmbedError] = createSignal("");
   const [activeWebPreview, setActiveWebPreview] = createSignal<{ id: string; url: string; embedUrl: string }>();
   createEffect(() => {
     const preview = activeWebPreview();
-    if (preview && (!isCanvasWorkspace() || !activePath() || !elements().some(item => item.type === "image" && item.id === preview.id && !!item.previewUrl))) setActiveWebPreview(undefined);
+    if (preview && (!activePath() || !elements().some(item => item.type === "image" && item.id === preview.id && !!item.previewUrl))) setActiveWebPreview(undefined);
   });
   const [isPanning, setIsPanning] = createSignal(false);
   const [spaceDown, setSpaceDown] = createSignal(false);
@@ -760,9 +483,10 @@ function App() {
   const imageCache = new Map<string, HTMLImageElement>();
   const [canvasAssetRevision, setCanvasAssetRevision] = createSignal(0);
   const [themeMode, setThemeMode] = createSignal<Theme>(readThemePreference());
-  const [customThemeTokens, setCustomThemeTokens] = createSignal<CustomThemeTokens>(readCustomTokens());
-  applyTheme(readThemePreference());
-  if (readThemePreference() === "custom") applyCustomTokens(readCustomTokens());
+  const systemThemeMedia = window.matchMedia("(prefers-color-scheme: dark)");
+  const [systemColorScheme, setSystemColorScheme] = createSignal<"light" | "dark">(systemThemeMedia.matches ? "dark" : "light");
+  applyTheme(themeMode(), systemColorScheme());
+  createEffect(() => applyTheme(themeMode(), systemColorScheme()));
   const [accentColor, setAccentColor] = createSignal((() => {
     try { const saved = localStorage.getItem("sketchdraw-accent"); return saved && /^#[\da-f]{6}$/i.test(saved) ? saved : DEFAULT_UI_ACCENT; }
     catch { return DEFAULT_UI_ACCENT; }
@@ -781,8 +505,6 @@ function App() {
   const [marquee, setMarquee] = createSignal<{ start: Point; end: Point; lasso?: Point[] }>();
   const [laserTrail, setLaserTrail] = createSignal<{ points: Point[]; opacity: number }>();
   let canvas!: HTMLCanvasElement;
-  let componentLibraryAnchor: HTMLButtonElement | undefined;
-  let componentLibraryCloseTimer: number | undefined;
   let exportPreviewCanvas!: HTMLCanvasElement;
   let exportPreviewVersion = 0;
   let canvasWrap!: HTMLElement;
@@ -816,21 +538,11 @@ function App() {
   let windowsFocusUsedDocumentFullscreen = false;
   let presentationOwnsFullscreen = false;
   let moveOrigin: { indices: number[]; point: Point; before: Element[]; moved: boolean; dx: number; dy: number; axisLock?: "x" | "y"; guides?: CanvasSnapGuides; snapTargets: { x: CanvasSnapTarget[]; y: CanvasSnapTarget[]; spacingBoxes?: Bounds[] }; targets: Map<string, Element> } | undefined;
-  let libraryControlOrigin: { index: number } | undefined;
   let labelMoveOrigin: { index: number; labelIndex: number; point: Point; grabOffset: Point; routeOnly: boolean; before: Element[]; moved: boolean; routePreview?: ShapeElement } | undefined;
   let marqueeOrigin: { point: Point; additive: boolean; moved: boolean; cropIndex?: number; lasso?: Point[] } | undefined;
-  let resizeOrigin: { index: number; handle: string; axes: ResizeHandleAxes; start: Point; original: Element; before: Element[]; moved: boolean; bypassSnap?: boolean; guides?: CanvasSnapGuides; endpointGuide?: { axis: "x" | "y"; coordinate: number; point: Point }; routePreview?: ShapeElement; routeContext?: AutoRouteContext } | undefined;
-  type GroupResizePreviewData = { original: GroupElement; source: Bounds; target: Bounds; kind: "container" | "library" };
+  let resizeOrigin: { index: number; handle: string; axes: ResizeHandleAxes; start: Point; original: Element; before: Element[]; moved: boolean; bypassSnap?: boolean; guides?: CanvasSnapGuides; endpointGuide?: { axis: "x" | "y"; coordinate: number; point: Point }; routePreview?: ShapeElement } | undefined;
+  type GroupResizePreviewData = { original: GroupElement; source: Bounds; target: Bounds; kind: "container" };
   const groupResizePreviewData = new WeakMap<GroupElement, GroupResizePreviewData>();
-  const adaptiveResizeDescendants = new WeakMap<GroupElement, boolean>();
-  function hasAdaptiveResizeDescendants(group: GroupElement): boolean {
-    const cached = adaptiveResizeDescendants.get(group);
-    if (cached !== undefined) return cached;
-    const result = group.elements.some(child => child.type === "group"
-      && (!!child.container?.autoResize || !!child.container?.autoLayout || hasAdaptiveResizeDescendants(child)));
-    adaptiveResizeDescendants.set(group, result);
-    return result;
-  }
   let resizeFrame: number | undefined;
   let pendingResize: { origin: NonNullable<typeof resizeOrigin>; point: Point; lockAspect: boolean } | undefined;
   function flushResizePreview() {
@@ -844,22 +556,83 @@ function App() {
     pendingResize = { origin, point, lockAspect };
     if (resizeFrame === undefined) resizeFrame = requestAnimationFrame(flushResizePreview);
   }
+
+  function makeGroupResizePreview(group: GroupElement, target: Bounds): GroupElement {
+    const source = group.bounds ?? elementBounds(group);
+    if (source.w <= 0 || source.h <= 0) return group;
+    const preview = { ...group, bounds: target };
+    groupResizePreviewData.set(preview, { original: group, source, target, kind: "container" });
+    return preview;
+  }
+
+  function resizeElement(element: Element, handle: string, start: Point, point: Point, lockAspect = false, preview = false): Element {
+    const maxSize = 16_384;
+    const axes = resizeHandleAxes(handle);
+    if (element.type === "freehand") return element;
+    if (element.type === "flowchart" && handle.startsWith("shape:")) return adjustShapeAtPoint(element, handle.slice(6) as "shaft" | "head" | "inset", point);
+    if (element.type === "line" || element.type === "arrow") return resizeConnector(element, handle, point);
+    if (handle === "rotate") {
+      const bounds = elementBounds(element); const center = { x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h / 2 };
+      const before = Math.atan2(start.y - center.y, start.x - center.x); const after = Math.atan2(point.y - center.y, point.x - center.x);
+      return { ...element, rotation: (element.rotation ?? 0) + (after - before) * 180 / Math.PI } as Element;
+    }
+    if (element.rotation) {
+      const unrotated = { ...element, rotation: 0 } as Element;
+      const bounds = elementBounds(unrotated); const center = { x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h / 2 };
+      const localStart = rotateCanvasPoint(start, center, -element.rotation); const localPoint = rotateCanvasPoint(point, center, -element.rotation);
+      const resized = resizeElement(unrotated, handle, localStart, localPoint, lockAspect, false); const next = elementBounds(resized);
+      const anchor = (box: Bounds) => ({ x: axes.x ? axes.west ? box.x + box.w : box.x : box.x + box.w / 2, y: axes.y ? axes.north ? box.y + box.h : box.y : box.y + box.h / 2 });
+      const fixedBefore = rotateCanvasPoint(anchor(bounds), center, element.rotation); const nextCenter = { x: next.x + next.w / 2, y: next.y + next.h / 2 };
+      const fixedAfter = rotateCanvasPoint(anchor(next), nextCenter, element.rotation); const anchored = moveElement(resized, fixedBefore.x - fixedAfter.x, fixedBefore.y - fixedAfter.y);
+      return { ...anchored, rotation: element.rotation } as Element;
+    }
+    if (element.type === "group") {
+      const before = elementBounds(element); const dx = point.x - start.x; const dy = point.y - start.y;
+      if (element.container?.lockedSize) return element;
+      const resizeAxis = (origin: number, size: number, delta: number, leading: boolean) => {
+        const nextSize = Math.max(25, Math.min(maxSize, leading ? size - delta : size + delta));
+        return { origin: leading ? origin + size - nextSize : origin, size: nextSize };
+      };
+      const horizontal = axes.x ? resizeAxis(before.x, before.w, dx, axes.west) : { origin: before.x, size: before.w };
+      const vertical = axes.y ? resizeAxis(before.y, before.h, dy, axes.north) : { origin: before.y, size: before.h };
+      const target = { x: horizontal.origin, y: vertical.origin, w: horizontal.size, h: vertical.size };
+      const resized = lockAspect ? lockAspectResizeBounds(before, target, handle, 25, 25, maxSize, maxSize) : target;
+      if (preview && element.container && !element.container.autoResize && !element.container.autoLayout) return makeGroupResizePreview(element, resized);
+      if (element.note) {
+        const rebuilt = buildNoteGroup(resized.x, resized.y, element.note.kind, element.note.content, { width: resized.w, height: resized.h, fontSize: element.note.fontSize, title: element.note.title, collapsed: element.note.collapsed, scrollY: element.note.scrollY, checklistItems: element.note.checklist?.items });
+        return { ...rebuilt, ...element, bounds: rebuilt.bounds, note: rebuilt.note, elements: rebuilt.elements.map((child, index) => element.elements[index]?.id ? { ...child, id: element.elements[index].id } as Element : child) };
+      }
+      return resizeContainerWithChildren(element, resized);
+    }
+    if (element.type === "text") {
+      const delta = axes.x ? point.x - start.x : point.y - start.y;
+      return { ...element, fontSize: Math.round(Math.max(8, Math.min(160, element.fontSize + delta * .3))) };
+    }
+    const bounds = elementBounds(element); const dx = point.x - start.x; const dy = point.y - start.y;
+    const resizeAxis = (origin: number, size: number, delta: number, leading: boolean) => {
+      const nextSize = Math.max(25, Math.min(maxSize, leading ? size - delta : size + delta));
+      return { origin: leading ? origin + size - nextSize : origin, size: nextSize };
+    };
+    const horizontal = axes.x ? resizeAxis(bounds.x, bounds.w, dx, axes.west) : { origin: bounds.x, size: bounds.w };
+    const vertical = axes.y ? resizeAxis(bounds.y, bounds.h, dy, axes.north) : { origin: bounds.y, size: bounds.h };
+    const target = { x: horizontal.origin, y: vertical.origin, w: horizontal.size, h: vertical.size };
+    const resized = lockAspect ? lockAspectResizeBounds(bounds, target, handle, 25, 25, maxSize, maxSize) : target;
+    return { ...element, ...resized };
+  }
   let measureOrigin: Point | undefined;
   let pathNodeOrigin: { index: number; nodeIndex: number; before: Element[]; original: Element; moved: boolean } | undefined;
   const [nativeBusy, setNativeBusy] = createSignal(false);
-  const planningSession = createPlanningSession({ busy: nativeBusy, setBusy: setNativeBusy, chooseDocument: choosePlanningDocument, createDocument: createPlanningDocument, activeSketchPath: activePath, displayNameForPath, setError });
-  const { recentPlans, data: projectWorkspaceData, path: planningPath, dirty: planningDirty, saving: planningSaving, savedAt: planningSavedAt, legacyPending: legacyPlanningPending, needsExtraction: planningNeedsExtraction } = planningSession;
   const [localArchiveRevision, setLocalArchiveRevision] = createSignal(0);
   let localArchiveInProgress = false;
   let lastLocalArchiveFailureKey = "";
   const completedLocalArchives = new Map<string, number>();
   createEffect(() => {
     localArchiveRevision();
-    const sketchPath = activePath(); const planPath = planningPath();
-    const hasOpenDocument = !!sketchPath || !!planPath;
-    const stable = (!sketchPath || !dirty()) && (!planPath || !planningDirty()) && !saving() && !planningSaving() && !nativeBusy();
+    const sketchPath = activePath();
+    const hasOpenDocument = !!sketchPath;
+    const stable = (!sketchPath || !dirty()) && !saving() && !nativeBusy();
     if (!isTauri() || !hasOpenDocument || !stable || localArchiveInProgress) return;
-    const keySource = `${normalizeFileUri(sketchPath ?? "")}\n${normalizeFileUri(planPath ?? "")}`;
+    const keySource = normalizeFileUri(sketchPath ?? "");
     if (lastLocalArchiveFailureKey && lastLocalArchiveFailureKey !== keySource) lastLocalArchiveFailureKey = "";
     if (lastLocalArchiveFailureKey === keySource) return;
     let hash = 2166136261;
@@ -874,8 +647,7 @@ function App() {
       try {
         const documents = [] as { name: string; contents: string }[];
         if (sketchPath) documents.push({ name: displayNameForPath(sketchPath), contents: await readTextFile(sketchPath) });
-        if (planPath) documents.push({ name: displayNameForPath(planPath), contents: await readTextFile(planPath) });
-        if (activePath() !== sketchPath || planningPath() !== planPath || dirty() || planningDirty() || saving() || planningSaving()) return;
+        if (activePath() !== sketchPath || dirty() || saving()) return;
         const archivedAt = Date.now();
         await createLocalDocumentArchive(documents, archivedAt);
         completedLocalArchives.set(keySource, archivedAt);
@@ -886,10 +658,6 @@ function App() {
   });
   const [documentBusy, setDocumentBusy] = createSignal(false);
   const [openToolOptions, setOpenToolOptions] = createSignal<Tool | "paintBrushes">();
-  const [customStencils, setCustomStencils] = createSignal<CustomStencil[]>(readCustomStencils());
-  const [stencilFavorites, setStencilFavorites] = createSignal<string[]>(readStencilFavorites());
-  const [recentStencils, setRecentStencils] = createSignal<string[]>(readRecentStencils());
-  const [componentCatalogBusy, setComponentCatalogBusy] = createSignal(false);
   const [shapeCatalogBusy, setShapeCatalogBusy] = createSignal(false);
   const [contextMenu, setContextMenu] = createSignal<{ x: number; y: number; world: Point }>();
   const [pageDialog, setPageDialog] = createSignal<"rename" | "delete">();
@@ -935,7 +703,7 @@ function App() {
     if (!path.length) { canvasHistory.push(before); return; }
     const canonicalBefore = replaceElementsAtGroupPath(canonicalElements(), path, before);
     const normalized = reflowFrames(fitAutoResizeContainers(resolveBindings(ensureIds(canonicalBefore))));
-    canvasHistory.push(withWindowsRouteSnapshots(fitEditedGroupBounds(normalized, path)));
+    canvasHistory.push(fitEditedGroupBounds(normalized, path));
   };
   const rememberPageHistory = () => canvasHistory.rememberPage(activePageId());
   const restorePageHistory = () => canvasHistory.restorePage(activePageId());
@@ -969,34 +737,8 @@ function App() {
     setElements(items => items.map((item, index) => selected.has(index) && canMoveElement(item) ? operation(item) : item));
     if (JSON.stringify(before) !== JSON.stringify(elements())) { pushUndo(before); setDirty(true); }
   }
-  function geometryBounds(item: Element): Bounds | undefined {
-    if (item.type === "group") return item.note ? undefined : item.componentBounds ?? elementBounds(item.libraryComponent ? { ...item, rotation: 0 } : item);
-    if (item.type === "freehand" || isConnector(item)) return undefined;
-    if ("x" in item && "y" in item) return { x: item.x, y: item.y, w: "w" in item ? Math.abs(item.w) : 0, h: "h" in item ? Math.abs(item.h) : 0 };
-    return undefined;
-  }
   function selectedGeometryElement(): Element | undefined {
     return selectedIndices().length === 1 ? elements()[selectedIndices()[0]] : undefined;
-  }
-  function selectedLifelineGroup(): GroupElement | undefined {
-    const item = selectedGeometryElement();
-    return item?.type === "group" && item.libraryComponent?.kind === "uml-lifeline" ? item : undefined;
-  }
-  function selectedGeometryBounds(): Bounds | undefined {
-    const item = selectedGeometryElement();
-    return item ? geometryBounds(item) : undefined;
-  }
-  function selectedGeometryCanResize(): boolean {
-    const item = selectedGeometryElement();
-    return !!item && (item.type === "group" ? !item.note : item.type !== "freehand" && !isConnector(item) && "w" in item);
-  }
-  function selectedGeometryCanRotate(): boolean {
-    const item = selectedGeometryElement();
-    return !!item && !isConnector(item) && (item.type !== "group" || !!item.libraryComponent);
-  }
-  function selectedAspectLockSupported(): boolean {
-    const item = selectedGeometryElement();
-    return !!item && (item.type === "image" || item.type === "schemaTable" || item.type === "svgPath" || item.type === "rectangle" || item.type === "circle" || item.type === "diamond" || item.type === "triangle" || item.type === "flowchart" || item.type === "group" && !item.note && (!!item.libraryComponent || !!item.container));
   }
   function cycleSelection(direction: -1 | 1) {
     const available = elements().flatMap((item, index) => !isElementHidden(item) && !isElementLocked(item) ? [index] : []);
@@ -1022,262 +764,13 @@ function App() {
       return { index, x: state.panX + world.x * zoom, y: state.panY + world.y * zoom, selected: selectedPathNodeIndex() === index };
     });
   };
-  function selectedGeometryMin(axis: "w" | "h"): number {
-    const item = selectedGeometryElement();
-    if (!item) return 25;
-    if (item.type === "group" && item.libraryComponent) return libraryComponentMinimum(item, axis);
-    if (item.type === "schemaTable") return axis === "w" ? schemaTableResizeMinimumWidth() : schemaTableMinimumHeight(item.columns.length, item.fontSize ?? 12);
-    return 25;
-  }
-  function precision(property: "x" | "y" | "w" | "h" | "rotation", value: number) {
-    if (!Number.isFinite(value) || Math.abs(value) > 1_000_000) return;
-    changeSelected(item => {
-      const bounds = geometryBounds(item) ?? elementBounds(item);
-      if (property === "x" || property === "y") return moveElement(item, property === "x" ? value - bounds.x : 0, property === "y" ? value - bounds.y : 0);
-      if (property === "rotation") return isConnector(item) || item.type === "group" && !item.libraryComponent ? item : { ...item, rotation: value % 360 };
-      if (item.type === "text") return { ...item, fontSize: Math.round(Math.max(8, Math.min(160, item.fontSize * value / Math.max(1, bounds[property])))) };
-      if (item.type === "group" && !item.note) {
-        const minimum = item.libraryComponent ? libraryComponentMinimum(item, property) : 25;
-        const target = { ...bounds, [property]: Math.max(minimum, Math.min(4000, value)) };
-        return item.libraryComponent ? resizeLibraryGroup(item, target) : resizeContainerWithChildren(item, target);
-      }
-      if (item.type === "freehand" || isConnector(item) || !("w" in item)) return item;
-      const minWidth = item.type === "schemaTable" ? schemaTableResizeMinimumWidth() : 25;
-      const minHeight = item.type === "schemaTable" ? schemaTableMinimumHeight(item.columns.length, item.fontSize ?? 12) : 25;
-      if (item.type === "schemaTable" && property === "h") return { ...item, h: Math.max(minHeight, Math.min(16_384, value)) };
-      const size = Math.max(property === "w" ? minWidth : 25, property === "h" ? minHeight : 25, Math.min(16_384, value));
-      return { ...item, [property]: Math.sign(item[property]) * size };
-    });
-  }
-  function alignSelection(command: "left" | "center" | "right" | "top" | "middle" | "bottom" | "horizontal" | "vertical" | "flow") {
-    if (boardLocked() || readOnlyView()) return;
-    const selected = selectedIndices().filter(i => elements()[i] && canMoveElement(elements()[i]));
-    if (selected.length < 2) return;
-    const boxes = selected.map(index => ({ index, box: elementBounds(elements()[index]) })); const all = unionBounds(boxes.map(item => item.box))!;
-    const translations = new Map<number, Point>();
-    if (command === "flow") {
-      const ids = new Set(boxes.flatMap(({ index }) => elements()[index].id ? [elements()[index].id!] : []));
-      const nodes = new Map(boxes.flatMap(({ index, box }) => elements()[index].id ? [[elements()[index].id!, { index, box }] as const] : []));
-      const outgoing = new Map<string, Set<string>>(); const incoming = new Map<string, number>();
-      ids.forEach(id => incoming.set(id, 0));
-      const edges = flatten(elements()).filter(isConnector);
-      for (const edge of edges) {
-        const from = edge.startBinding?.elementId; const destinations = [edge.endBinding?.elementId, edge.forkUpper?.endBinding?.elementId, edge.forkLower?.endBinding?.elementId].filter((id): id is string => !!id);
-        if (!from || !ids.has(from)) continue;
-        for (const to of destinations) if (ids.has(to) && to !== from) { const list = outgoing.get(from) ?? new Set<string>(); if (!list.has(to)) { list.add(to); incoming.set(to, (incoming.get(to) ?? 0) + 1); } outgoing.set(from, list); }
-      }
-      const rank = new Map<string, number>(); const ready = [...ids].filter(id => (incoming.get(id) ?? 0) === 0).sort((a, b) => nodes.get(a)!.box.x - nodes.get(b)!.box.x);
-      ready.forEach(id => rank.set(id, 0));
-      for (let cursor = 0; cursor < ready.length; cursor++) for (const target of outgoing.get(ready[cursor]) ?? []) {
-        rank.set(target, Math.max(rank.get(target) ?? 0, (rank.get(ready[cursor]) ?? 0) + 1));
-        incoming.set(target, (incoming.get(target) ?? 0) - 1); if (incoming.get(target) === 0) ready.push(target);
-      }
-      // Cyclic or disconnected nodes stay in the first column.
-      ids.forEach(id => { if (!rank.has(id)) rank.set(id, 0); });
-      const columns = new Map<number, { id: string; index: number; box: Bounds }[]>();
-      for (const [id, node] of nodes) { const column = columns.get(rank.get(id) ?? 0) ?? []; column.push({ id, ...node }); columns.set(rank.get(id) ?? 0, column); }
-      const gap = 64; let x = all.x;
-      for (const level of [...columns.keys()].sort((a, b) => a - b)) {
-        const column = columns.get(level)!.sort((a, b) => a.box.y - b.box.y); const width = Math.max(...column.map(node => node.box.w)); let y = all.y;
-        for (const node of column) { translations.set(node.index, { x: x - node.box.x, y: y - node.box.y }); y += node.box.h + gap; }
-        x += width + gap;
-      }
-    } else if (command === "horizontal" || command === "vertical") {
-      if (selected.length < 3) return;
-      const axis = command === "horizontal" ? "x" : "y"; const size = axis === "x" ? "w" : "h";
-      boxes.sort((a, b) => a.box[axis] - b.box[axis]);
-      const start = boxes[0].box[axis]; const last = boxes[boxes.length - 1].box;
-      const gap = (last[axis] + last[size] - start - boxes.reduce((total, { box }) => total + box[size], 0)) / (boxes.length - 1);
-      let position = start;
-      for (const { index, box } of boxes) { translations.set(index, { x: axis === "x" ? position - box.x : 0, y: axis === "y" ? position - box.y : 0 }); position += box[size] + gap; }
-    } else for (const { index, box } of boxes) translations.set(index, {
-      x: command === "left" ? all.x - box.x : command === "center" ? all.x + all.w / 2 - box.x - box.w / 2 : command === "right" ? all.x + all.w - box.x - box.w : 0,
-      y: command === "top" ? all.y - box.y : command === "middle" ? all.y + all.h / 2 - box.y - box.h / 2 : command === "bottom" ? all.y + all.h - box.y - box.h : 0,
-    });
-    const before = cloneElements(elements()); setElements(items => items.map((item, index) => { const delta = translations.get(index); return delta ? moveElement(item, delta.x, delta.y) : item; })); pushUndo(before); setDirty(true);
-  }
 
-  function snapSelectionToGrid() {
-    if (boardLocked() || readOnlyView()) return;
-    const selected = selectedIndices().filter(i => elements()[i] && canMoveElement(elements()[i]));
-    if (!selected.length) return;
-    const style = whiteboardStyle();
-    const before = cloneElements(elements());
-    setElements(items => items.map((item, index) => {
-      if (!selected.includes(index)) return item;
-      const bounds = elementBounds(item);
-      const snapped = snapCanvasPoint({ x: bounds.x, y: bounds.y }, true, style, GRID_SIZE);
-      const dx = snapped.x - bounds.x;
-      const dy = snapped.y - bounds.y;
-      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return item;
-      return moveElement(item, dx, dy);
-    }));
-    pushUndo(before); setDirty(true);
-  }
-
-  type MorphableType = "rectangle" | "circle" | "diamond" | "triangle" | "flowchart";
-  function morphSelectedShape(targetType: MorphableType, flowchartShape?: FlowchartShape) {
-    if (boardLocked() || readOnlyView()) return;
-    const selected = selectedIndices();
-    if (!selected.length) return;
-    const before = cloneElements(elements());
-    let changed = false;
-    setElements(items => items.map((item, index) => {
-      if (!selected.includes(index)) return item;
-      if (item.type !== "rectangle" && item.type !== "circle" && item.type !== "diamond" && item.type !== "triangle" && item.type !== "flowchart") return item;
-      if (item.type === targetType && (!flowchartShape || item.flowchartShape === flowchartShape)) return item;
-      changed = true;
-      const morphed: typeof item = {
-        ...item,
-        type: targetType,
-        ...(targetType === "flowchart" && flowchartShape ? { flowchartShape } : {}),
-        ...(targetType !== "flowchart" ? { flowchartShape: undefined } : {}),
-      } as typeof item;
-      return morphed;
-    }));
-    if (changed) { pushUndo(before); setDirty(true); }
-  }
-
-  function toggleSelectedContainerCollapsed() {
-    const item = selectedRootElement();
-    if (!item || item.type !== "group" || !item.container || !item.componentBounds || boardLocked() || readOnlyView() || isElementLocked(item)) return;
-    const before = cloneElements(elements());
-    setElements(items => items.map(candidate => {
-      if (candidate.id !== item.id || candidate.type !== "group" || !candidate.container || !candidate.componentBounds) return candidate;
-      if (candidate.container.collapsed) {
-        const { collapsed: _collapsed, expandedBounds, ...container } = candidate.container;
-        return { ...candidate, container, componentBounds: expandedBounds ?? { ...candidate.componentBounds, h: Math.max(100, candidate.componentBounds.h) } };
-      }
-      const expandedBounds = { ...candidate.componentBounds };
-      return { ...candidate, componentBounds: { ...expandedBounds, h: 42 }, container: { ...candidate.container, collapsed: true, expandedBounds } };
-    }));
-    pushUndo(before); setDirty(true);
-  }
-
-  function applyTidyPreview(preview: TidyPreview) {
-    if (boardLocked() || readOnlyView() || !preview.moves.length) return;
-    if (preview.sourceElements !== elements() || preview.sourceSelection.join(",") !== selectedIndices().join(",")) { setError("The selection changed after the preview. Preview tidy again before applying."); return; }
-    const movedIds = new Set(preview.moves.map(move => move.id));
-    const connectorIds = new Set(flatten(elements()).filter((item): item is ShapeElement => isConnector(item) && (movedIds.has(item.startBinding?.elementId ?? "") || movedIds.has(item.endBinding?.elementId ?? ""))).flatMap(item => item.id ? [item.id] : []));
-    const resolved = resolveBindings(preview.elements);
-    const routed = autoRouteConnectorSet(resolved, isElementHidden, item => isElementLocked(item) || isConnector(item) && !connectorIds.has(item.id ?? ""));
-    const before = cloneElements(elements()); setElements(routed); pushUndo(before); setDirty(true); setError("");
-  }
-
-  function replaceSelectedWithComponent(kind: LibraryComponentKind) {
-    if (boardLocked() || readOnlyView() || selectedIndices().length !== 1) return;
-    const index = selectedIndices()[0]; const previous = elements()[index]; if (!previous) return;
-    const replacement = replaceWithLibraryComponent(previous, kind);
-    if (!replacement) return;
-    const before = cloneElements(elements()); setElements(items => items.map((item, current) => current === index ? replacement : item));
-    pushUndo(before); setSelectedIndices([index]); setTool("select"); setDirty(true); setError("");
-  }
-
-  function updateSelectedPrototypeAction(action?: PrototypeAction) {
-    if (boardLocked() || readOnlyView()) return;
-    const index = primarySelection(); if (index === undefined || !elements()[index]) return;
-    const before = cloneElements(elements()); setElements(items => items.map((item, current) => current === index ? { ...item, prototypeAction: action } as Element : item)); pushUndo(before); setDirty(true);
-  }
-  function updatePrototypeFlag(key: "prototypeOverlay" | "prototypeFixed", value: boolean) {
-    if (boardLocked() || readOnlyView()) return;
-    const index = primarySelection(); if (index === undefined || !elements()[index]) return;
-    const before = cloneElements(elements()); setElements(items => items.map((item, current) => current === index ? { ...item, [key]: value || undefined } as Element : item)); pushUndo(before); setDirty(true);
-  }
-  function addPrototypeVariable(variable: PrototypeVariable) {
-    if (boardLocked() || readOnlyView() || !activePageId() || pages().find(page => page.id === activePageId())?.prototypeVariables?.some(item => item.name.toLowerCase() === variable.name.toLowerCase())) return;
-    setPages(items => items.map(page => page.id === activePageId() ? { ...page, prototypeVariables: [...(page.prototypeVariables ?? []), variable].slice(0, 100) } : page)); setDirty(true);
-  }
-  function updatePrototypeScrollDirection(direction?: "vertical" | "horizontal" | "both") {
-    if (boardLocked() || readOnlyView()) return;
-    updateSelectedContainer(container => ({ ...container, scrollDirection: direction, ...(direction ? { clipChildren: true } : {}) }));
-  }
-  function setComponentPrototypeState(masterId: string, state: PrototypeComponentState, variant?: string) {
-    updateComponentMaster(masterId, master => {
-      const states = { ...master.states };
-      if (variant) states[state] = variant; else delete states[state];
-      return { ...master, states: Object.keys(states).length ? states : undefined };
-    });
-  }
-  function setSelectedNoteTags(tags: string[]) {
-    if (boardLocked() || readOnlyView()) return;
-    const selected = new Set(selectedIndices()); const before = cloneElements(elements()); let changed = false;
-    const next = elements().map((item, index) => {
-      if (!selected.has(index) || item.type !== "group" || !item.note || item.locked) return item;
-      const note = { ...item.note, ...(tags.length ? { tags } : { tags: undefined }) }; changed = true; return { ...item, note };
-    });
-    if (!changed) return; setElements(next); pushUndo(before); setDirty(true);
-  }
-  function clusterSelectedNotes(by: "color" | "tag") {
-    if (boardLocked() || readOnlyView()) return;
-    const before = cloneElements(elements()); const next = clusterStickyNotes(before, selectedIndices(), by);
-    if (next === before) return; setElements(next); pushUndo(before); setDirty(true);
-  }
-  function createDecisionBoard(title: string) {
-    if (boardLocked() || readOnlyView()) return;
-    const selectedBounds = unionBounds(selectedElements().map(elementBounds)); const viewport = canvas?.getBoundingClientRect(); const view = canvasState();
-    const center = selectedBounds ? { x: selectedBounds.x + selectedBounds.w + 410, y: selectedBounds.y + selectedBounds.h / 2 } : viewport ? { x: (viewport.width / 2 - view.panX) / view.zoom, y: (viewport.height / 2 - view.panY) / view.zoom } : { x: 0, y: 0 };
-    const board = createPrioritizationBoard(center.x - 360, center.y - 250, title, crypto.randomUUID()); const before = cloneElements(elements());
-    setElements(items => [board, ...items]); pushUndo(before); setSelectedIndices([0]); setDirty(true);
-  }
-  function prioritizeSelection(quadrant: DecisionCardMetadata["quadrant"]) {
-    if (boardLocked() || readOnlyView()) return;
-    const board = elements().find((item): item is GroupElement => item.type === "group" && item.componentRole === "decision-board");
-    if (!board) { setError("Create a decision board before placing cards in a quadrant."); return; }
-    const before = cloneElements(elements()); const next = placeSelectionInQuadrant(before, selectedIndices(), board, quadrant);
-    if (next.every((item, index) => item === before[index])) return;
-    setElements(next); pushUndo(before); setDirty(true); setError("");
-  }
-  const selectedConnectorCount = () => flatten(selectedElements()).filter(item => isConnector(item) && !isElementHidden(item) && !isElementLocked(item)).length;
-  function renumberSelectedSequenceMessages() {
-    if (boardLocked() || readOnlyView()) return;
-    const selected = new Set(selectedIndices()); const selectedRoots = elements().filter((_, index) => selected.has(index));
-    const ordered = flatten(selectedRoots).filter((item): item is ShapeElement => isConnector(item) && !isElementHidden(item) && !isElementLocked(item)).sort((a, b) => a.y - b.y || a.x - b.x);
-    if (ordered.length < 2) return;
-    const sequence = new Map(ordered.flatMap((item, order) => item.id ? [[item.id, order + 1] as const] : []));
-    const before = cloneElements(elements());
-    const update = (item: Element): Element => {
-      if (isElementLocked(item)) return item;
-      if (item.type === "group") return { ...item, elements: item.elements.map(update) };
-      const number = item.id ? sequence.get(item.id) : undefined; if (!number || !isConnector(item)) return item;
-      const previous = item.label?.text.replace(/^\s*\d+[.)]\s*/, "").trim() || "Message";
-      return { ...item, label: { text: `${number}. ${previous}`, color: item.label?.color ?? item.color, fontSize: item.label?.fontSize ?? 12, fontFamily: item.label?.fontFamily ?? "sans", bold: item.label?.bold ?? false, italic: item.label?.italic ?? false, underline: item.label?.underline ?? false, textAlign: item.label?.textAlign ?? "center", listType: item.label?.listType ?? "none", verticalAlign: item.label?.verticalAlign ?? "top", ...(item.label?.offsetX === undefined ? {} : { offsetX: item.label.offsetX }), ...(item.label?.offsetY === undefined ? {} : { offsetY: item.label.offsetY }) } };
-    };
-    setElements(items => items.map((item, index) => selected.has(index) ? update(item) : item));
-    pushUndo(before); setDirty(true);
-  }
-  async function autoLayoutDiagram(direction: "RIGHT" | "DOWN" = "RIGHT", preset: "default" | "c4" | "sequence" | "erd" | "network" = "default", algorithm: DiagramLayoutAlgorithm = layoutAlgorithm(), scope: "page" | "selection" = layoutSelectionOnly() ? "selection" : "page") {
-    const path = activePath();
-    const source = elements();
-    if (!path || boardLocked() || readOnlyView() || source.length < 2 || scope === "selection" && selectedIndices().length < 2) return;
-    try {
-      const { autoLayoutElements } = await import("./features/diagrams/auto-layout");
-      const arranged = await autoLayoutElements(source, selectedIndices(), direction, preset, algorithm, scope, layoutSpacing(), isElementHidden, isElementLocked);
-      if (activePath() !== path || elements() !== source || !arranged.some((item, index) => item !== source[index])) return;
-      const connected = resolveBindings(arranged).map((item, index) => isElementLocked(source[index]) ? source[index] : item);
-      pushUndo(cloneElements(source));
-      setElements(connected);
-      setDirty(true);
-    } catch (cause) {
-      setError(`Could not arrange the diagram: ${String(cause)}`);
-    }
-  }
-  async function optimizeAllConnectorRoutes() {
-    const path = activePath(); const source = elements();
-    if (!path || boardLocked() || readOnlyView() || !flatten(source).some(isConnector)) return;
-    try {
-      const routed = autoRouteConnectorSet(source, isElementHidden, isElementLocked);
-      if (activePath() !== path || elements() !== source || !routed.some((item, index) => item !== source[index])) return;
-      pushUndo(cloneElements(source)); setElements(routed); setDirty(true);
-    } catch (cause) {
-      setError(`Could not optimize connector routes: ${String(cause)}`);
-    }
-  }
   function clipboardPayload() { return JSON.stringify({ format: "SketchDrawClipboard", version: SKETCH_CLIPBOARD_VERSION, elements: copyElements(selectedElements(), 0, 0) }); }
   function pastePayload(raw: string, at?: Point) {
     if (!activePath() || boardLocked()) return;
     try {
       const payload: unknown = JSON.parse(raw);
-      if (!isRecord(payload) || payload.format !== "SketchDrawClipboard" || ![6, SKETCH_CLIPBOARD_VERSION].includes(Number(payload.version)) || !Array.isArray(payload.elements)) throw new Error("Copy objects from this version of SketchDraw first.");
+      if (!isRecord(payload) || payload.format !== "SketchDrawClipboard" || payload.version !== SKETCH_CLIPBOARD_VERSION || !Array.isArray(payload.elements)) throw new Error("Copy objects from this version of SketchDraw first.");
       const items = payload.elements.map(normalizeElement);
       if (!items.length || items.some(item => !item) || !validReferences(items as Element[])) throw new Error("The clipboard objects are invalid.");
       insertCopies(items as Element[], at);
@@ -1355,7 +848,6 @@ function App() {
     const allowed = source.type === "freehand" ? [...common, "color", "thickness"]
       : source.type === "text" ? [...common, "color", "fontSize", "fontFamily", "bold", "italic", "underline", "textAlign", "listType"]
       : source.type === "image" ? common
-      : source.type === "schemaTable" ? [...common, "fontSize"]
       : source.type === "group" ? common
       : [...common, "color", "thickness", "fillColor", "fillOpacity", "lineStyle", "edgeStyle", "cornerRadius", "flowchartShape", "lineRoute", "arrowRoute", "startHead", "endHead"];
     const style = Object.fromEntries(allowed.flatMap(key => key in source ? [[key, (source as unknown as Record<string, unknown>)[key]]] : []));
@@ -1389,7 +881,7 @@ function App() {
       : target && isConnector(target) ? "connector"
       : target?.type === "freehand" ? "ink"
       : target?.type === "image" ? "image"
-      : target?.type === "group" ? target.libraryComponent ? "component" : "group"
+      : target?.type === "group" ? "group"
       : target ? "shape" : "canvas";
     if (menu) menu.open = false; if (viewMenu) viewMenu.open = false;
     const useRadial = readPreference("sketchdraw-radial-menu", "true") === "true";
@@ -1448,53 +940,10 @@ function App() {
         break;
     }
   }
-  function resizeRouteContext(activeResize: NonNullable<typeof resizeOrigin>) {
-    return activeResize.routeContext ??= autoRouteContextFor(activeResize.before);
-  }
-  function connectorMayIntersect(item: ShapeElement, viewport: Bounds, sourceItems = elements()) {
-    if (!item.autoRoute || (item.type !== "line" && item.type !== "arrow")) return intersectsBounds(viewport.x, viewport.y, viewport.x + viewport.w, viewport.y + viewport.h, elementBounds(item));
-    const activeResize = resizeOrigin;
-    const context = activeResize && !isConnector(activeResize.original) ? resizeRouteContext(activeResize) : autoRouteContextFor(sourceItems);
-    return autoRouteMayIntersect(item, context, viewport);
-  }
-  function connectorForView(item: ShapeElement, sourceItems = elements()): ShapeElement {
-    if (item.straightOnly || !item.autoRoute || (item.type !== "line" && item.type !== "arrow")) return item;
-    if (labelMoveOrigin) {
-      if (item.id !== labelMoveOrigin.before[labelMoveOrigin.index]?.id || !labelMoveOrigin.routePreview) return item;
-      return { ...item, lineRoute: item.type === "line" ? "straight" : undefined, arrowRoute: item.type === "arrow" ? "straight" : undefined, routePoints: labelMoveOrigin.routePreview.routePoints };
-    }
-    const activeResize = resizeOrigin;
-    if (activeResize && isConnector(activeResize.original)) {
-      if (item.id !== activeResize.original.id || !activeResize.routePreview) return item;
-      if (activeResize.moved && activeResize.routeContext) return { ...item, lineRoute: item.type === "line" ? "straight" : undefined, arrowRoute: item.type === "arrow" ? "straight" : undefined, routePoints: autoRoutePoints(item, activeResize.routeContext) };
-      return { ...item, lineRoute: item.type === "line" ? "straight" : undefined, arrowRoute: item.type === "arrow" ? "straight" : undefined, routePoints: activeResize.routePreview.routePoints };
-    }
-    if (activeResize && !isConnector(activeResize.original)) {
-      const context = resizeRouteContext(activeResize);
-      return { ...item, lineRoute: item.type === "line" ? "straight" : undefined, arrowRoute: item.type === "arrow" ? "straight" : undefined, routePoints: autoRoutePoints(item, context) };
-    }
-    // Keep automatic routes stable while a selection moves. The endpoints
-    // still follow the drag preview, and routes are refreshed when it ends.
-    if (moveOrigin?.moved) return item;
-    return { ...item, lineRoute: item.type === "line" ? "straight" : undefined, arrowRoute: item.type === "arrow" ? "straight" : undefined, routePoints: autoRoutePoints(item, autoRouteContextFor(sourceItems)) };
-  }
-  function connectorIsStraight(item: Element | undefined): item is ShapeElement {
-    if (!item || !isConnector(item)) return false;
-    if (item.straightOnly) return true;
-    const route = item.type === "arrow" ? item.arrowRoute ?? "straight" : item.lineRoute ?? "straight";
-    return route === "straight" && !item.autoRoute && !item.routePoints?.length;
-  }
+  function connectorForView(item: ShapeElement, _sourceItems = elements()): ShapeElement { return item; }
   function connectorHandles(item: ShapeElement) {
-    const viewItem = connectorForView(item);
     if (item.straightOnly) return [{ id: "start", x: item.x, y: item.y }, { id: "end", x: item.x + item.w, y: item.y + item.h }];
-    if (item.autoRoute) {
-      return [
-        { id: "start", x: item.x, y: item.y },
-        { id: "end", x: item.x + item.w, y: item.y + item.h },
-        ...(item.routeWaypoints ?? []).map((point, index) => ({ ...point, id: `waypoint:${index}` })),
-        ...(viewItem.routePoints ?? []).map((point, index) => ({ ...point, id: `auto-route:${index}` })),
-      ];
-    }
+    
     const route = item.type === "arrow" ? item.arrowRoute ?? "straight" : item.lineRoute ?? "straight";
     if (item.type === "arrow" && route === "forked") {
       const fork = forkGeometry(item);
@@ -1510,21 +959,6 @@ function App() {
     }
     const points = item.routePoints !== undefined ? item.routePoints : route === "straight" ? [{ x: item.x + item.w / 2, y: item.y + item.h / 2 }] : route === "elbow" ? [{ x: item.x + item.w, y: item.y }] : route === "jagged" ? jaggedVertices(item).slice(1, -1) : route === "curve" || route === "loop" ? connectorControlPoints(item, route) : [forkGeometry(item).junction];
     return [{ id: "start", x: item.x, y: item.y }, { id: "end", x: item.x + item.w, y: item.y + item.h }, ...points.map((point, index) => ({ ...point, id: `route:${index}` }))];
-  }
-  function setCurvePointCount(delta: number) {
-    if (boardLocked()) return;
-    // Re-space curve nodes evenly when the count changes; each can then be dragged independently.
-    changeSelected(item => {
-      if (!isConnector(item) || item.straightOnly) return item;
-      const route = item.type === "arrow" ? item.arrowRoute ?? "straight" : item.lineRoute ?? "straight";
-      if (route !== "curve") return item;
-      const count = Math.max(1, Math.min(12, connectorControlPoints(item, "curve").length + delta));
-      return { ...item, routePoints: defaultCurveControlPoints({ ...item, routePoints: undefined }, count), autoRoute: undefined, routeWaypoints: undefined };
-    });
-  }
-  function quickCurvePointCount() {
-    const item = styleTargetElement();
-    return item && isConnector(item) ? Math.max(1, connectorControlPoints(item, "curve").length) : 1;
   }
   function connectorEndpointMinimum(requested: Point, fixed: Point, item: ShapeElement, endpoint: "start" | "end", useGrid = true): Point {
     const dx = requested.x - fixed.x; const dy = requested.y - fixed.y; const length = Math.hypot(dx, dy);
@@ -1553,7 +987,7 @@ function App() {
 
   function resizeConnector(item: ShapeElement, handle: string, point: Point): ShapeElement {
     const needsBinding = handle === "start" || handle === "end" || /^fork:(?:upper|lower):end$/.test(handle);
-    const port = needsBinding ? nearestBinding(elements(), point, 18 / canvasState().zoom, target => !isElementHidden(target) && !isElementLocked(target), item.relationshipType) : undefined;
+    const port = needsBinding ? nearestBinding(elements(), point, 18 / canvasState().zoom, target => !isElementHidden(target) && !isElementLocked(target)) : undefined;
     setAttachmentHint(port?.point);
     const activeResize = resizeOrigin?.original === item ? resizeOrigin : undefined;
     if (activeResize) activeResize.endpointGuide = undefined;
@@ -1585,20 +1019,6 @@ function App() {
       const fixed = { x: item.x, y: item.y }; const { requested, target } = endpointTarget(fixed, "end");
       return { ...item, w: target.x - fixed.x, h: target.y - fixed.y, endBinding: target === requested ? port?.binding : undefined, rotation: 0 };
     }
-    const autoRouteMatch = /^auto-route:(\d+)$/.exec(handle);
-    if (autoRouteMatch && item.autoRoute) {
-      const route = resizeOrigin?.routePreview?.routePoints ?? item.routePoints ?? []; const routeIndex = Number(autoRouteMatch[1]);
-      if (routeIndex < 0 || routeIndex >= route.length) return item;
-      // Pin only the dragged bend. The rest of the route stays automatic and
-      // will be recalculated when connected nodes or nearby obstacles move.
-      return { ...item, routeWaypoints: [...(item.routeWaypoints ?? []), snap(point)] };
-    }
-    const waypointMatch = /^waypoint:(\d+)$/.exec(handle);
-    if (waypointMatch && item.autoRoute) {
-      const points = [...(item.routeWaypoints ?? [])]; const index = Number(waypointMatch[1]);
-      if (index < 0 || index >= points.length) return item;
-      points[index] = snap(point); return { ...item, routeWaypoints: points };
-    }
     const branchMatch = /^fork:(upper|lower):(end|route)(?::(\d+))?$/.exec(handle);
     if (branchMatch) {
       const name = branchMatch[1] as "upper" | "lower"; const branchKey = name === "upper" ? "forkUpper" : "forkLower";
@@ -1615,47 +1035,6 @@ function App() {
     if (item.type === "arrow" && item.arrowRoute === "forked" && handle === "route:0") return { ...item, routePoints: [snap(point)] };
     const points = item.routePoints?.length ? [...item.routePoints] : connectorHandles(item).slice(2).map(({ x, y }) => ({ x, y }));
     points[Number(handle.split(":")[1])] = snap(point); return { ...item, routePoints: points };
-  }
-  function setEndpoint(end: "start" | "end", axis: "x" | "y", value: number) {
-    if (!Number.isFinite(value) || Math.abs(value) > 1_000_000) return;
-    changeSelected(item => {
-      if (!isConnector(item)) return item;
-      const start = { x: item.x, y: item.y }; const finish = { x: item.x + item.w, y: item.y + item.h };
-      (end === "start" ? start : finish)[axis] = value;
-      const fixed = end === "start" ? finish : start; const requested = connectorEndpointMinimum(end === "start" ? start : finish, fixed, item, end, false);
-      if (end === "start") { start.x = requested.x; start.y = requested.y; } else { finish.x = requested.x; finish.y = requested.y; }
-      return { ...item, x: start.x, y: start.y, w: finish.x - start.x, h: finish.y - start.y, [end === "start" ? "startBinding" : "endBinding"]: undefined };
-    });
-  }
-  function setConnectorBoundsPosition(axis: "x" | "y", value: number) {
-    if (!Number.isFinite(value) || Math.abs(value) > 1_000_000) return;
-    changeSelected(item => {
-      if (!isConnector(item)) return item;
-      const delta = axis === "x" ? item.w : item.h;
-      const currentMin = Math.min(item[axis], item[axis] + delta);
-      const offset = value - currentMin;
-      return moveElement(item, axis === "x" ? offset : 0, axis === "y" ? offset : 0);
-    });
-  }
-  function setStraightConnectorLength(requestedLength: number) {
-    const focused = focusedElement();
-    if (!Number.isFinite(requestedLength) || requestedLength < 1 || requestedLength > 1_000_000 || !connectorIsStraight(focused)) return;
-    const currentLength = Math.hypot(focused.w, focused.h);
-    const targetLength = Math.max(25, requestedLength);
-    const direction = currentLength >= 1 ? { x: focused.w / currentLength, y: focused.h / currentLength } : { x: 1, y: 0 };
-    changeSelected(item => connectorIsStraight(item)
-      ? { ...item, w: direction.x * targetLength, h: direction.y * targetLength, endBinding: undefined }
-      : item);
-  }
-  function setForkEndpoint(branchName: "upper" | "lower", axis: "x" | "y", value: number) {
-    if (!Number.isFinite(value) || Math.abs(value) > 1_000_000) return;
-    changeSelected(item => {
-      if (item.type !== "arrow" || item.arrowRoute !== "forked") return item;
-      const geometry = forkGeometry(item); const current = branchName === "upper" ? geometry.upper : geometry.lower;
-      const end = { ...current, [axis]: value };
-      const key = branchName === "upper" ? "forkUpper" : "forkLower";
-      return { ...item, [key]: { ...(item[key] ?? {}), end, endBinding: undefined } };
-    });
   }
   function editShapeLabel(index: number, labelIndex = 0) {
     const shape = elements()[index]; if (!shape || !(isLabelShape(shape) || isConnector(shape)) || shape.locked || boardLocked()) return;
@@ -1755,15 +1134,6 @@ function App() {
     setTextDraft(draft => draft?.shapeLabel ? { ...draft, [property]: value } : draft);
     changeSelected(item => isLabelShape(item) || isConnector(item) ? setShapeLabelAt(item, textDraft()?.shapeLabelIndex ?? 0, { text: "", color: color(), fontSize: defaultFontSize(), fontFamily: defaultFontFamily(), verticalAlign: "middle", textAlign: "center", listType: "none", ...(textDraft()?.shapeLabelIndex ? item.connectorLabels?.[(textDraft()!.shapeLabelIndex! - 1)] : item.label), [property]: value }) : item);
   }
-  function addConnectorLabel() {
-    const index = primarySelection(); const connector = index === undefined ? undefined : elements()[index];
-    if (index === undefined || !connector || !isConnector(connector) || boardLocked() || readOnlyView() || connector.locked) return;
-    const before = cloneElements(elements());
-    const labelIndex = (connector.connectorLabels?.length ?? 0) + 1;
-    const label: ShapeLabel = { text: `Label ${labelIndex}`, color: connector.label?.color ?? connector.color, fontSize: connector.label?.fontSize ?? 12, fontFamily: connector.label?.fontFamily ?? "sans", verticalAlign: "middle", textAlign: "center", listType: "none", routePosition: .5, offsetY: labelIndex * 18 };
-    setElements(items => items.map((item, current) => current === index && isConnector(item) ? { ...item, connectorLabels: [...(item.connectorLabels ?? []), label] } : item));
-    pushUndo(before); setDirty(true); editShapeLabel(index, labelIndex);
-  }
   function drawLabel(ctx: CanvasRenderingContext2D, shape: ShapeElement) {
     drawShapeLabel(ctx, shape, theme());
   }
@@ -1785,9 +1155,7 @@ function App() {
     openingAssociatedFiles.add(key);
     try {
       const name = displayNameForPath(path).toLowerCase();
-      if (name.endsWith(".sdplan")) {
-        if (await planningSession.load(path)) { trackOpenPlanningPath(); setWorkspaceArea("planning"); recentAssociatedFileOpens.set(key, Date.now()); }
-      } else if (name.endsWith(".sketch")) {
+      if (name.endsWith(".sketch")) {
         await loadFile(path);
         recentAssociatedFileOpens.set(key, Date.now());
       }
@@ -1798,6 +1166,7 @@ function App() {
   }
   const fileName = () => activePath() ? displayNameForPath(activePath()!) : "Untitled sketch";
   const currentPage = () => pages().find((page) => page.id === activePageId());
+  const activeStyleLibrary = () => currentPage()?.styleLibrary ?? { colors: [], textStyles: [], strokeStyles: [] };
   const currentLayers = () => currentPage()?.layers ?? [];
   const isElementHidden = (item: Element) => item.hidden || layerHidden(currentLayers(), item.layerId);
   const isElementHiddenOnPage = (item: Element, page: SketchPage) => item.hidden || layerHidden(page.layers ?? [], item.layerId);
@@ -1809,15 +1178,6 @@ function App() {
     });
   }
   const isElementLocked = (item: Element) => item.locked || layerLocked(currentLayers(), item.layerId);
-  const autoRouteContexts = new WeakMap<Element[], { layerVisibilityKey: string; context: AutoRouteContext }>();
-  function autoRouteContextFor(items: Element[]) {
-    const layerVisibilityKey = currentLayers().map(layer => `${layer.id}:${layer.parentId ?? ""}:${layer.hidden ? 1 : 0}`).join(",");
-    const cached = autoRouteContexts.get(items);
-    if (cached?.layerVisibilityKey === layerVisibilityKey) return cached.context;
-    const context = createAutoRouteContext(items, isElementHidden);
-    autoRouteContexts.set(items, { layerVisibilityKey, context });
-    return context;
-  }
   function updateCurrentLayers(operation: (layers: CanvasLayer[]) => CanvasLayer[]) {
     if (boardLocked() || readOnlyView()) return;
     const id = activePageId(); if (!id) return;
@@ -1856,72 +1216,13 @@ function App() {
     setSelectedLayerPresetId("");
     setDirty(true);
   }
-  const theme = (): Theme => resolvedColorScheme(themeMode()) === "dark" ? "dark" : "light";
+  const theme = (): "light" | "dark" => resolvedColorScheme(themeMode(), systemColorScheme());
   const accentForTheme = () => accentColor() === DEFAULT_UI_ACCENT ? "var(--theme-primary)" : accentColor();
   const toolbarColor = () => toolbarColorChoice() === "auto" ? "var(--theme-surface)" : toolbarColorChoice();
   const selectedSet = createMemo(() => new Set(selectedIndices()));
   const selectedElements = () => getSelectedElements(elements(), selectedIndices());
-  const selectedDiagramCodeGroup = (): GroupElement | undefined => {
-    if (selectedIndices().length !== 1) return undefined;
-    const item = elements()[selectedIndices()[0]];
-    return item?.type === "group" && item.mermaid ? item : undefined;
-  };
   const primarySelection = () => primarySelectionIndex(selectedIndices());
   const selectedRootElement = () => primarySelection() === undefined ? undefined : elements()[primarySelection()!];
-  const selectedSchemaTable = () => {
-    const selected = selectedRootElement();
-    return selected?.type === "schemaTable" ? selected : undefined;
-  };
-  const schemaCtx = createSchemaInsertion({
-    activePath, elements, boardLocked, canvas: () => canvas, canvasState,
-    schemaImporting, setSchemaImporting, schemaInput, schemaEditingDiagram,
-    selectedElements, selectedRootElement, defaultFontSize, schemaPanelDiagramId,
-    isElementHidden, isElementLocked, pushUndo,
-    setElements: setElements as any, setSelectedIndices, setTool, setTextMode,
-    setSchemaDialog, setSchemaInput, setSchemaError, setSchemaEditingDiagram, setDirty,
-  });
-  const insertSchemaVisual = schemaCtx.insertSchemaVisual;
-  let lastSchemaEditorId = selectedSchemaTable()?.id;
-  createEffect(() => {
-    const schemaId = selectedSchemaTable()?.id;
-    if (schemaId !== lastSchemaEditorId) setSchemaEditorCollapsed(false);
-    lastSchemaEditorId = schemaId;
-  });
-  let wasInDesignWorkspace = workspaceArea() === "design";
-  let lastDesignSchemaId = selectedSchemaTable()?.id;
-  // Reopen the Design dock on workspace entry and when selecting a different schema card.
-  // Reading only the schema ID keeps live edits from undoing an intentional collapse.
-  createEffect(() => {
-    const inDesignWorkspace = workspaceArea() === "design";
-    const schemaId = inDesignWorkspace ? selectedSchemaTable()?.id : undefined;
-    if (inDesignWorkspace && (!wasInDesignWorkspace || schemaId && schemaId !== lastDesignSchemaId)) {
-      setDesignPanelCollapsed(false);
-    }
-    wasInDesignWorkspace = inDesignWorkspace;
-    lastDesignSchemaId = schemaId;
-  });
-  // Keep the source editor tied to the selected schema diagram, while syncing source when undo or redo restores it.
-  createEffect(() => {
-    const selected = selectedSchemaTable();
-    const diagramId = selected?.schemaDiagramId;
-    const source = selected?.schemaSource ?? "";
-    if (diagramId !== schemaCtx.activeSchemaPanelDiagramId) {
-      schemaCtx.activeSchemaPanelDiagramId = diagramId;
-      schemaCtx.lastAppliedSchemaSource = source;
-      schemaCtx.schemaLiveUndoDiagramId = undefined;
-      schemaCtx.schemaLiveUndoBefore = undefined;
-      setSchemaPanelDiagramId(diagramId);
-      if (selected) { setSchemaInput(source); setSchemaError(""); }
-      return;
-    }
-    if (selected && source !== schemaCtx.lastAppliedSchemaSource) {
-      schemaCtx.lastAppliedSchemaSource = source;
-      schemaCtx.schemaLiveUndoDiagramId = undefined;
-      schemaCtx.schemaLiveUndoBefore = undefined;
-      setSchemaInput(source);
-      setSchemaError("");
-    }
-  });
   const currentFrameElements = () => elements().filter((item): item is GroupElement => item.type === "group" && item.container?.kind === "frame" && !item.hidden);
   const allFrameExportTargets = () => pages().flatMap(page => page.elements.filter((item): item is GroupElement => item.type === "group" && item.container?.kind === "frame" && !item.hidden).map(frame => ({ frame, page })));
   const selectedFrameElement = () => selectedElements().find((item): item is GroupElement => item.type === "group" && item.container?.kind === "frame");
@@ -1945,86 +1246,18 @@ function App() {
     const padding = scope === "viewport" || scope === "region" ? 0 : Math.max(0, Math.min(2000, Number(exportPadding()) || 0));
     return { x: raw.x - padding, y: raw.y - padding, w: Math.max(1, raw.w + padding * 2), h: Math.max(1, raw.h + padding * 2) };
   }
-  let diagramSourceSelectionId: string | undefined;
-  createEffect(() => {
-    const group = selectedDiagramCodeGroup();
-    if (group?.id === diagramSourceSelectionId) return;
-    diagramSourceSelectionId = group?.id;
-    setDiagramSourceDraft(group?.mermaid?.source ?? ""); setDiagramSourcePreviewOpen(false); setDiagramSourceMessage("");
-  });
   const selectedContainer = (): GroupElement | undefined => { const item = selectedRootElement(); return item?.type === "group" && item.container ? item : undefined; };
-  const styleContainerSelection = (): GroupElement | undefined => { const item = selectedIndices().length === 1 && tool() === "select" ? selectedContainer() : undefined; return item && !item.libraryComponent ? item : undefined; };
-  const selectedDescendants = () => { const root = selectedRootElement(); return root?.type === "group" ? flatten(root.elements) : []; };
-  const selectedLinkedPages = () => selectedDescendants().flatMap(item => {
-    if (item.type === "group" && item.libraryComponent) return [];
-    const page = item.pageLinkId ? pages().find(candidate => candidate.id === item.pageLinkId) : undefined;
-    return page ? [{ item, page }] : [];
-  });
-  const selectedNestedComponents = () => selectedDescendants().filter((item): item is GroupElement => item.type === "group" && !!item.libraryComponent);
-  const elementNavigationLabel = (item: Element) => item.type === "group" ? item.libraryComponent?.label ?? item.note?.title ?? "Group"
-    : item.type === "text" ? item.text.trim().slice(0, 60) || "Text"
-    : item.type === "schemaTable" ? item.name || "Database table"
-    : "label" in item ? item.label?.text?.trim().slice(0, 60) || item.type : item.type;
+  const styleContainerSelection = (): GroupElement | undefined => selectedIndices().length === 1 && tool() === "select" ? selectedContainer() : undefined;
+  const updateSelectedContainer = (update: (container: NonNullable<GroupElement["container"]>) => NonNullable<GroupElement["container"]>) => {
+    const selected = selectedContainer();
+    if (!selected?.container || boardLocked() || readOnlyView()) return;
+    const before = cloneElements(elements());
+    setElements(items => items.map(item => item.id === selected.id && item.type === "group" && item.container ? { ...item, container: update(item.container) } : item));
+    if (JSON.stringify(before) !== JSON.stringify(elements())) { pushUndo(before); setDirty(true); }
+  };
   const groupSelected = () => isGroupSelection(selectedElements());
   const groupActionEnabled = () => canGroupSelection(selectedElements());
-  const focusedElement = (): Element | undefined => { const selected = primarySelection() === undefined ? undefined : elements()[primarySelection()!]; return selected?.type === "group" && (selected.libraryComponent || selected.container || selected.masterId) ? selected : focusedSelectionElement(elements(), selectedIndices()); };
-  const connectionPointsFor = (item: Element | undefined): ConnectionPoint[] => item?.type === "group" ? item.connectionPoints ?? item.libraryComponent?.connectionPoints ?? item.container?.connectionPoints ?? [] : item && "connectionPoints" in item ? item.connectionPoints ?? [] : [];
-  const connectionTargetSupported = () => { const item = focusedElement(); return !!item && (item.type === "group" && (!!item.libraryComponent || !!item.container || !!item.masterId) || item.type === "rectangle" || item.type === "circle" || item.type === "diamond" || item.type === "triangle" || item.type === "flowchart" || item.type === "svgPath"); };
-  function updateFocusedConnectionPoints(operation: (points: ConnectionPoint[]) => ConnectionPoint[]) {
-    if (boardLocked() || readOnlyView()) return;
-    const target = focusedElement();
-    if (!target || !(target.type === "group" && (target.libraryComponent || target.container || target.masterId) || target.type === "rectangle" || target.type === "circle" || target.type === "diamond" || target.type === "triangle" || target.type === "flowchart" || target.type === "svgPath")) return;
-    const knownRelationshipTypes = new Set(RELATIONSHIP_TYPES.map(type => type.value));
-    const nextPoints = operation([...connectionPointsFor(target)]).slice(0, 32).map((point, index) => ({ ...point, id: point.id || crypto.randomUUID(), name: point.name.trim().slice(0, 80) || `Port ${index + 1}`, anchor: { x: Math.max(0, Math.min(1, point.anchor.x)), y: Math.max(0, Math.min(1, point.anchor.y)) }, ...(point.accepts?.length ? { accepts: [...new Set(point.accepts.filter(value => knownRelationshipTypes.has(value)))].slice(0, RELATIONSHIP_TYPES.length) } : { accepts: undefined }) }));
-    if (target.type === "group" && target.masterId) { updateComponentMaster(target.masterId, master => ({ ...master, connectionPoints: nextPoints })); return; }
-    const before = cloneElements(elements());
-    const update = (items: Element[]): Element[] => items.map(item => {
-      if (item.id === target.id) {
-        const next = nextPoints;
-        if (item.type === "group" && item.libraryComponent) return { ...item, libraryComponent: { ...item.libraryComponent, connectionPoints: next.length ? next : undefined } };
-        if (item.type === "group" && item.container) return { ...item, container: { ...item.container, connectionPoints: next.length ? next : undefined } };
-        if (item.type === "group" && item.masterId) return { ...item, connectionPoints: next.length ? next : undefined };
-        if (item.type === "rectangle" || item.type === "circle" || item.type === "diamond" || item.type === "triangle" || item.type === "flowchart" || item.type === "svgPath") return { ...item, connectionPoints: next.length ? next : undefined };
-      }
-      return item.type === "group" ? { ...item, elements: update(item.elements) } : item;
-    });
-    const next = update(elements());
-    if (JSON.stringify(before) === JSON.stringify(next)) return;
-    setElements(next); pushUndo(before); setDirty(true);
-  }
-  function updateConnectorContract(key: "apiContract" | "dataContract" | "portNumber", value: string) {
-    changeSelected(item => {
-      if (!isConnector(item)) return item;
-      if (key === "portNumber") { const port = Number(value); return { ...item, portNumber: Number.isInteger(port) && port >= 1 && port <= 65535 ? port : undefined }; }
-      return { ...item, [key]: value.trim().slice(0, 2000) || undefined } as ShapeElement;
-    });
-  }
-  function updateConnectorRelationshipField(key: string, value: string) {
-    changeSelected(item => isConnector(item) ? setLibraryRelationshipField(item, key, value) : item);
-  }
-  function runProfileValidation(profile: DiagramLintProfile) { const items = canonicalElements(); const issues = validateDiagram(items, pages().map(page => page.id === activePageId() ? { ...page, elements: items } : page), { includeOverlaps: validationIncludeOverlaps(), warnEmptyLabels: validationWarnEmptyLabels(), accessibility: { boardColor: renderedBoardColor(), ink: color => themeInk(color, theme()) } }); setValidationIssues(issuesForProfile(issues, profile)); setValidationProfile(profile); setValidationOpen(true); setCanvasOptionsOpen(false); }
-  function runDiagramValidation() { runProfileValidation("all"); }
-  const visibleValidationIssues = () => issuesForProfile(validationIssues(), validationProfile());
-  function stopBpmnSimulation() {
-    if (bpmnSimulationTimer !== undefined) window.clearInterval(bpmnSimulationTimer);
-    bpmnSimulationTimer = undefined; setBpmnSimulationIndex(-1); scheduleCanvasRender();
-  }
-  function openBpmnSimulation() {
-    stopBpmnSimulation(); setBpmnContextText(""); setBpmnSimulationSteps(simulateBpmn(elements())); setBpmnSimulationOpen(true); setCanvasOptionsOpen(false);
-  }
-  function updateBpmnSimulationContext(value: string) {
-    stopBpmnSimulation(); setBpmnContextText(value); setBpmnSimulationSteps(simulateBpmn(elements(), parseBpmnContext(value)));
-  }
-  function playBpmnSimulation() {
-    stopBpmnSimulation(); const steps = bpmnSimulationSteps(); if (!steps.length) return;
-    let index = 0; setBpmnSimulationIndex(index); scheduleCanvasRender();
-    bpmnSimulationTimer = window.setInterval(() => {
-      index++;
-      if (index >= steps.length) { if (bpmnSimulationTimer !== undefined) window.clearInterval(bpmnSimulationTimer); bpmnSimulationTimer = undefined; setBpmnSimulationIndex(-1); }
-      else setBpmnSimulationIndex(index);
-      scheduleCanvasRender();
-    }, 650);
-  }
+  const focusedElement = (): Element | undefined => { const selected = primarySelection() === undefined ? undefined : elements()[primarySelection()!]; return selected?.type === "group" && (selected.container || selected.note) ? selected : focusedSelectionElement(elements(), selectedIndices()); };
   function openNamedSnapshots() {
     const path = activePath(); if (!path) return;
     setNamedSnapshots(readNamedDocumentSnapshots(path)); setNamedSnapshotTitle(`Version ${new Date().toLocaleString()}`); setSnapshotComparison([]); setSnapshotVisuals(undefined); setNamedSnapshotsOpen(true);
@@ -2094,159 +1327,7 @@ function App() {
     try { writeNamedDocumentSnapshots(path, records); setNamedSnapshots(records); setSnapshotComparison([]); }
     catch (cause) { setError(`Could not update named versions: ${String(cause)}`); }
   }
-  function updateConnectorMetadata(property: "relationshipType" | "cardinality" | "relationshipDirection" | "transportSecurity" | "protocol", value: string | undefined) {
-    changeSelected(item => {
-      if (!isConnector(item)) return item;
-      if (property === "relationshipDirection" && value) {
-        const direction = value as RelationshipDirection;
-        const { startHead, endHead } = relationshipDirectionHeads(direction);
-        return { ...item, relationshipDirection: direction, startHead, endHead, ...(item.forkUpper ? { forkUpper: { ...item.forkUpper, endHead } } : {}), ...(item.forkLower ? { forkLower: { ...item.forkLower, endHead } } : {}) };
-      }
-      return { ...item, [property]: value || undefined } as ShapeElement;
-    });
-  }
-  function connectorTouchesBpmn(item: Element | undefined) {
-    if (!item || !isConnector(item)) return false;
-    const ids = new Set([item.startBinding?.elementId, item.endBinding?.elementId].filter((id): id is string => !!id));
-    return flatten(elements()).some(target => target.type === "group" && !!target.id && ids.has(target.id) && !!target.libraryComponent?.kind?.startsWith("bpmn-"));
-  }
-  function updateBpmnSequenceField(key: "sequenceCondition" | "sequenceDefault", value: string | boolean) {
-    changeSelected(item => isConnector(item) ? { ...item, [key]: key === "sequenceDefault" ? value === true : String(value).trim().slice(0, 500) || undefined } as ShapeElement : item);
-  }
-  function createComponentDrilldown(componentId?: string) {
-    if (boardLocked() || readOnlyView() || pages().length >= 100) return;
-    const index = primarySelection(); const selected = index === undefined ? undefined : elements()[index];
-    if (!selected) return;
-    const candidates = flatten([selected]);
-    const target = componentId ? candidates.find((item): item is GroupElement => item.id === componentId && item.type === "group" && !!item.libraryComponent) : selected.type === "group" && selected.libraryComponent ? selected : undefined;
-    if (!target || target.locked) return;
-    const pageId = crypto.randomUUID(); const before = cloneElements(elements());
-    const addLink = (item: Element): Element => {
-      if (item.id === target.id) return { ...item, pageLinkId: pageId, prototypeTargetId: undefined } as Element;
-      return item.type === "group" ? { ...item, elements: item.elements.map(addLink) } : item;
-    };
-    setElements(items => items.map((item, current) => current === index ? addLink(item) : item));
-    pushUndo(before); setDirty(true); storeCurrentPage(); rememberPageHistory();
-    const title = target.libraryComponent!.label ?? target.libraryComponent!.kind.replace(/-/g, " ");
-    const page: SketchPage = { id: pageId, name: `${title} details`.slice(0, 80), canvasState: emptyCanvas(), elements: [] };
-    setPages(items => [...items, page]); setActivePageId(page.id); setElements([]); setCanvasState(emptyCanvas()); setBoardColor("#ffffff"); setBoardColorFollowsTheme(true); setSelectedIndices([]); setDirty(true); canvasHistory.resetCurrent();
-  }
-  function insertGeneratedLegend() {
-    if (boardLocked() || readOnlyView()) return;
-    const visible = elements().filter(item => !item.hidden);
-    const componentNames = new Map<string, string>(); const relationshipNames = new Set<string>();
-    for (const item of flatten(visible)) {
-      if (item.type === "group" && item.libraryComponent) {
-        const label = item.libraryComponent.label ?? item.libraryComponent.kind.replace(/-/g, " ");
-        componentNames.set(item.libraryComponent.kind, label);
-      }
-      if (isConnector(item)) relationshipNames.add(`${item.relationshipType ? RELATIONSHIP_TYPES.find(type => type.value === item.relationshipType)?.label ?? item.relationshipType : "Connector"}${item.lineStyle && item.lineStyle !== "solid" ? ` (${item.lineStyle})` : ""}`);
-    }
-    for (const item of visible) {
-      if (item.type === "schemaTable") componentNames.set("schemaTable", "Database table");
-      else if (item.type === "flowchart") componentNames.set(item.flowchartShape ?? "flowchart", (item.flowchartShape ?? "process").replace(/-/g, " "));
-      else if (["rectangle", "circle", "diamond", "triangle"].includes(item.type)) componentNames.set(item.type, item.type[0].toUpperCase() + item.type.slice(1));
-    }
-    const lines = ["## Components", ...[...componentNames.entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([kind, label]) => `- **${label}** (${kind})`)];
-    if (relationshipNames.size) lines.push("", "## Relationships", ...[...relationshipNames].sort().map(label => `- ${label}`));
-    if (!componentNames.size && !relationshipNames.size) { setError("Add components or connectors before generating a legend."); return; }
-    const bounds = unionBounds(visible.map(elementBounds));
-    const x = bounds ? bounds.x + bounds.w + 32 : 80; const y = bounds?.y ?? 80;
-    const legend = buildNoteGroup(x, y, "note", lines.join("\n"), { width: 280, title: "Diagram legend" });
-    const before = cloneElements(elements()); setElements(items => [...items, legend]); pushUndo(before); setSelectedIndices([elements().length - 1]); setDirty(true); setError("");
-  }
-  function setSelectedPageLink(pageLinkId?: string) {
-    if (boardLocked() || readOnlyView()) return;
-    const index = primarySelection(); if (index === undefined || !elements()[index]) return;
-    const before = cloneElements(elements());
-    setElements(items => items.map((item, current) => current !== index ? item : { ...item, pageLinkId, prototypeTargetId: undefined } as Element));
-    pushUndo(before); setDirty(true);
-  }
-  function setSelectedPrototypeTarget(prototypeTargetId?: string) {
-    if (boardLocked() || readOnlyView()) return;
-    const index = primarySelection(); if (index === undefined || !elements()[index]) return;
-    const before = cloneElements(elements());
-    setElements(items => items.map((item, current) => current !== index ? item : { ...item, prototypeTargetId, pageLinkId: undefined } as Element));
-    pushUndo(before); setDirty(true);
-  }
-  function setSelectedPageLinkTransition(pageLinkTransition: PageLinkTransition) {
-    if (boardLocked() || readOnlyView()) return;
-    const index = primarySelection(); if (index === undefined || !elements()[index]?.pageLinkId) return;
-    const before = cloneElements(elements());
-    setElements(items => items.map((item, current) => current === index ? { ...item, pageLinkTransition: pageLinkTransition === "instant" ? undefined : pageLinkTransition } as Element : item));
-    pushUndo(before); setDirty(true);
-  }
-  function createLinkedPageFromSelection() {
-    if (boardLocked() || readOnlyView() || pages().length >= 100) return;
-    const index = primarySelection(); const selected = index === undefined ? undefined : elements()[index];
-    if (index === undefined || !selected) return;
-    const pageId = crypto.randomUUID();
-    const name = `${elementNavigationLabel(selected)} details`.slice(0, 80);
-    const before = cloneElements(elements());
-    setElements(items => items.map((item, current) => current === index ? { ...item, pageLinkId: pageId, prototypeTargetId: undefined } as Element : item));
-    pushUndo(before); setDirty(true); storeCurrentPage();
-    setPages(items => [...items, { id: pageId, name, canvasState: emptyCanvas(), elements: [] }]);
-  }
-  function openLinkedPage(pageLinkId?: string, transition: PageLinkTransition = "instant") {
-    if (!pageLinkId || pageLinkId === activePageId() || !pages().some(page => page.id === pageLinkId)) return;
-    const selectedTransition = transition === "fade" || transition === "slide" ? transition : "instant";
-    if (!presentationMode() || selectedTransition === "instant") { switchPage(pageLinkId); return; }
-    if (presentationTransitionOutTimer !== undefined) window.clearTimeout(presentationTransitionOutTimer);
-    if (presentationTransitionClearTimer !== undefined) window.clearTimeout(presentationTransitionClearTimer);
-    setPresentationTransition(selectedTransition);
-    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    presentationTransitionOutTimer = window.setTimeout(() => {
-      presentationTransitionOutTimer = undefined;
-      switchPage(pageLinkId);
-      const hasFrames = currentFrameElements().length > 0;
-      setPresentationTarget(hasFrames ? "frames" : "pages");
-      if (hasFrames) requestAnimationFrame(() => focusPresentationFrame(0));
-    }, reduceMotion ? 0 : 160);
-    presentationTransitionClearTimer = window.setTimeout(() => { presentationTransitionClearTimer = undefined; setPresentationTransition(undefined); }, reduceMotion ? 0 : 340);
-  }
-  function focusPrototypeTarget(targetId?: string) {
-    if (!targetId || !canvas) return;
-    const find = (items: Element[]): Element | undefined => {
-      for (const item of items) {
-        if (item.id === targetId) return item;
-        if (item.type === "group") { const nested = find(item.elements); if (nested) return nested; }
-      }
-      return undefined;
-    };
-    const target = find(elements());
-    if (!target || target.hidden) return;
-    const bounds = elementBounds(target);
-    const view = canvasState();
-    const rect = canvas.getBoundingClientRect();
-    const centerX = bounds.x + bounds.w / 2;
-    const centerY = bounds.y + bounds.h / 2;
-    setCanvasState({ ...view, panX: rect.width / 2 - centerX * view.zoom, panY: rect.height / 2 - centerY * view.zoom });
-    scheduleCanvasRender();
-  }
-  function selectValidationIssue(issue: DiagramIssue) {
-    if (!issue.elementId) { if (issue.pageId && issue.pageId !== activePageId()) { switchPage(issue.pageId); setValidationOpen(false); } return; }
-    if (issue.pageId && issue.pageId !== activePageId()) switchPage(issue.pageId);
-    const find = (item: Element): Element | undefined => item.id === issue.elementId ? item : item.type === "group" ? item.elements.map(find).find((child): child is Element => !!child) : undefined;
-    const index = elements().findIndex(item => !!find(item));
-    const target = index >= 0 ? find(elements()[index]) : undefined;
-    if (index >= 0) { setSelectedIndices([index]); setTool("select"); setSidebarTab("properties"); setValidationOpen(false); if (target) fitDocumentToViewport([target]); }
-  }
-  function focusFirstValidationIssue() {
-    const current = elements();
-    const issues = validateDiagram(current, pages().map(page => page.id === activePageId() ? { ...page, elements: current } : page), { includeOverlaps: validationIncludeOverlaps(), warnEmptyLabels: validationWarnEmptyLabels() });
-    setValidationIssues(issues); setValidationProfile("all"); setCanvasOptionsOpen(false);
-    const issue = issues.find(candidate => !!candidate.elementId);
-    if (issue) selectValidationIssue(issue);
-    else {
-      setValidationOpen(true);
-      if (!issues.length) setError("No diagram validation issues were found.");
-      else setError("The validation report has no issue linked to a canvas object.");
-    }
-  }
-  function openObjectSearch() { setObjectSearchQuery(""); setObjectReplaceText(""); setObjectSearchOpen(true); setCanvasOptionsOpen(false); }
-
-  // Style library: named colors, text styles, and stroke styles stored on the first page and shared by the sketch.
-  const activeStyleLibrary = () => mergeStyleLibraries(pages().map(page => page.styleLibrary));
+  function openObjectSearch() { setObjectSearchQuery(""); setObjectReplaceText(""); setObjectSearchOpen(true); }
   let styleEditSession: { key: string; at: number } | undefined;
   /** Saves the library and re-applies it to every bound object. Rapid edits of one token share one undo step. */
   function commitStyleLibrary(next: StyleLibrary, editKey?: string) {
@@ -2353,12 +1434,6 @@ function App() {
     const library = activeStyleLibrary();
     commitStyleLibrary({ ...library, [kind]: (library[kind] as { id: string }[]).filter(token => token.id !== id) });
   }
-
-  // Accessibility: alt text, the document outline, and screen-reader announcements.
-  function setSelectedAltText(value: string) {
-    const alt = value.replace(/\s+/g, " ").trim().slice(0, ALT_TEXT_MAX_LENGTH);
-    changeSelected(item => { const { altText: _previous, ...rest } = item; return (alt ? { ...rest, altText: alt } : rest) as Element; });
-  }
   const documentOutline = createMemo(() => outlineOpen() ? buildDocumentOutline(elements()) : []);
   // Frame navigator: jump between pages, frames, and saved views.
   const livePages = () => pages().map(page => page.id === activePageId() ? { ...page, elements: canonicalElements() } : page);
@@ -2395,99 +1470,15 @@ function App() {
     if (readOnlyView()) return;
     setPages(items => items.map(page => { if (page.id !== pageId) return page; const next = operation(page.bookmarks ?? []); return { ...page, bookmarks: next.length ? next : undefined }; })); setDirty(true);
   }
-  // Linked data: tables saved in the sketch drive labels and colors of linked objects.
-  const activeDataSources = (): DataSource[] => { const seen = new Set<string>(); return pages().flatMap(page => page.dataSources ?? []).filter(source => !seen.has(source.id) && !!seen.add(source.id)).slice(0, MAX_DATA_SOURCES); };
-  function commitDataSources(next: DataSource[]) {
-    if (boardLocked() || readOnlyView()) return;
-    const before = cloneElements(elements());
-    setPages(items => items.map((page, index) => ({ ...page, dataSources: index === 0 && next.length ? next : undefined, ...(page.id === activePageId() ? {} : { elements: refreshDataLinks(page.elements, next) }) })));
-    const refreshed = refreshDataLinks(elements(), next);
-    if (refreshed !== elements()) { setElements(refreshed); pushUndo(before); }
-    setDirty(true);
-  }
-  async function loadDataFile(replaceId?: string) {
-    if (!activePath() || nativeBusy() || boardLocked() || readOnlyView()) return;
-    setNativeBusy(true); setDataMessage("");
-    try {
-      const selected = await open({ title: "Choose a CSV or JSON data file", multiple: false, filters: [{ name: "Data", extensions: ["csv", "json"] }] });
-      if (!selected || Array.isArray(selected)) return;
-      const bytes = await readFile(selected); if (bytes.length > 10_000_000) throw new Error("Data files are limited to 10 MB.");
-      const name = displayPathName(selected); const table = parseDataTable(new TextDecoder().decode(bytes), name);
-      const source: DataSource = { id: replaceId ?? crypto.randomUUID(), name, headers: table.headers, rows: table.rows, path: selected, updatedAt: Date.now() };
-      const current = activeDataSources();
-      commitDataSources(replaceId ? current.map(item => item.id === replaceId ? source : item) : [...current, source].slice(0, MAX_DATA_SOURCES));
-      setDataMessage(`${name}: ${table.rows.length} rows loaded.`);
-    } catch (cause) { setDataMessage(`Could not load the data file: ${cause instanceof Error ? cause.message : String(cause)}`); } finally { setNativeBusy(false); }
-  }
-  async function refreshDataSource(id: string) {
-    const existing = activeDataSources().find(item => item.id === id); if (!existing) return;
-    if (existing.path) {
-      try {
-        const table = parseDataTable(await readTextFile(existing.path), existing.name);
-        commitDataSources(activeDataSources().map(item => item.id === id ? { ...item, headers: table.headers, rows: table.rows, updatedAt: Date.now() } : item));
-        setDataMessage(`${existing.name}: refreshed, ${table.rows.length} rows.`); return;
-      } catch { /* The file moved or access was not kept; ask for it again below. */ }
-    }
-    await loadDataFile(id);
-  }
-  function removeDataSource(id: string) {
-    commitDataSources(activeDataSources().filter(item => item.id !== id));
-    changeSelectedEverywhere(item => item.dataLink?.source === id ? (({ dataLink: _gone, ...rest }) => rest as Element)(item) : item);
-  }
-  /** Applies an edit to matching objects on every page, in one pass per page. */
-  function changeSelectedEverywhere(operation: (element: Element) => Element) {
-    const walk = (item: Element): Element => { const inner = item.type === "group" ? { ...item, elements: item.elements.map(walk) } as Element : item; return operation(inner); };
-    const before = cloneElements(elements());
-    setPages(items => items.map(page => page.id === activePageId() ? page : { ...page, elements: page.elements.map(walk) }));
-    setElements(items => items.map(walk)); pushUndo(before); setDirty(true);
-  }
-  const dataLinkTarget = () => { const index = selectedIndices().length === 1 ? selectedIndices()[0] : undefined; const item = index === undefined ? undefined : elements()[index]; return item && item.type !== "group" && item.type !== "image" && item.type !== "schemaTable" ? item : undefined; };
-  const dataPanelSelection = () => { const item = dataLinkTarget(); return item ? { label: describeElement(item), link: item.dataLink, canShowText: item.type === "text" || (item.type !== "freehand" && item.type !== "line" && item.type !== "arrow") || ((item.type === "line" || item.type === "arrow")) } : undefined; };
-  function linkSelectedObject(link: DataLink) {
-    const source = activeDataSources().find(item => item.id === link.source);
-    changeSelected(item => item.type === "group" || item.type === "image" || item.type === "schemaTable" ? item : applyDataLink({ ...item, dataLink: link } as Element, source));
-    if (source && !source.rows.some(row => (row[source.headers.indexOf(link.key)] ?? "").trim().toLowerCase() === link.value.trim().toLowerCase())) setDataMessage(`No row has ${link.key} = "${link.value}". The link is saved and will apply when such a row appears.`); else setDataMessage("Linked.");
-  }
-  function unlinkSelectedObject() { changeSelected(item => { const { dataLink: _gone, ...rest } = item; return rest as Element; }); setDataMessage("Unlinked."); }
-  // Link checker: one report of page links and prototype links across every page.
-  function runLinkCheck() {
-    setValidationIssues(checkDocumentLinks(livePages())); setValidationProfile("all"); setValidationOpen(true); setCanvasOptionsOpen(false);
-  }
-  // Sequence playback: step through messages top to bottom and select each message with its two participants.
-  function stopPlaybackTimer() { if (playbackTimer !== undefined) window.clearInterval(playbackTimer); playbackTimer = undefined; }
-  function showPlaybackStep(index: number, playing?: boolean) {
-    const state = playback(); const step = state?.steps[index]; if (!state || !step) return;
-    const roots = [rootIndexContaining(elements(), step.messageId), rootIndexContaining(elements(), step.fromId), rootIndexContaining(elements(), step.toId)].filter((value, position, all) => value >= 0 && all.indexOf(value) === position);
-    setSelectedIndices(roots); setPlayback({ ...state, index, playing: playing ?? state.playing });
-  }
-  function stepPlayback(delta: number) { const state = playback(); if (state) showPlaybackStep(Math.max(0, Math.min(state.steps.length - 1, state.index + delta)), false), stopPlaybackTimer(); }
-  function togglePlayback() {
-    const state = playback(); if (!state) return;
-    if (state.playing) { stopPlaybackTimer(); setPlayback({ ...state, playing: false }); return; }
-    const start = state.index >= state.steps.length - 1 ? 0 : state.index + 1;
-    showPlaybackStep(start, true); stopPlaybackTimer();
-    playbackTimer = window.setInterval(() => {
-      const current = playback(); if (!current) { stopPlaybackTimer(); return; }
-      if (current.index >= current.steps.length - 1) { stopPlaybackTimer(); setPlayback({ ...current, playing: false }); return; }
-      showPlaybackStep(current.index + 1, true);
-    }, 1400);
-  }
-  function openSequencePlayback() {
-    const steps = sequenceSteps(elements());
-    if (!steps.length) { setError("This page has no sequence-diagram messages between lifelines to play."); return; }
-    stopPlaybackTimer(); setPlayback({ steps, index: -1, playing: false }); setCanvasOptionsOpen(false);
-  }
-  function closePlayback() { stopPlaybackTimer(); setPlayback(undefined); }
-  onCleanup(stopPlaybackTimer);
   // Live diagram editor: code on the left rebuilds editable shapes on the canvas; caret and selection stay linked.
   function openLiveEditor() {
-    if (!activePath() || !isCanvasWorkspace()) return;
+    if (!activePath()) return;
     liveApplyGeneration++;
     const selected = selectedIndices().length ? elements()[selectedIndices()[selectedIndices().length - 1]] : undefined;
     const carrier = selected?.liveSourceId ? elements().find(item => item.liveSourceId === selected.liveSourceId && item.liveSource) : undefined;
     if (carrier?.liveSource && carrier.liveSourceId) { setLiveEditor({ sessionId: carrier.liveSourceId, format: carrier.liveSource.format, source: carrier.liveSource.source }); setLiveStatus({ kind: "idle", message: "Opened the code behind this diagram." }); }
     else { setLiveEditor({ sessionId: crypto.randomUUID(), format: "mermaid", source: LIVE_DIAGRAM_FORMATS[0].example }); setLiveStatus({ kind: "idle", message: "" }); scheduleLiveApply(0); }
-    setLiveLinkedLine(undefined); setCanvasOptionsOpen(false);
+    setLiveLinkedLine(undefined); 
   }
   function closeLiveEditor() { liveApplyGeneration++; if (liveApplyTimer !== undefined) window.clearTimeout(liveApplyTimer); liveApplyTimer = undefined; setLiveEditor(undefined); setLiveLinkedLine(undefined); }
   function scheduleLiveApply(delay = 350) {
@@ -2514,7 +1505,20 @@ function App() {
       const box = existing.length ? unionBounds(existing.map(elementBounds)) : undefined;
       const rect = canvas.getBoundingClientRect(); const view = canvasState();
       const center = box ? { x: box.x + box.w / 2, y: box.y + box.h / 2 } : { x: (rect.width / 2 - view.panX) / view.zoom, y: (rect.height / 2 - view.panY) / view.zoom };
-      const result = generateLiveDiagram(session.format, session.source, center, session.sessionId, d2Parser);
+      const generated = generateLiveDiagram(session.format, session.source, center, session.sessionId, d2Parser);
+      const isSequence = session.source.trimStart().startsWith("sequenceDiagram")
+        || /\b(?:participant|actor)\s+[\w"']+/i.test(session.source);
+      const result = { ...generated, elements: await autoLayoutElements(
+        generated.elements,
+        [],
+        isSequence ? "DOWN" : "RIGHT",
+        isSequence ? "sequence" : "default",
+        layoutAlgorithm(),
+        "page",
+        layoutSpacing(),
+        isElementHidden,
+        isElementLocked,
+      ) };
       const kept = current.filter(item => item.liveSourceId !== session.sessionId);
       const firstIndex = existing.length ? current.findIndex(item => item.liveSourceId === session.sessionId) : current.length;
       const insertAt = Math.min(firstIndex, kept.length); const before = cloneElements(current);
@@ -2552,69 +1556,9 @@ function App() {
     liveTextarea.scrollTop = Math.max(0, (line - 2) * lineHeight); setLiveLinkedLine(line);
   }, { defer: true }));
   onCleanup(() => { liveApplyGeneration++; if (liveApplyTimer !== undefined) window.clearTimeout(liveApplyTimer); });
-  // Mind maps: Tab adds a child, Enter adds a sibling, Shift+Tab selects the parent. Layout is automatic.
-  function addMindMapIdea(kind: "child" | "sibling") {
-    const node = selectedIndices().length === 1 ? elements()[selectedIndices()[0]] : undefined;
-    if (!isMindMapNode(node) || boardLocked() || readOnlyView() || node.locked) return;
-    const ids = { node: crypto.randomUUID(), edge: crypto.randomUUID() };
-    const result = kind === "child" ? addMindMapChild(elements(), node.id!, ids, "") : addMindMapSibling(elements(), node.id!, ids, "");
-    if (!result) return;
-    const before = cloneElements(elements());
-    setElements(result.elements); pushUndo(before); setDirty(true);
-    const created = elements().findIndex(item => item.id === result.nodeId);
-    if (created >= 0) editShapeLabel(created);
-  }
-  function selectMindMapParent() {
-    const node = selectedIndices().length === 1 ? elements()[selectedIndices()[0]] : undefined;
-    const parentId = isMindMapNode(node) ? mindMapParentId(elements(), node.id!) : undefined;
-    const index = parentId ? elements().findIndex(item => item.id === parentId) : -1;
-    if (index >= 0) setSelectedIndices([index]);
-  }
-  function createMindMap() {
-    if (!activePath() || boardLocked() || readOnlyView() || !isCanvasWorkspace()) return;
-    const view = canvasState(); const rect = canvas.getBoundingClientRect();
-    const center = { x: (rect.width / 2 - view.panX) / view.zoom, y: (rect.height / 2 - view.panY) / view.zoom };
-    const root = createMindMapNode(crypto.randomUUID(), { x: center.x - 75, y: center.y - 22 }, "", 0);
-    const before = cloneElements(elements());
-    setElements(items => [...items, root]); pushUndo(before); setDirty(true); setTool("select");
-    const index = elements().findIndex(item => item.id === root.id);
-    if (index >= 0) editShapeLabel(index);
-  }
-  function arrangeSelectedMindMap() {
-    const node = selectedIndices().length === 1 ? elements()[selectedIndices()[0]] : undefined;
-    if (!isMindMapNode(node) || boardLocked() || readOnlyView()) return;
-    const before = cloneElements(elements());
-    setElements(layoutMindMap(elements(), mindMapRootId(elements(), node.id!))); pushUndo(before); setDirty(true);
-  }
-  function openDocumentOutline() { setOutlineOpen(true); setCanvasOptionsOpen(false); }
+  function openDocumentOutline() { setOutlineOpen(true); }
   function selectOutlineEntry(entry: OutlineEntry) { setSelectedIndices([entry.indices[0]]); setSidebarTab("properties"); setOutlineOpen(false); }
   const hoverTooltip = () => { const index = hoveredIndex(); const item = index === undefined ? undefined : elements()[index]; return item?.tooltip ?? (item?.href ? `Link: ${item.href}` : undefined); };
-  function setSelectedMetric(key: "cost" | "capacity" | "unit", value: string) {
-    const text = value.trim();
-    const number = key === "unit" ? undefined : text === "" ? undefined : Number(text);
-    if (key !== "unit" && text !== "" && (!Number.isFinite(number) || Math.abs(number!) > MAX_METRIC_VALUE)) { setError("Enter a number for cost and capacity."); return; }
-    changeSelected(item => {
-      const next = { ...item.metrics, ...(key === "unit" ? { unit: text.slice(0, 24) } : { [key]: number }) };
-      const cleaned = Object.fromEntries(Object.entries(next).filter(([name, entry]) => entry !== undefined && entry !== "" && (name !== "unit" || next.capacity !== undefined)));
-      const { metrics: _previous, ...rest } = item;
-      return (Object.keys(cleaned).some(name => name !== "unit") ? { ...rest, metrics: cleaned } : rest) as Element;
-    });
-  }
-  function insertMetricsSummary() {
-    const summary = summarizeMetrics(elements());
-    if (!summary.page.counted) { setError("Add monthly cost or capacity to objects first (Properties > Accessibility, links, and metrics)."); return; }
-    const text: TextElement = { type: "text", x: 0, y: 0, text: metricsSummaryText(summary), color: color(), fontSize: defaultFontSize(), fontFamily: defaultFontFamily(), textAlign: "left" };
-    placeImportedElements([text]); setSidebarTab("properties"); setCanvasOptionsOpen(false);
-  }
-  function setSelectedLink(value: string) {
-    const href = parseTypedHref(value);
-    if (value.trim() && !href) { setError("Links must start with http://, https://, or mailto:."); return; }
-    changeSelected(item => { const { href: _previous, ...rest } = item; return (href ? { ...rest, href } : rest) as Element; });
-  }
-  function setSelectedTooltip(value: string) {
-    const tooltip = value.replace(/\s+/g, " ").trim().slice(0, 300);
-    changeSelected(item => { const { tooltip: _previous, ...rest } = item; return (tooltip ? { ...rest, tooltip } : rest) as Element; });
-  }
   const canvasAccessibleLabel = () => `Drawing canvas, page ${currentPage()?.name ?? ""}, ${elements().length} ${elements().length === 1 ? "object" : "objects"}. Press Alt Shift O for the document outline.`;
   createEffect(() => {
     const indices = selectedIndices(); const items = elements();
@@ -2622,7 +1566,7 @@ function App() {
   });
 
   async function importPdf() {
-    if (!activePath() || readOnlyView() || !isCanvasWorkspace() || nativeBusy() || documentBusy() || boardLocked()) return;
+    if (!activePath() || readOnlyView() || nativeBusy() || documentBusy() || boardLocked()) return;
     setNativeBusy(true);
     try {
       const selected = await open({ title: "Import PDF for markup", multiple: false, filters: [{ name: "PDF document", extensions: ["pdf"] }] });
@@ -2661,10 +1605,10 @@ function App() {
   function objectSearchMatches() {
     const query = objectSearchQuery().trim().toLowerCase(); if (!query) return [];
     const textOf = (item: Element): string => {
-      const own = item.type === "text" ? item.text : item.type === "schemaTable" ? item.name : item.type === "group" ? [item.libraryComponent?.label, item.note?.title, item.note?.content, item.mermaid ? item.mermaid.format === "plantuml" ? "PlantUML diagram" : "Mermaid diagram" : "", ...item.elements.map(textOf)].filter(Boolean).join(" ") : "label" in item ? item.label?.text ?? "" : item.type === "image" ? item.previewUrl ?? "image" : item.type;
-      return `${own} ${item.type === "group" ? item.libraryComponent?.kind ?? "" : ""}`;
+      const own = item.type === "text" ? item.text : item.type === "group" ? [item.note?.title, item.note?.content, item.container?.name, item.liveSource?.format ? `${item.liveSource.format} diagram` : "", ...item.elements.map(textOf)].filter(Boolean).join(" ") : "label" in item ? item.label?.text ?? "" : item.type === "image" ? item.previewUrl ?? "image" : item.type;
+      return own;
     };
-    const titleOf = (item: Element) => item.type === "schemaTable" ? item.name : item.type === "group" ? item.libraryComponent?.label ?? item.note?.title ?? (item.mermaid ? item.mermaid.format === "plantuml" ? "PlantUML diagram" : "Mermaid diagram" : "Group") : item.type === "text" ? item.text : "label" in item ? item.label?.text || item.type : item.type;
+    const titleOf = (item: Element) => item.type === "group" ? item.note?.title ?? item.container?.name ?? (item.liveSource ? `${item.liveSource.format} diagram` : "Group") : item.type === "text" ? item.text : "label" in item ? item.label?.text || item.type : item.type;
     return pages().flatMap(page => {
       const items = page.id === activePageId() ? elements() : page.elements;
       return items.flatMap((item, index) => textOf(item).toLowerCase().includes(query) ? [{ pageId: page.id, pageName: page.name, index, item, title: titleOf(item).replace(/\s+/g, " ").slice(0, 100) }] : []);
@@ -2686,11 +1630,11 @@ function App() {
     setSelectedIndices([result.index]); setTool("select"); setDirty(true);
   }
   const selectedLabel = () => { const item = focusedElement(); const index = textDraft()?.shapeLabelIndex ?? 0; return item && (isLabelShape(item) || isConnector(item)) ? index > 0 && isConnector(item) ? item.connectorLabels?.[index - 1] : item.label : undefined; };
-  const libraryChild = (group: GroupElement | undefined, predicate: (item: Element) => boolean): Element | undefined => {
+  const nestedElement = (group: GroupElement | undefined, predicate: (item: Element) => boolean): Element | undefined => {
     if (!group) return undefined;
     for (const item of group.elements) {
       if (predicate(item)) return item;
-      if (item.type === "group") { const nested = libraryChild(item, predicate); if (nested) return nested; }
+      if (item.type === "group") { const nested = nestedElement(item, predicate); if (nested) return nested; }
     }
     return undefined;
   };
@@ -2699,20 +1643,11 @@ function App() {
     if (item.type === "text") return item.text.trim() ? item : undefined;
     if ((isLabelShape(item) || isConnector(item)) && item.label?.text.trim()) return item.label;
     if (item.type === "group") {
-      const child = libraryChild(item, candidate => (candidate.type === "text" && !!candidate.text.trim()) || ((isLabelShape(candidate) || isConnector(candidate)) && !!candidate.label?.text.trim()));
+      const child = nestedElement(item, candidate => (candidate.type === "text" && !!candidate.text.trim()) || ((isLabelShape(candidate) || isConnector(candidate)) && !!candidate.label?.text.trim()));
       if (child?.type === "text") return child;
       if (child && (isLabelShape(child) || isConnector(child))) return child.label;
     }
     return undefined;
-  };
-  const metadataComponentText = (item: Element | undefined): TextElement | undefined => {
-    if (item?.type !== "group" || !item.componentBounds || !item.libraryComponent) return undefined;
-    const metadata = item.libraryComponent;
-    const textValue = [libraryComponentFields(item).find(field => field.value.trim())?.value, metadata.uiComponent?.properties.title, metadata.chartData?.title, metadata.label]
-      .find((value): value is string => !!value?.trim())?.trim();
-    if (!textValue) return undefined;
-    const style = metadata.textStyle;
-    return { type: "text", x: 0, y: 0, text: textValue, color: style?.color ?? metadata.styleOverrides?.color ?? (theme() === "dark" ? "#eeeeee" : "#292929"), fontSize: style?.fontSize ?? (metadata.kind.startsWith("ui.") ? 11 : 12), fontFamily: style?.fontFamily ?? "sans", bold: style?.bold ?? true, italic: style?.italic ?? false, underline: style?.underline ?? false, textAlign: style?.textAlign ?? "left", listType: "none" };
   };
   const selectedText = () => {
     const draft = textDraft();
@@ -2722,41 +1657,28 @@ function App() {
       const item = elements()[index];
       const nested = firstElementText(item);
       if (nested) return nested;
-      const metadata = metadataComponentText(item);
-      if (metadata) return metadata;
     }
     return undefined;
   };
   const selectedTextValue = () => { const text = selectedText(); return text && "text" in text ? text.text : text && "value" in text ? text.value : ""; };
   const styleTargetElement = () => { const focused = focusedElement(); return tool() === "select" || focused?.type === tool() ? focused : undefined; };
   const hasStyleSelection = () => !!styleTargetElement() && selectedIndices().length > 0;
-  const selectedColor = () => { const draft = textDraft(); if (draft) return draft.color; const container = styleContainerSelection(); if (container) return container.container?.borderColor ?? "#667085"; const element = styleTargetElement(); if (element?.type === "group" && element.libraryComponent) { const textElement = libraryChild(element, child => child.type === "text"); if (textElement && "color" in textElement) return textElement.color; return element.libraryComponent.styleOverrides?.color ?? color(); } return element && "color" in element ? element.color : color(); };
-  const selectedThickness = () => { if (tool() === "eraser") return eraserSize(); const container = styleContainerSelection(); if (container) return Math.round(container.container?.borderThickness ?? 1.5); const element = styleTargetElement(); const target = element?.type === "group" && element.libraryComponent ? libraryChild(element, child => "thickness" in child) : element; return Math.round(target && "thickness" in target ? target.thickness : thickness()); };
+  const selectedColor = () => { const draft = textDraft(); if (draft) return draft.color; const container = styleContainerSelection(); if (container) return container.container?.borderColor ?? "#667085"; const element = styleTargetElement();  return element && "color" in element ? element.color : color(); };
+  const selectedThickness = () => { if (tool() === "eraser") return eraserSize(); const container = styleContainerSelection(); if (container) return Math.round(container.container?.borderThickness ?? 1.5); const element = styleTargetElement(); return Math.round(element && "thickness" in element ? element.thickness : thickness()); };
   const selectedFillColor = () => {
     const element = styleTargetElement();
-    if (element?.type === "group" && element.libraryComponent) {
-      const override = element.libraryComponent.styleOverrides?.fillColor;
-      if (typeof override === "string") return override;
-      if (override === null) return undefined;
-      const target = libraryChild(element, child => "fillColor" in child && !!child.fillColor);
-      return target && "fillColor" in target ? target.fillColor : undefined;
-    }
+    
     return element && "fillColor" in element ? element.fillColor : undefined;
   };
   const selectedFillOpacity = () => {
     const element = styleTargetElement();
-    if (element?.type === "group" && element.libraryComponent) {
-      const override = element.libraryComponent.styleOverrides?.fillOpacity;
-      if (override !== undefined) return override;
-      const target = libraryChild(element, child => "fillColor" in child && !!child.fillColor);
-      return target && "fillOpacity" in target ? target.fillOpacity ?? 1 : 1;
-    }
+    
     return element && "fillOpacity" in element ? element.fillOpacity ?? fillOpacity() : fillOpacity();
   };
   const sidebarVisible = () => !!activePath();
   const showStrokeControls = () => { const focused = focusedElement(); return tool() !== "bucket" && (
     tool() === "pen" || tool() === "rectangle" || tool() === "circle" || tool() === "diamond" || tool() === "triangle" || tool() === "flowchart" || tool() === "line" || tool() === "arrow" || (tool() === "text" && textMode() === "text") ||
-    !!styleContainerSelection() || (tool() === "select" && !!focused && ("color" in focused || focused.type === "group" && (!!focused.libraryComponent || !!focused.masterId)))
+    !!styleContainerSelection() || (tool() === "select" && !!focused && ("color" in focused || focused.type === "group" && !!focused.container))
   ); };
   const showThicknessControls = () => { const focused = focusedElement(); return tool() !== "bucket" && tool() !== "text" && (
     tool() === "pen" || tool() === "rectangle" || tool() === "circle" || tool() === "diamond" || tool() === "triangle" || tool() === "flowchart" || tool() === "line" || tool() === "arrow" || tool() === "eraser" ||
@@ -2764,167 +1686,29 @@ function App() {
   ); };
   const isPenBrushThicknessTarget = () => tool() === "pen" || (tool() === "select" && focusedElement()?.type === "freehand");
   const quickElementType = () => tool() === "select" ? selectedText() ? "text" : focusedElement()?.type ?? "select" : tool();
-  const quickShapeSelection = () => { const focused = focusedElement(); return focused && "thickness" in focused ? focused as ShapeElement : undefined; };
-  const quickHasShapeFill = () => { const focused = focusedElement(); return !!selectedLibraryComponent() || focused?.type === "group" && (!!focused.libraryComponent || !!focused.masterId) || ["rectangle", "circle", "diamond", "triangle", "flowchart", "svgPath"].includes(quickElementType()); };
+  const quickHasShapeFill = () => { const focused = focusedElement(); return !!(focused && "fillColor" in focused) || ["rectangle", "circle", "diamond", "triangle", "flowchart", "svgPath"].includes(quickElementType()); };
   const quickHasText = () => {
     const target = styleTargetElement();
     if (tool() === "text" && textMode() === "text" || !!textDraft() || !!selectedTextValue().trim()) return true;
-    if (target?.type === "schemaTable") return !!target.name.trim() || target.columns.length > 0;
-    if (target?.type === "group" && target.libraryComponent) return libraryComponentFields(target).some(field => field.value.trim()) || target.libraryComponent.kind?.startsWith("viz-") || isUiComponentKind(target.libraryComponent.kind);
+    
+    
     if (target && isLabelShape(target)) return !!target.label?.text.trim() || !!textDraft()?.shapeLabel;
-    if (target?.componentId) return true;
+    
     return false;
   };
-  const quickSupportsTextFormatting = () => (tool() === "text" && textMode() === "text" || !!textDraft() || !!selectedText()) && styleTargetElement()?.type !== "schemaTable";
+  const quickSupportsTextFormatting = () => tool() === "text" && textMode() === "text" || !!textDraft() || !!selectedText();
   const quickTextFontFamily = () => selectedText()?.fontFamily ?? defaultFontFamily();
   const quickTextControlsDisabled = () => boardLocked() || readOnlyView() || !!focusedElement()?.locked;
-  // Component selections expose formatting as soon as they contain visible text or a label.
-  const designTextStyleAvailable = () => (tool() === "text" && textMode() === "text") || !!textDraft() || selectedIndices().some(index => !!firstElementText(elements()[index]) || !!metadataComponentText(elements()[index]));
-  const designParagraphStyleAvailable = () => (tool() === "text" && textMode() === "text") || !!textDraft() || selectedIndices().some(index => !!firstElementText(elements()[index]));
   const selectedNoteCard = () => { const element = primarySelection() === undefined ? undefined : elements()[primarySelection()!]; return element?.type === "group" && element.note ? element : undefined; };
-  const selectedLibraryComponent = (): GroupElement | undefined => { const element = primarySelection() === undefined ? undefined : elements()[primarySelection()!]; return element?.type === "group" && element.libraryComponent ? element : undefined; };
-  // Definitions live once in the first page's additive metadata and are shared across every document page.
-  const activeComponentMasters = () => [...new Map(pages().flatMap(page => page.componentMasters ?? []).map(master => [master.id, master] as const)).values()];
-  const componentMasterInstanceCount = (masterId: string) => pages().reduce((total, page) => total + flatten(page.id === activePageId() ? elements() : page.elements).filter(item => item.type === "group" && item.masterId === masterId).length, 0);
-  const selectedMasterInstance = (): GroupElement | undefined => { const element = primarySelection() === undefined ? undefined : elements()[primarySelection()!]; return element?.type === "group" && !!element.masterId ? element : undefined; };
-  const selectedComponentMaster = () => { const id = selectedMasterInstance()?.masterId; return id ? activeComponentMasters().find(master => master.id === id) : undefined; };
-  const selectedParameterizedStencil = (): GroupElement | undefined => { const item = selectedRootElement(); return item?.type === "group" && item.stencilParameters ? item : undefined; };
-  function storeComponentMasters(masters: ComponentMaster[]) {
-    setPages(items => items.map((page, index) => ({ ...page, componentMasters: index === 0 && masters.length ? masters : undefined })));
-  }
-  function updateComponentMaster(masterId: string, operation: (master: ComponentMaster) => ComponentMaster) {
-    if (boardLocked() || readOnlyView()) return;
-    const before = cloneElements(elements());
-    const nextMasters = activeComponentMasters().map(master => master.id === masterId ? operation(master) : master);
-    if (nextMasters.every((master, index) => master === activeComponentMasters()[index])) return;
-    setPages(items => items.map((page, index) => {
-      const source = page.id === activePageId() ? elements() : page.elements;
-      return { ...page, componentMasters: index === 0 && nextMasters.length ? nextMasters : undefined, elements: resolveBindings(refreshComponentInstances(source, nextMasters)) };
-    }));
-    setElements(resolveBindings(refreshComponentInstances(elements(), nextMasters)));
-    pushUndo(before); setDirty(true);
-  }
-  function updateMasterDefaultLabel(masterId: string, label: string) {
-    updateComponentMaster(masterId, master => setComponentMasterLabel(master, label));
-  }
-  function updateSelectedMasterFromInstance() {
-    const instance = selectedMasterInstance(); const master = selectedComponentMaster();
-    if (!instance || !master || boardLocked() || readOnlyView() || instance.locked) return;
-    const bounds = instance.componentBounds ?? elementBounds(instance);
-    const template = normalizeMasterVariant(instance);
-    updateComponentMaster(master.id, current => ({ ...current, template, bounds: { x: 0, y: 0, w: Math.max(25, bounds.w), h: Math.max(25, bounds.h) } }));
-  }
-  function editSelectedStencilParameter(parameter: string, value: string) {
-    const index = primarySelection(); const item = index === undefined ? undefined : elements()[index];
-    if (index === undefined || item?.type !== "group" || !item.stencilParameters || boardLocked() || readOnlyView() || item.locked) return;
-    const updated = updateStencilParameter(item, parameter, value);
-    if (updated === item || JSON.stringify(updated) === JSON.stringify(item)) return;
-    const before = cloneElements(elements());
-    setElements(items => items.map((current, currentIndex) => currentIndex === index ? updated : current));
-    pushUndo(before); setDirty(true);
-  }
-  function updateInstanceOverride(key: keyof ComponentOverrides, value: ComponentOverrides[keyof ComponentOverrides] | undefined) {
-    if (boardLocked() || readOnlyView()) return;
-    if (key === "chartData" && value !== undefined && !isLibraryChartData(value)) { setError("Chart data overrides need valid labels, numeric values, and supported chart options."); return; }
-    const index = primarySelection(); const instance = index === undefined ? undefined : elements()[index];
-    if (index === undefined || instance?.type !== "group" || !instance.masterId || instance.locked) return;
-    const before = cloneElements(elements()); const overrides: ComponentOverrides = { ...(instance.componentOverrides ?? {}) };
-    if (value === undefined) delete overrides[key];
-    else (overrides as Record<string, unknown>)[key] = value;
-    setElements(items => items.map((item, current) => current === index && item.type === "group" ? applyInstanceOverrides(item, overrides) : item));
-    pushUndo(before); setDirty(true);
-  }
-  function switchSelectedMasterVariant(variantKey: string) {
-    const index = primarySelection(); const instance = index === undefined ? undefined : elements()[index]; const master = selectedComponentMaster();
-    if (index === undefined || instance?.type !== "group" || !master || boardLocked() || readOnlyView()) return;
-    const key = variantKey || undefined;
-    if (key && !master.variants?.[key]) return;
-    const before = cloneElements(elements());
-    setElements(items => resolveBindings(items.map((item, current) => current === index ? instantiateComponentMaster(master, instance.componentBounds ?? elementBounds(instance), instance.componentOverrides, key, instance.id, instance) : item)));
-    pushUndo(before); setDirty(true);
-  }
-  function saveSelectedMasterVariant() {
-    const instance = selectedMasterInstance(); const master = selectedComponentMaster();
-    if (!instance || !master || boardLocked() || readOnlyView()) return;
-    const key = window.prompt("Variant key (for example state=active)", "state=active")?.trim().slice(0, 80);
-    if (!key || !/^[\p{L}\p{N}_.=-]{1,80}$/u.test(key)) return;
-    const template = normalizeMasterVariant(instance);
-    updateComponentMaster(master.id, current => ({ ...current, variants: { ...current.variants, [key]: template } }));
-  }
-  function openComponentLibrary() {
-    if (componentLibraryCloseTimer !== undefined) window.clearTimeout(componentLibraryCloseTimer);
-    componentLibraryCloseTimer = undefined;
-    setComponentLibraryOpen(true); setCanvasOptionsOpen(false); closeToolOptions(); setMoreToolsOpen(false);
-  }
-  function closeComponentLibrary() {
-    if (componentLibraryCloseTimer !== undefined) window.clearTimeout(componentLibraryCloseTimer);
-    componentLibraryCloseTimer = undefined;
-    setComponentLibraryOpen(false);
-  }
-  function scheduleComponentLibraryClose() {
-    if (componentLibraryCloseTimer !== undefined) window.clearTimeout(componentLibraryCloseTimer);
-    componentLibraryCloseTimer = window.setTimeout(closeComponentLibrary, 180);
-  }
-  function createComponentFromSelection() {
-    if (boardLocked() || readOnlyView() || selectedIndices().length === 0) return;
-    const name = window.prompt("Name this reusable component", "My component")?.trim().slice(0, 80);
-    if (!name) return;
-    const indices = [...new Set(selectedIndices())].sort((a, b) => a - b); const selection = indices.map(index => elements()[index]).filter((item): item is Element => !!item);
-    const master = createComponentMaster(selection, name); if (!master) return;
-    const bounds = unionBounds(selection.map(elementBounds)); if (!bounds) return;
-    const instance = instantiateComponentMaster(master, bounds);
-    const replacementIds = new Map(flatten(instance.elements).flatMap(item => item.masterElementId && item.id ? [[item.masterElementId, item.id] as const] : []));
-    const remapBinding = (binding: Binding | undefined): Binding | undefined => binding && replacementIds.has(binding.elementId) ? { ...binding, elementId: replacementIds.get(binding.elementId)! } : binding;
-    const remapConnectorTargets = (item: Element): Element => {
-      if (item.type === "group") return { ...item, elements: item.elements.map(remapConnectorTargets) };
-      if (!isConnector(item)) return item;
-      return { ...item, startBinding: remapBinding(item.startBinding), endBinding: remapBinding(item.endBinding), ...(item.forkUpper ? { forkUpper: { ...item.forkUpper, endBinding: remapBinding(item.forkUpper.endBinding) } } : {}), ...(item.forkLower ? { forkLower: { ...item.forkLower, endBinding: remapBinding(item.forkLower.endBinding) } } : {}) };
-    };
-    const selected = new Set(indices); const next: Element[] = []; let instanceIndex = -1;
-    elements().forEach((item, index) => {
-      if (index === indices[0]) { instanceIndex = next.length; next.push(instance); }
-      if (!selected.has(index)) next.push(remapConnectorTargets(item));
-    });
-    const before = cloneElements(elements()); storeComponentMasters([...activeComponentMasters(), master]); setElements(resolveBindings(next)); pushUndo(before); setSelectedIndices([instanceIndex]); setTool("select"); setDirty(true); setComponentLibraryOpen(false);
-  }
-  function insertComponentMaster(master: ComponentMaster) {
-    if (boardLocked() || readOnlyView()) return;
-    const rect = canvas.getBoundingClientRect(); const view = canvasState(); const x = (rect.width / 2 - view.panX) / view.zoom; const y = (rect.height / 2 - view.panY) / view.zoom;
-    const instance = instantiateComponentMaster(master, { x: x - master.bounds.w / 2, y: y - master.bounds.h / 2, w: master.bounds.w, h: master.bounds.h });
-    const before = cloneElements(elements()); const index = elements().length; setElements(items => [...items, instance]); pushUndo(before); setSelectedIndices([index]); setTool("select"); setDirty(true);
-  }
-  function detachSelectedMasterInstance() {
-    const index = primarySelection(); const instance = index === undefined ? undefined : elements()[index];
-    if (index === undefined || instance?.type !== "group" || !instance.masterId || boardLocked() || readOnlyView()) return;
-    const before = cloneElements(elements());
-    setElements(items => items.map((item, current) => current === index && item.type === "group" ? { ...item, masterId: undefined, componentOverrides: undefined, variantKey: undefined } : item));
-    pushUndo(before); setDirty(true);
-  }
-  const selectedClassComponentId = (): string | undefined => { const element = focusedElement(); return element?.componentId?.startsWith("uml-class:") ? element.componentId : undefined; };
-  const componentEditorTitle = () => {
-    const master = selectedComponentMaster(); if (master) return master.name;
-    const kind = (libraryComponentDraft() ?? selectedLibraryComponent())?.libraryComponent?.kind;
-    return kind ? LIBRARY_COMPONENTS.find(item => item.kind === kind)?.label ?? "Component" : selectedClassComponentId() || classCardDraft()?.componentId ? "UML class" : primarySelection() !== undefined ? "Object details" : "New UML class";
-  };
-  const notePanelTitle = () => {
-    const draft = noteEditor(); const note = draft ?? selectedNoteCard()?.note;
-    if (!note) return "Note";
-    if (note.kind === "sticky") return "Sticky note";
-    if (note.kind === "checklist") return "Checklist";
-    if (findMarkdownTableBlock(note.content)) return "Markdown table";
-    return note.title?.toLowerCase().includes("markdown") ? "Markdown text" : "Note + code";
-  };
   const quickCardFontSize = () => {
-    const focused = focusedElement();
-    const componentText = focused?.componentId ? elements().find(item => item.componentId === focused.componentId && item.type === "text") : undefined;
-    const size = noteEditor()?.fontSize ?? selectedNoteCard()?.note?.fontSize ?? (focused?.type === "schemaTable" ? focused.fontSize ?? 12 : undefined) ?? (componentText?.type === "text" ? componentText.fontSize : undefined) ?? selectedText()?.fontSize ?? defaultFontSize();
+    const size = noteEditor()?.fontSize ?? selectedNoteCard()?.note?.fontSize ?? selectedText()?.fontSize ?? defaultFontSize();
     return Math.round(size);
   };
   const quickIsConnector = () => quickElementType() === "line" || quickElementType() === "arrow";
   const quickRouteChoices = () => quickElementType() === "arrow" ? ARROW_ROUTES : LINE_ROUTES;
   const quickCurrentRoute = () => { const focused = styleTargetElement(); if (quickElementType() === "arrow") return focused?.type === "arrow" ? focused.arrowRoute ?? "straight" : arrowRoute(); return focused?.type === "line" ? focused.lineRoute ?? "straight" : lineRoute(); };
-  const quickCurrentLineStyle = () => { const container = styleContainerSelection(); if (container) return container.container?.borderStyle ?? (container.container?.kind === "frame" ? "dashed" : "solid"); const focused = styleTargetElement(); if (focused?.type === "group") return focused.componentOverrides?.lineStyle ?? focused.libraryComponent?.styleOverrides?.lineStyle ?? "solid"; return focused && "lineStyle" in focused ? focused.lineStyle ?? "solid" : lineStyle(); };
-  const quickFocusedHasLineStyle = () => { const focused = styleTargetElement(); return !!styleContainerSelection() || !!focused && ("lineStyle" in focused || focused.type === "group" && (!!focused.libraryComponent || !!focused.masterId)); };
+  const quickCurrentLineStyle = () => { const container = styleContainerSelection(); if (container) return container.container?.borderStyle ?? (container.container?.kind === "frame" ? "dashed" : "solid"); const focused = styleTargetElement(); return focused && "lineStyle" in focused ? focused.lineStyle ?? "solid" : lineStyle(); };
+  const quickFocusedHasLineStyle = () => { const focused = styleTargetElement(); return !!styleContainerSelection() || !!focused && "lineStyle" in focused; };
   const updateQuickLineStyle = (value: StrokeStyle) => { if (styleContainerSelection()) updateSelectedContainer(container => ({ ...container, borderStyle: value })); else if (quickFocusedHasLineStyle()) updateProperty("lineStyle", value); else setLineStyle(value); };
   const quickArrowHead = (end: "start" | "end") => { const focused = styleTargetElement(); if (focused && isConnector(focused)) return (end === "start" ? focused.startHead : focused.endHead) ?? (focused.type === "arrow" && end === "end" ? "open" : "none"); if (tool() === "line") return end === "start" ? defaultLineStartHead() : defaultLineEndHead(); return end === "start" ? defaultStartHead() : defaultEndHead(); };
   const automaticBoardColor = () => getComputedStyle(document.querySelector<HTMLElement>(".app-shell") ?? document.documentElement).getPropertyValue("--theme-board-background").trim();
@@ -2937,7 +1721,7 @@ function App() {
   const documentSnapshotCoordinator = createDocumentSnapshotCoordinator({
     readDocument: () => ({
       pages: pages(), activePageId: activePageId(), activeElements: canonicalElements(), activeCanvasState: canvasState(),
-      activeRenderedBoardColor: renderedBoardColor(), theme: theme(), library: legacyLibraryData(),
+      activeRenderedBoardColor: renderedBoardColor(), theme: theme(), 
     }),
     activePath,
     revision: documentRevision,
@@ -2948,7 +1732,7 @@ function App() {
   const snapshotRaw = serializeSketchSnapshot;
   createEffect(() => {
     const path = activePath();
-    pages(); activePageId(); elements(); canvasState(); renderedBoardColor(); theme(); legacyLibraryData(); windowsSyncMetadata();
+    pages(); activePageId(); elements(); canvasState(); renderedBoardColor(); theme();  windowsSyncMetadata();
     if (syncObservationTimer !== undefined) window.clearTimeout(syncObservationTimer);
     syncObservationTimer = undefined;
     if (!path || !pages().length || !activePageId()) return;
@@ -2965,156 +1749,15 @@ function App() {
     if (!id) return;
       setPages((items) => items.map((page) => page.id === id ? { ...page, elements: canonicalElements(), canvasState: { ...canvasState(), backgroundColor: renderedBoardColor(), boardColorFollowsTheme: boardColorFollowsTheme() } } : page));
   }
-  function prototypeElementsForRun(items: Element[]): Element[] {
-    return items.map(item => item.type === "group" ? { ...item, hidden: item.prototypeOverlay ? true : item.hidden, elements: prototypeElementsForRun(item.elements) } : item.prototypeOverlay ? { ...item, hidden: true } as Element : item);
-  }
-  function initialPrototypeVariables(pageId: string): Record<string, string | number | boolean> {
-    const page = pages().find(item => item.id === pageId);
-    return Object.fromEntries((page?.prototypeVariables ?? []).map(variable => [variable.id, variable.value]));
-  }
-  function ensurePrototypeRuntimePage(page: SketchPage) {
-    if (!prototypeRuntimePages.has(page.id)) prototypeRuntimePages.set(page.id, { before: cloneElements(page.elements), runtime: prototypeElementsForRun(cloneElements(page.elements)) });
-    if (!prototypeRuntimeVariables.has(page.id)) prototypeRuntimeVariables.set(page.id, initialPrototypeVariables(page.id));
-  }
-  function findElementById(items: Element[], id: string): Element | undefined {
-    for (const item of items) { if (item.id === id) return item; if (item.type === "group") { const nested = findElementById(item.elements, id); if (nested) return nested; } }
-    return undefined;
-  }
-  function updateRuntimeElement(id: string, update: (item: Element) => Element) {
-    const next = (items: Element[]): Element[] => items.map(item => item.id === id ? update(item) : item.type === "group" ? { ...item, elements: next(item.elements) } : item);
-    setElements(next(elements()));
-    const pageId = activePageId(); const runtime = pageId ? prototypeRuntimePages.get(pageId) : undefined;
-    if (runtime) runtime.runtime = cloneElements(elements());
-  }
-  function comparePrototypeCondition(condition: NonNullable<PrototypeAction["condition"]>, variables: Record<string, string | number | boolean>): boolean {
-    const current = variables[condition.variableId];
-    if (condition.operator === "truthy") return !!current;
-    if (condition.operator === "falsy") return !current;
-    if (current === undefined) return false;
-    const expected = typeof current === "number" ? Number(condition.value) : typeof current === "boolean" ? condition.value === true || condition.value === "true" : String(condition.value ?? "");
-    if (condition.operator === "equals") return current === expected;
-    if (condition.operator === "not-equals") return current !== expected;
-    const left = Number(current); const right = Number(expected);
-    if (!Number.isFinite(left) || !Number.isFinite(right)) return false;
-    return condition.operator === "greater-than" ? left > right : left < right;
-  }
-  function setRuntimeComponentState(elementId: string, state?: PrototypeComponentState) {
-    const target = findElementById(elements(), elementId);
-    if (!target || target.type !== "group" || !target.masterId) return;
-    const master = activeComponentMasters().find(item => item.id === target.masterId);
-    const variantKey = state ? master?.states?.[state] : master?.variantKey;
-    updateRuntimeElement(elementId, item => item.type === "group" ? { ...item, variantKey: variantKey || undefined } : item);
-    if (state) prototypeComponentStates.set(elementId, state); else prototypeComponentStates.delete(elementId);
-  }
-  function refreshRuntimeDisabledStates(variables: Record<string, string | number | boolean>) {
-    for (const item of flatten(elements())) {
-      const action = item.prototypeAction; if (!action?.condition || item.type !== "group" || !item.masterId) continue;
-      const disabled = action.kind === "set-state" && action.value === "disabled" && comparePrototypeCondition(action.condition, variables);
-      if (disabled && prototypeComponentStates.get(item.id ?? "") !== "disabled") setRuntimeComponentState(item.id!, "disabled");
-      else if (!disabled && prototypeComponentStates.get(item.id ?? "") === "disabled") setRuntimeComponentState(item.id!, undefined);
-    }
-  }
-  function runPrototypeAction(element: Element, trigger: PrototypeAction["trigger"]) {
-    const action = element.prototypeAction; if (!canvasRunMode() || !action || action.trigger !== trigger) return false;
-    const pageId = activePageId(); if (!pageId) return false;
-    const variables = prototypeRuntimeVariables.get(pageId) ?? initialPrototypeVariables(pageId); prototypeRuntimeVariables.set(pageId, variables);
-    if (action.kind === "set-state" && action.value === "disabled" && action.condition && comparePrototypeCondition(action.condition, variables)) { if (element.id) setRuntimeComponentState(element.id, "disabled"); return true; }
-    if (action.condition && !comparePrototypeCondition(action.condition, variables)) return true;
-    if (action.kind === "navigate") { openLinkedPage(action.targetId); return true; }
-    if (action.kind === "overlay" && action.targetId) { const target = findElementById(elements(), action.targetId); if (target) updateRuntimeElement(action.targetId, item => ({ ...item, hidden: !item.hidden } as Element)); return true; }
-    if (action.kind === "set-variable" && action.variableId) {
-      const definition = pages().find(page => page.id === pageId)?.prototypeVariables?.find(variable => variable.id === action.variableId);
-      const value = definition?.type === "number" ? Number(action.value) || 0 : definition?.type === "boolean" ? action.value === true || action.value === "true" : String(action.value ?? "");
-      variables[action.variableId] = value; prototypeRuntimeVariables.set(pageId, variables); refreshRuntimeDisabledStates(variables); return true;
-    }
-    if (action.kind === "set-state" && element.id && ["hover", "pressed", "selected", "disabled"].includes(String(action.value))) { setRuntimeComponentState(element.id, action.value as PrototypeComponentState); return true; }
-    return true;
-  }
-  function updatePrototypeHover(elementId?: string) {
-    if (!canvasRunMode() || elementId === prototypeHoveredElementId) return;
-    if (prototypeHoveredElementId) {
-      if (prototypeComponentStates.get(prototypeHoveredElementId) === "hover") setRuntimeComponentState(prototypeHoveredElementId, undefined);
-    }
-    prototypeHoveredElementId = elementId;
-    if (!elementId) return;
-    const item = findElementById(elements(), elementId); if (!item) return;
-    if (item.type === "group" && item.masterId && activeComponentMasters().some(master => master.id === item.masterId && master.states?.hover)) setRuntimeComponentState(elementId, "hover");
-    runPrototypeAction(item, "hover");
-  }
-  function scrollPrototypeFrame(event: WheelEvent, point: Point): boolean {
-    if (!canvasRunMode() || !canvas) return false;
-    const pathId = activePageId() ?? ""; const groups = elements().map((item, index) => ({ item, index })).filter((entry): entry is { item: GroupElement; index: number } => entry.item.type === "group" && !!entry.item.id && !!entry.item.componentBounds && !!entry.item.container?.scrollDirection).reverse();
-    const group = groups.find(entry => point.x >= entry.item.componentBounds!.x && point.x <= entry.item.componentBounds!.x + entry.item.componentBounds!.w && point.y >= entry.item.componentBounds!.y && point.y <= entry.item.componentBounds!.y + entry.item.componentBounds!.h)?.item;
-    if (!group?.id || !group.componentBounds) return false;
-    const direction = group.container?.scrollDirection; const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? canvas.clientHeight : 1; const deltaX = direction === "vertical" ? 0 : event.deltaX * unit / canvasState().zoom; const deltaY = direction === "horizontal" ? 0 : event.deltaY * unit / canvasState().zoom;
-    const movable = group.elements.filter(item => !item.prototypeFixed); const content = movable.filter(item => !isConnector(item)); const bounds = unionBounds(content.map(elementBounds)); const prior = prototypeScrollOffsets.get(`${pathId}:${group.id}`) ?? { x: 0, y: 0 };
-    const maxX = Math.max(0, (bounds?.w ?? 0) - group.componentBounds.w + 32); const maxY = Math.max(0, (bounds?.h ?? 0) - group.componentBounds.h + 32);
-    const nextOffset = { x: Math.max(0, Math.min(maxX, prior.x + deltaX)), y: Math.max(0, Math.min(maxY, prior.y + deltaY)) }; const dx = prior.x - nextOffset.x; const dy = prior.y - nextOffset.y;
-    if (Math.abs(dx) < .01 && Math.abs(dy) < .01) return true;
-    prototypeScrollOffsets.set(`${pathId}:${group.id}`, nextOffset);
-    const update = (items: Element[]): Element[] => items.map(item => item.id === group.id && item.type === "group" ? { ...item, elements: item.elements.map(child => child.prototypeFixed ? child : translateElement(child, dx, dy)) } : item);
-    setElements(update(elements())); const runtime = prototypeRuntimePages.get(pathId); if (runtime) runtime.runtime = cloneElements(elements());
-    return true;
-  }
   function switchPage(id: string) {
     if (id === activePageId()) return;
     const target = pages().find((page) => page.id === id);
     if (!target) return;
-    finishLibraryTextEdit();
-    if (canvasRunMode()) {
-      const currentId = activePageId();
-      const current = currentId ? prototypeRuntimePages.get(currentId) : undefined;
-      if (current) current.runtime = cloneElements(elements());
-      ensurePrototypeRuntimePage(target);
-    } else {
-      commitTextDraft(); rememberPageHistory(); storeCurrentPage();
-    }
+    commitTextDraft(); rememberPageHistory(); storeCurrentPage();
     setGroupEditPath([]);
-    const nextElements = canvasRunMode() ? prototypeRuntimePages.get(id)?.runtime ?? target.elements : target.elements;
-    setElements(nextElements); setCanvasState({ ...target.canvasState }); setBoardColor(target.canvasState.backgroundColor); setBoardColorFollowsTheme(target.canvasState.boardColorFollowsTheme ?? false);
+    setElements(target.elements); setCanvasState({ ...target.canvasState }); setBoardColor(target.canvasState.backgroundColor); setBoardColorFollowsTheme(target.canvasState.boardColorFollowsTheme ?? false);
     setActivePageId(id); setSelectedIndices([]); setHoveredIndex(undefined); setTextDraft(undefined); setMarquee(undefined);
-    if (canvasRunMode()) refreshRuntimeDisabledStates(prototypeRuntimeVariables.get(id) ?? initialPrototypeVariables(id));
-    if (!canvasRunMode()) { restorePageHistory(); setDirty(!readOnlyView()); }
-  }
-
-  function toggleCanvasRunMode() {
-    if (groupEditPath().length) exitGroupEditingTo(0);
-    if (!canvasRunMode()) {
-      if (syncObservationTimer !== undefined) window.clearTimeout(syncObservationTimer);
-      syncObservationTimer = undefined;
-      prototypeRuntimePages.clear();
-      prototypeRuntimeVariables.clear(); prototypeScrollOffsets.clear(); prototypeComponentStates.clear(); prototypeHoveredElementId = undefined;
-      const pageId = activePageId();
-      prototypeStartPageId = pageId;
-      prototypeStartCanvasState = { ...canvasState() };
-      prototypeRuntimeActive = true;
-      if (pageId) {
-        const before = cloneElements(elements());
-        const runtime = prototypeElementsForRun(cloneElements(before));
-        prototypeRuntimePages.set(pageId, { before, runtime });
-        const variables = initialPrototypeVariables(pageId); prototypeRuntimeVariables.set(pageId, variables);
-        setElements(runtime); refreshRuntimeDisabledStates(variables);
-      }
-      prototypePriorDirty = dirty();
-      prototypeEditDuringRun = false;
-      setCanvasRunMode(true);
-    } else {
-      const current = prototypeRuntimePages.get(activePageId());
-      if (current) setElements(current.before);
-      prototypeRuntimePages.clear();
-      prototypeRuntimeVariables.clear(); prototypeScrollOffsets.clear(); prototypeComponentStates.clear(); prototypeHoveredElementId = undefined;
-      if (activePageId() === prototypeStartPageId && prototypeStartCanvasState) setCanvasState(prototypeStartCanvasState);
-      prototypeStartPageId = undefined;
-      prototypeStartCanvasState = undefined;
-      setCanvasRunMode(false);
-      prototypeRuntimeActive = false;
-      setDirty(prototypePriorDirty || prototypeEditDuringRun);
-      prototypeEditDuringRun = false;
-      restorePageHistory();
-    }
-    setSelectedIndices([]);
-    setTool("select");
-    scheduleCanvasRender();
+    restorePageHistory(); setDirty(!readOnlyView());
   }
   function addPage() {
     if (boardLocked()) return;
@@ -3129,10 +1772,8 @@ function App() {
     if (boardLocked() || pages().length <= 1) return;
     commitTextDraft();
     setGroupEditPath([]);
-    const masters = activeComponentMasters(); const nextPages = pages().filter((page) => page.id !== activePageId());
-    if (masters.length) nextPages[0] = { ...nextPages[0], componentMasters: masters };
+    const nextPages = pages().filter((page) => page.id !== activePageId());
     const styles = activeStyleLibrary(); if (!isStyleLibraryEmpty(styles)) nextPages[0] = { ...nextPages[0], styleLibrary: styles };
-    const sources = activeDataSources(); if (sources.length) nextPages[0] = { ...nextPages[0], dataSources: sources };
     const target = nextPages[Math.max(0, pages().findIndex((page) => page.id === activePageId()) - 1)] ?? nextPages[0];
     setPages(nextPages); setActivePageId(target.id); setElements(target.elements); setCanvasState({ ...target.canvasState }); setBoardColor(target.canvasState.backgroundColor); setBoardColorFollowsTheme(target.canvasState.boardColorFollowsTheme ?? false); setSelectedIndices([]); setTextDraft(undefined); setHoveredIndex(undefined); setMarquee(undefined); restorePageHistory(); setDirty(true);
   }
@@ -3291,52 +1932,12 @@ function App() {
     if (origin.moved) setElements(origin.before);
     pathNodeOrigin = undefined;
   }
-  function deleteSelectedPathNode() {
-    const nodeIndex = selectedPathNodeIndex(); const index = selectedIndices().length === 1 ? selectedIndices()[0] : undefined;
-    if (nodeIndex === undefined || index === undefined || boardLocked()) return;
-    const item = elements()[index]; if (!item || !(item.type === "freehand" || item.type === "svgPath")) return;
-    const before = cloneElements(elements());
-    let updated: Element = item;
-    if (item.type === "freehand" && item.points.length > 2) updated = { ...item, points: item.points.filter((_point, current) => current !== nodeIndex) };
-    else if (item.type === "svgPath") {
-      const parsed = parseEditablePath(item.pathData); const minimum = parsed?.closed ? 3 : 2;
-      if (parsed && parsed.points.length > minimum) updated = updateEditablePath(item, parsed.points.filter((_point, current) => current !== nodeIndex));
-    }
-    if (updated === item) return;
-    setElements(items => items.map((element, current) => current === index ? updated : element)); pushUndo(before); setDirty(true); setSelectedPathNodeIndex(undefined);
-  }
-  function convertSelectedStrokeToRectangle() {
-    const index = selectedIndices().length === 1 ? selectedIndices()[0] : undefined;
-    const item = index === undefined ? undefined : elements()[index];
-    if (index === undefined || item?.type !== "freehand" || boardLocked() || item.locked) return;
-    const recognized = recognizeStroke(item); if (!recognized) return;
-    const convertedData: Record<string, unknown> = {
-      ...item,
-      type: recognized.type,
-      ...recognized.bounds,
-      ...(recognized.start && recognized.end ? { x: recognized.start.x, y: recognized.start.y, w: recognized.end.x - recognized.start.x, h: recognized.end.y - recognized.start.y } : {}),
-      lineStyle: "solid", edgeStyle: "sharp", rotation: 0,
-      ...(recognized.type === "arrow" ? { arrowRoute: "straight", startHead: "none", endHead: "open" } : {}),
-    };
-    delete convertedData.points;
-    const converted = convertedData as unknown as ShapeElement;
-    const before = cloneElements(elements()); setElements(items => items.map((element, current) => current === index ? converted : element)); pushUndo(before); setDirty(true);
-  }
-  const undo = () => { if (textDraft()) commitTextDraft(); finishSelectedNoteCardEdit(); finishLibraryTextEdit(); canvasHistory.undo(); };
-  const redo = () => { if (textDraft()) commitTextDraft(); finishSelectedNoteCardEdit(); finishLibraryTextEdit(); canvasHistory.redo(); };
+  const undo = () => { if (textDraft()) commitTextDraft(); finishSelectedNoteCardEdit(); canvasHistory.undo(); };
+  const redo = () => { if (textDraft()) commitTextDraft(); finishSelectedNoteCardEdit(); canvasHistory.redo(); };
   function deleteSelected() {
     if (boardLocked()) return;
     const indices = selectedIndices().filter((index) => { const element = elements()[index]; return !!element && canMoveElement(element); });
     if (!indices.length) return;
-    const mindMapNode = indices.length === 1 ? elements()[indices[0]] : undefined;
-    if (isMindMapNode(mindMapNode)) {
-      // Deleting an idea removes its whole branch and selects the parent.
-      const before = cloneElements(elements()); const parentId = mindMapParentId(elements(), mindMapNode.id!);
-      setElements(removeMindMapBranch(elements(), mindMapNode.id!)); pushUndo(before); setDirty(true);
-      const parentIndex = parentId ? elements().findIndex(item => item.id === parentId) : -1;
-      setSelectedIndices(parentIndex >= 0 ? [parentIndex] : []);
-      return;
-    }
     const before = cloneElements(elements());
     const selected = new Set(indices);
     const removed = [...selected].sort((a, b) => a - b);
@@ -3356,7 +1957,7 @@ function App() {
     const content = unionBounds(children.map(elementBounds));
     // Keep group bounds flush with their visible contents so grid and object snapping use the same edge.
     const groupInset = 0;
-    elements().forEach((element, index) => { if (index === first) grouped.push({ type: "group", id: crypto.randomUUID(), elements: children, ...(content ? { componentBounds: { x: content.x - groupInset, y: content.y - groupInset, w: content.w + groupInset * 2, h: content.h + groupInset * 2 } } : {}), container: { kind: "container", name: "Group", showBorder: false, showLabel: false, clipChildren: false, autoResize: false, padding: groupInset } }); if (!selected.has(index)) grouped.push(element); });
+    elements().forEach((element, index) => { if (index === first) grouped.push({ type: "group", id: crypto.randomUUID(), elements: children, ...(content ? { bounds: { x: content.x - groupInset, y: content.y - groupInset, w: content.w + groupInset * 2, h: content.h + groupInset * 2 } } : {}), container: { kind: "container", name: "Group", showBorder: false, showLabel: false, clipChildren: false, autoResize: false, padding: groupInset } }); if (!selected.has(index)) grouped.push(element); });
     setElements(grouped); pushUndo(before); setSelectedIndices([first]); setDirty(true);
   }
 
@@ -3367,121 +1968,10 @@ function App() {
     const children = indices.map(index => elements()[index]); const content = unionBounds(children.map(elementBounds)); if (!content) return;
     const name = window.prompt("Name this frame", `Frame ${elements().filter(item => item.type === "group" && item.container?.kind === "frame").length + 1}`)?.trim().slice(0, 120);
     if (!name) return;
-    const padding = 24; const frame: GroupElement = { type: "group", id: crypto.randomUUID(), elements: children, componentBounds: { x: content.x - padding, y: content.y - padding, w: Math.max(160, content.w + padding * 2), h: Math.max(100, content.h + padding * 2) }, container: { kind: "frame", name, clipChildren: false, autoResize: false, padding } };
+    const padding = 24; const frame: GroupElement = { type: "group", id: crypto.randomUUID(), elements: children, bounds: { x: content.x - padding, y: content.y - padding, w: Math.max(160, content.w + padding * 2), h: Math.max(100, content.h + padding * 2) }, container: { kind: "frame", name, clipChildren: false, autoResize: false, padding } };
     const before = cloneElements(elements()); const selected = new Set(indices); const first = indices[0];
     const next = elements().flatMap((item, index) => index === first ? [frame] : selected.has(index) ? [] : [item]);
     setElements(next); pushUndo(before); setSelectedIndices([first]); setDirty(true);
-  }
-
-  function updateSelectedContainer(operation: (container: ContainerMetadata) => ContainerMetadata) {
-    const item = selectedRootElement(); if (!item || item.type !== "group" || !item.container || boardLocked() || readOnlyView() || isElementLocked(item)) return;
-    const before = cloneElements(elements());
-    setElements(items => items.map(candidate => candidate.id === item.id ? { ...candidate, container: operation({ ...item.container! }) } : candidate));
-    pushUndo(before); setDirty(true);
-  }
-
-  function updateSelectedSwimlane(operation: (component: NonNullable<GroupElement["libraryComponent"]>) => NonNullable<GroupElement["libraryComponent"]>) {
-    const item = selectedRootElement(); if (!item || item.type !== "group" || item.libraryComponent?.kind !== "diagram-swimlane" || boardLocked() || readOnlyView() || isElementLocked(item)) return;
-    const before = cloneElements(elements());
-    setElements(items => items.map(candidate => candidate.id === item.id && candidate.type === "group" ? { ...candidate, libraryComponent: operation({ ...candidate.libraryComponent! }) } : candidate));
-    pushUndo(before); setDirty(true);
-  }
-
-  function setSelectedSwimlaneCount(value: number) {
-    const count = Math.max(2, Math.min(8, Math.round(value) || 2));
-    updateSelectedSwimlane(component => {
-      const weights = Array.from({ length: count }, (_, index) => component.laneWeights?.[index] ?? 1);
-      return { ...component, laneCount: count, laneWeights: weights };
-    });
-  }
-
-  function reorderSelectedSwimlaneLane(laneIndex: number, direction: -1 | 1) {
-    const group = selectedRootElement(); if (!group || group.type !== "group" || group.libraryComponent?.kind !== "diagram-swimlane" || boardLocked() || readOnlyView() || isElementLocked(group)) return;
-    const layout = swimlaneLayout(group); if (!layout) return;
-    const neighbor = laneIndex + direction; if (neighbor < 0 || neighbor >= layout.count) return;
-    const flattened = flatten(group.elements); const byId = new Map(flattened.flatMap(item => item.id ? [[item.id, item] as const] : []));
-    const laneForEndpoint = (id?: string) => { const endpoint = id ? byId.get(id) : undefined; return endpoint ? swimlaneIndexAtY(layout, elementBounds(endpoint).y + elementBounds(endpoint).h / 2) : undefined; };
-    const before = cloneElements(elements());
-    const children = group.elements.map(child => {
-      let sourceLane: number | undefined;
-      if (isConnector(child) && (child.startBinding || child.endBinding)) {
-        const startLane = laneForEndpoint(child.startBinding?.elementId); const endLane = laneForEndpoint(child.endBinding?.elementId);
-        if (startLane !== undefined && startLane === endLane) sourceLane = startLane;
-      }
-      if (sourceLane === undefined) { const bounds = elementBounds(child); sourceLane = swimlaneIndexAtY(layout, bounds.y + bounds.h / 2); }
-      if (sourceLane !== laneIndex && sourceLane !== neighbor) return child;
-      const targetLane = sourceLane === laneIndex ? neighbor : laneIndex;
-      return moveElement(child, 0, swimlaneCenterY(layout, targetLane) - swimlaneCenterY(layout, sourceLane));
-    });
-    setElements(items => items.map(candidate => candidate.id === group.id && candidate.type === "group" ? { ...candidate, elements: children } : candidate));
-    pushUndo(before); setDirty(true);
-  }
-
-  function updateSelectedFrameLayout(patch: Partial<AutoLayoutConfig> | "off") {
-    const item = selectedRootElement(); if (!item || item.type !== "group" || item.container?.kind !== "frame" || boardLocked() || readOnlyView() || isElementLocked(item)) return;
-    const before = cloneElements(elements());
-    setElements(items => items.map(candidate => {
-      if (candidate.id !== item.id || candidate.type !== "group" || !candidate.container) return candidate;
-      if (patch === "off") { const { autoLayout: _off, ...container } = candidate.container; return { ...candidate, container }; }
-      const config = normalizeAutoLayout({ ...candidate.container.autoLayout, ...patch });
-      // First enabling keeps the current visual order by sorting children along the stack axis.
-      const ordered = candidate.container.autoLayout ? candidate.elements : [...candidate.elements].sort((a, b) => { const first = elementBounds(a); const second = elementBounds(b); return config.direction === "horizontal" ? first.x - second.x : first.y - second.y; });
-      return { ...candidate, elements: ordered, container: { ...candidate.container, autoLayout: config, padding: config.padding } };
-    }));
-    pushUndo(before); setDirty(true);
-  }
-  function setSelectedFrameChildFill(childId: string | undefined, fill: boolean) {
-    const item = selectedRootElement(); if (!item || item.type !== "group" || !childId || boardLocked() || readOnlyView() || isElementLocked(item)) return;
-    const before = cloneElements(elements());
-    setElements(items => items.map(candidate => candidate.id !== item.id || candidate.type !== "group" ? candidate : { ...candidate, elements: candidate.elements.map(child => { if (child.id !== childId) return child; const { layoutFill: _previous, ...rest } = child; return (fill ? { ...rest, layoutFill: true } : rest) as Element; }) }));
-    pushUndo(before); setDirty(true);
-  }
-  function fitSelectedContainer() {
-    const item = selectedRootElement(); if (!item || item.type !== "group" || !item.container || boardLocked() || readOnlyView()) return;
-    const before = cloneElements(elements()); const next = fitContainerToContent(item);
-    if (next === item || JSON.stringify(next.componentBounds) === JSON.stringify(item.componentBounds)) return;
-    setElements(items => items.map(candidate => candidate.id === item.id ? next : candidate)); pushUndo(before); setDirty(true);
-  }
-
-  function reorderSelectedFrame(delta: number) {
-    const item = selectedRootElement(); const index = primarySelection();
-    if (!item || item.type !== "group" || item.container?.kind !== "frame" || index === undefined || boardLocked() || readOnlyView()) return;
-    const target = Math.max(0, Math.min(elements().length - 1, index + delta)); if (target === index) return;
-    const before = cloneElements(elements()); const next = [...elements()]; next.splice(index, 1); next.splice(target, 0, item);
-    setElements(next); pushUndo(before); setSelectedIndices([target]); setDirty(true);
-  }
-
-  function moveSelectionIntoSelectedContainer() {
-    const target = selectedRootElement(); if (!target || target.type !== "group" || (!target.container && !target.libraryComponent) || boardLocked() || readOnlyView()) return;
-    const targetId = target.id; const sources = selectedIndices().map(index => elements()[index]).filter((item): item is Element => !!item && item.id !== targetId && canMoveElement(item));
-    if (!sources.length || !targetId) return;
-    const before = cloneElements(elements()); const next = moveElementsIntoContainer(elements(), sources.flatMap(item => item.id ? [item.id] : []), targetId);
-    if (next === elements()) return;
-    setElements(next); pushUndo(before); const index = next.findIndex(item => item.id === targetId); setSelectedIndices(index >= 0 ? [index] : []); setDirty(true);
-  }
-
-  function removeSelectedContainer() {
-    const item = selectedRootElement(); if (!item || item.type !== "group" || !item.container || boardLocked() || readOnlyView()) return;
-    const before = cloneElements(elements()); const next = removeContainer(elements(), item.id ?? "");
-    if (next === elements()) return;
-    setElements(next); pushUndo(before); setSelectedIndices([]); setDirty(true);
-  }
-
-  function selectConnectedObjects() { if (selectedIndices().length) setSelectedIndices(selectConnectedIndices(elements(), selectedIndices()).filter(index => { const item = elements()[index]; return !!item && !isElementHidden(item) && !isElementLocked(item); })); }
-  function selectSimilarObjects() { if (selectedIndices().length) setSelectedIndices(selectSimilarIndices(elements(), selectedIndices()).filter(index => { const item = elements()[index]; return !!item && !isElementHidden(item) && !isElementLocked(item); })); }
-  function orthogonalizeSelectedConnectors() {
-    if (boardLocked() || readOnlyView()) return;
-    const selected = new Set(selectedIndices()); if (!selected.size) return;
-    const before = cloneElements(elements());
-    const clean = (item: Element): Element => {
-      if (isElementLocked(item)) return item;
-      if (item.type === "group") return { ...item, elements: item.elements.map(clean) };
-      if (!isConnector(item)) return item;
-      return { ...item, lineRoute: item.type === "line" ? "elbow" : undefined, arrowRoute: item.type === "arrow" ? "elbow" : undefined, autoRoute: undefined, routePoints: undefined, routeWaypoints: undefined };
-    };
-    const next = elements().map((item, index) => selected.has(index) ? clean(item) : item);
-    if (JSON.stringify(before) === JSON.stringify(next)) return;
-    setElements(next); pushUndo(before); setDirty(true);
   }
 
   function ungroupSelection() {
@@ -3490,105 +1980,15 @@ function App() {
     const before = cloneElements(elements()); const next: Element[] = []; const selectedAfter: number[] = []; let changed = false;
     elements().forEach((element, index) => {
       if (indices.has(index) && element.type === "group" && !element.note && canMoveElement(element)) {
-        const restored = restoreDirectLibraryComponent(element);
-        if (!element.elements.length && !restored) { next.push(element); return; }
+        if (!element.elements.length) { next.push(element); return; }
         changed = true;
-        const expanded = restored ?? [element];
-        const children = restored
-          ? expanded.flatMap(item => item.type === "group" && !item.componentBounds ? item.elements : [item])
-          : element.elements;
+        const children = element.elements;
         const start = next.length; next.push(...children);
         for (let offset = 0; offset < children.length; offset++) selectedAfter.push(start + offset);
       } else next.push(element);
     });
     if (!changed) return;
     setElements(next); pushUndo(before); setSelectedIndices(selectedAfter); setDirty(true);
-  }
-
-  function saveSelectionAsStencil() {
-    if (boardLocked() || !selectedElements().length) return;
-    const name = window.prompt("Name this stencil", "My component")?.trim().slice(0, 80);
-    if (!name) return;
-    const tags = (window.prompt("Tags, separated by commas (optional)", "") ?? "").split(",").map(tag => tag.trim().toLowerCase()).filter(Boolean).slice(0, 12);
-    const folder = (window.prompt("Folder (optional)", "") ?? "").trim().replace(/[\\/]+/g, " / ").slice(0, 80);
-    const parameters = [...new Set((window.prompt("Optional fields, separated by commas. Use {{Field}} in object labels and text.", "") ?? "").split(",").map(value => value.trim().slice(0, 40)).filter(value => /^[\p{L}\p{N}_ -]{1,40}$/u.test(value)))].slice(0, 12);
-    const source = copyElements(selectedElements(), 0, 0);
-    const bounds = unionBounds(source.map(elementBounds));
-    if (!bounds || !source.length) return;
-    const normalized = source.map(item => moveElement(item, -bounds.x, -bounds.y));
-    const next = [...customStencils().filter(item => item.name.toLowerCase() !== name.toLowerCase()), { id: crypto.randomUUID(), name, elements: normalized, tags, preview: stencilPreviewText(normalized), ...(folder ? { folder } : {}), ...(parameters.length ? { parameters } : {}) }];
-    if (!writeCustomStencils(next)) { setError("Could not save this stencil. The local stencil library is full or unavailable."); return; }
-    setCustomStencils(next); setError("");
-  }
-
-  function insertCustomStencil(stencil: CustomStencil) {
-    if (boardLocked()) return;
-    try {
-      const values = new Map<string, string>();
-      for (const parameter of stencil.parameters ?? []) {
-        const value = window.prompt(`${parameter}`, "");
-        if (value === null) return;
-        values.set(parameter.toLowerCase(), value.slice(0, 500));
-      }
-      const parameterNames = stencil.parameters ?? [];
-      const parameterValues = Object.fromEntries(values);
-      const children = substituteStencilParameters(stencil.elements, parameterNames, parameterValues);
-      const bounds = unionBounds(children.map(elementBounds)); if (!bounds) return;
-      const component: GroupElement = { type: "group", id: crypto.randomUUID(), elements: children, componentBounds: bounds, stencilParameters: { template: stencil.elements, parameters: parameterNames, values: parameterValues } };
-      placeImportedElements([component]); rememberRecentStencil(stencil.id); setRecentStencils(readRecentStencils()); setComponentLibraryOpen(false); setError("");
-    }
-    catch (cause) { setError(`Could not add stencil: ${cause instanceof Error ? cause.message : String(cause)}`); }
-  }
-
-  function removeCustomStencil(id: string) {
-    const next = customStencils().filter(item => item.id !== id);
-    if (writeCustomStencils(next)) setCustomStencils(next);
-    else setError("Could not update the local stencil library.");
-  }
-
-  function toggleStencilFavorite(id: string) {
-    const next = stencilFavorites().includes(id) ? stencilFavorites().filter(value => value !== id) : [id, ...stencilFavorites()];
-    setStencilFavorites(next); writeStencilFavorites(next);
-  }
-
-  async function importStencilLibraryFile() {
-    if (nativeBusy() || documentBusy()) return;
-    setNativeBusy(true);
-    try {
-      const selected = await open({ title: "Import portable stencil library", multiple: false, filters: [{ name: "SketchDraw stencil library", extensions: ["sdlibrary.json", "json"] }] });
-      if (!selected || Array.isArray(selected)) return;
-      const portable = parsePortableStencilLibrary(await readTextFile(selected));
-      const importedMasters = (portable.masters ?? []).map(master => ({ ...master, id: crypto.randomUUID() }));
-      const masterIdMap = new Map((portable.masters ?? []).map((master, index) => [master.id, importedMasters[index].id] as const));
-      const availableMasterIds = new Set([...activeComponentMasters().map(master => master.id), ...importedMasters.map(master => master.id)]);
-      const remapNestedMasters = (items: Element[]): Element[] => items.map(item => item.type === "group"
-        ? { ...item, ...(item.masterId && masterIdMap.has(item.masterId) ? { masterId: masterIdMap.get(item.masterId) } : item.masterId && !availableMasterIds.has(item.masterId) ? { masterId: undefined, componentOverrides: undefined, variantKey: undefined } : {}), elements: remapNestedMasters(item.elements), ...(item.stencilParameters ? { stencilParameters: { ...item.stencilParameters, template: remapNestedMasters(item.stencilParameters.template) } } : {}) }
-        : item);
-      for (let index = 0; index < importedMasters.length; index++) {
-        const master = importedMasters[index];
-        importedMasters[index] = { ...master, template: remapNestedMasters(master.template), ...(master.variants ? { variants: Object.fromEntries(Object.entries(master.variants).map(([key, items]) => [key, remapNestedMasters(items)])) } : {}) };
-      }
-      const imported = portable.stencils.map(stencil => ({ ...stencil, id: crypto.randomUUID(), elements: remapNestedMasters(stencil.elements) }));
-      const byName = new Map(customStencils().map(stencil => [stencil.name.toLowerCase(), stencil]));
-      for (const stencil of imported) byName.set(stencil.name.toLowerCase(), stencil);
-      const next = [...byName.values()].slice(0, 40);
-      if (!writeCustomStencils(next)) throw new Error("The imported library exceeds local storage limits.");
-      if (importedMasters.length) { storeComponentMasters([...activeComponentMasters(), ...importedMasters].slice(0, 100)); setDirty(true); }
-      setCustomStencils(next); setError("");
-    } catch (cause) { setError(`Could not import stencil library: ${cause instanceof Error ? cause.message : String(cause)}`); }
-    finally { setNativeBusy(false); }
-  }
-
-  async function exportStencilLibraryFile() {
-    if (nativeBusy() || documentBusy() || !customStencils().length && !activeComponentMasters().length) return;
-    setNativeBusy(true);
-    try {
-      const selected = await save({ title: "Export portable stencil library", defaultPath: "SketchDraw.sdlibrary.json", filters: [{ name: "SketchDraw stencil library", extensions: ["json"] }] });
-      if (!selected) return;
-      const target = selected.toLowerCase().endsWith(".json") ? selected : `${selected}.sdlibrary.json`;
-      await writeTextFile(target, exportPortableStencilLibrary(customStencils(), activeComponentMasters())); setError("");
-    } catch (cause) { setError(`Could not export stencil library: ${cause instanceof Error ? cause.message : String(cause)}`); }
-    finally { setNativeBusy(false); }
   }
 
   function updateProperty(property: "color" | "textColor" | "thickness" | "opacity" | "fontSize" | "fontFamily" | "fillColor" | "fillOpacity" | "bold" | "italic" | "underline" | "textAlign" | "listType" | "lineStyle" | "lineRoute" | "arrowRoute" | "flowchartShape" | "edgeStyle" | "cornerRadius" | "startHead" | "endHead" | "forkUpperHead" | "forkLowerHead" | "pathData" | "fillRule" | "svgNonScalingStroke", value: string | number | boolean | undefined) {
@@ -3603,22 +2003,7 @@ function App() {
     const before = cloneElements(elements());
     const update = (element: Element): Element => {
       if (isElementLocked(element)) return element;
-      if (element.type === "group") {
-        if (!element.libraryComponent) return { ...element, elements: element.elements.map(update), ...(element.masterId && property === "lineStyle" ? { componentOverrides: { ...element.componentOverrides, lineStyle: value as StrokeStyle } } : {}) };
-        const styleOverrides = { ...element.libraryComponent.styleOverrides };
-        if (property === "color") styleOverrides.color = String(value);
-        if (property === "fillColor") styleOverrides.fillColor = value ? String(value) : null;
-        if (property === "fillOpacity") styleOverrides.fillOpacity = Number(value);
-        if (property === "lineStyle") styleOverrides.lineStyle = value as StrokeStyle;
-        const textStyle = { ...element.libraryComponent.textStyle };
-        if (property === "textColor") textStyle.color = String(value);
-        if (property === "fontSize") textStyle.fontSize = Math.max(8, Math.min(160, Math.round(Number(value))));
-        if (property === "fontFamily") textStyle.fontFamily = value as FontFamily;
-        if (property === "bold" || property === "italic" || property === "underline" || property === "textAlign") textStyle[property] = value as never;
-        const updatesChildText = ["textColor", "fontSize", "fontFamily", "bold", "italic", "underline", "textAlign", "listType"].includes(property);
-        return { ...element, ...(updatesChildText ? { elements: element.elements.map(update) } : {}), ...(element.masterId && property === "lineStyle" ? { componentOverrides: { ...element.componentOverrides, lineStyle: value as StrokeStyle } } : {}), libraryComponent: { ...element.libraryComponent, styleOverrides, textStyle } };
-      }
-      if (element.type === "schemaTable" && property === "fontSize") { const size = Math.max(8, Math.min(48, Math.round(Number(value)))); return { ...element, fontSize: size, w: Math.max(element.w, schemaTableResizeMinimumWidth()), h: schemaTableMinimumHeight(element.columns.length, size) }; }
+      if (element.type === "group") return { ...element, elements: element.elements.map(update) };
       if (property === "color") return { ...element, color: String(value) } as Element;
       if (element.type === "text" && property === "textColor") return { ...element, color: String(value) };
       if (property === "opacity") return { ...element, opacity: Number(value) } as Element;
@@ -3666,37 +2051,7 @@ function App() {
     pushUndo(before); setDirty(true);
   }
 
-  function updateVisualEffect(property: "gradientFill" | "patternFill" | "dropShadow" | "blendMode", value: GradientFill | PatternFill | DropShadow | BlendMode | undefined) {
-    if (boardLocked()) return;
-    const indices = new Set(selectedIndices().filter(i => !!elements()[i] && canMoveElement(elements()[i]))); if (!indices.size) return;
-    const before = cloneElements(elements());
-    setElements(items => items.map((el, i) => {
-      if (!indices.has(i) || isElementLocked(el)) return el;
-      if (el.type === "rectangle" || el.type === "circle" || el.type === "diamond" || el.type === "triangle" || el.type === "flowchart" || el.type === "svgPath") return { ...el, [property]: value } as Element;
-      if ((el.type === "text" || el.type === "image") && (property === "dropShadow" || property === "blendMode")) return { ...el, [property]: value } as Element;
-      return el;
-    }));
-    pushUndo(before); setDirty(true);
-  }
-
-  function setConnectorHead(end: "start" | "end", value: ArrowHead) {
-    const selected = focusedElement();
-    if (selected && isConnector(selected)) { updateProperty(end === "start" ? "startHead" : "endHead", value); return; }
-    if (tool() === "line") { (end === "start" ? setDefaultLineStartHead : setDefaultLineEndHead)(value); return; }
-    (end === "start" ? setDefaultStartHead : setDefaultEndHead)(value);
-  }
-
-  function setSelectedAutoRoute(enabled: boolean) {
-    if (orthogonalConnectors() && enabled) return;
-    changeSelected(item => {
-      if (!isConnector(item)) return item;
-      if (enabled) return { ...item, autoRoute: true, routePoints: undefined, routeWaypoints: [], ...(item.type === "line" ? { lineRoute: "straight" as const } : { arrowRoute: "straight" as const }) };
-      const routePoints = connectorForView(item).routePoints;
-      return { ...item, autoRoute: undefined, routeWaypoints: undefined, routePoints, ...(item.type === "line" ? { lineRoute: "straight" as const } : { arrowRoute: "straight" as const }) };
-    });
-  }
-
-  /** Replace one nested component child while preserving its enclosing group structure. */
+  /** Replace one nested element while preserving its enclosing group structure. */
   function updateNestedGroupChild(group: GroupElement, childId: string, update: (child: Element) => Element): GroupElement | undefined {
     let found = false;
     const visit = (items: Element[]): Element[] => items.map(child => {
@@ -3778,15 +2133,14 @@ function App() {
     const checklistItems = kind === "checklist" ? group?.note?.checklist?.items ?? [] : undefined;
     setNoteEditor({ x: bounds?.x ?? point.x, y: bounds?.y ?? point.y, width: group?.note?.width ?? bounds?.w ?? (kind === "sticky" ? 296 : 340), height: group?.note?.height ?? bounds?.h ?? 190, fontSize: group?.note?.fontSize ?? Math.min(32, defaultFontSize()), kind, content: kind === "checklist" ? "" : group?.note?.content ?? initial?.content ?? "", ...(checklistItems ? { checklistItems, checklistText: checklistToText(checklistItems) } : {}), title: group?.note?.title ?? initial?.title ?? defaultNoteTitle(kind), editingIndex });
     if (editingIndex !== undefined) setSelectedIndices([editingIndex]);
-    setComponentEditorCollapsed(false); setSidebarTab("properties");
+    setSidebarTab("properties");
     setNoteEditorSession(session => session + 1);
   }
 
   function saveNoteEditor() {
     const draft = noteEditor();
     if (!draft || boardLocked()) return;
-    const tableBlock = draft.kind === "note" ? findMarkdownTableBlock(draft.content) : undefined;
-    const editedContent = draft.kind === "checklist" ? "" : noteEditorTextarea?.isConnected ? tableBlock ? replaceMarkdownTableBlock(draft.content, tableBlock, noteEditorTextarea.value) : noteEditorTextarea.value : draft.content;
+    const editedContent = draft.kind === "checklist" ? "" : noteEditorTextarea?.isConnected ? noteEditorTextarea.value : draft.content;
     const title = noteEditorTitleInput?.isConnected ? noteEditorTitleInput.value : draft.title;
     const checklistItems = draft.kind === "checklist" ? parseChecklistText(draft.checklistText ?? noteEditorChecklistTextarea?.value ?? checklistToText(draft.checklistItems ?? []), draft.checklistItems ?? []) : undefined;
     if (draft.kind === "checklist" ? checklistTextLength(checklistItems!) > 50000 : editedContent.length > 50000) { setError("Notes and checklists are limited to 50,000 characters."); return; }
@@ -3806,56 +2160,6 @@ function App() {
     if (index === undefined) { index = elements().length; setElements(items => [...items, group]); }
     else setElements(items => items.map((item, i) => i === index ? group : item));
     pushUndo(before); setSelectedIndices([index]); setTool("select"); setTextMode("text"); setDirty(true); setNoteEditor(undefined);
-  }
-
-  function insertMarkdownTable() {
-    const draft = noteEditor(); if (!draft || draft.kind === "checklist" || !noteEditorTextarea) return;
-    const textarea = noteEditorTextarea; const source = textarea.value; const start = textarea.selectionStart; const end = textarea.selectionEnd;
-    const table = "| Column 1 | Column 2 |\n| --- | --- |\n| Cell | Cell |\n| Cell | Cell |";
-    const content = source.slice(0, start) + table + source.slice(end);
-    setNoteEditor(current => current ? { ...current, content } : current);
-    requestAnimationFrame(() => { if (textarea.isConnected) { const caret = start + table.length; textarea.focus(); textarea.setSelectionRange(caret, caret); } });
-  }
-
-  function applyNoteInlineFormat(textarea: HTMLTextAreaElement | undefined, open: string, close: string, update: (content: string) => void) {
-    if (!textarea?.isConnected) return;
-    const source = textarea.value; const start = textarea.selectionStart; const end = textarea.selectionEnd;
-    const selected = source.slice(start, end);
-    const isWrapped = selected.length >= open.length + close.length && selected.startsWith(open) && selected.endsWith(close);
-    const inner = isWrapped ? selected.slice(open.length, -close.length) : selected || "text";
-    const replacement = isWrapped ? inner : `${open}${inner}${close}`;
-    const content = source.slice(0, start) + replacement + source.slice(end);
-    update(content);
-    requestAnimationFrame(() => {
-      if (!textarea.isConnected) return;
-      textarea.focus();
-      const selectionStart = start + (isWrapped ? 0 : open.length);
-      textarea.setSelectionRange(selectionStart, selectionStart + inner.length);
-    });
-  }
-
-  function applyChecklistInlineFormat(textarea: HTMLTextAreaElement | undefined, open: string, close: string, update: (content: string) => void) {
-    if (!textarea?.isConnected) return;
-    const formatted = formatChecklistTextSelection(textarea.value, textarea.selectionStart, textarea.selectionEnd, open, close);
-    update(formatted.text);
-    requestAnimationFrame(() => {
-      if (!textarea.isConnected) return;
-      textarea.focus();
-      textarea.setSelectionRange(formatted.selectionStart, formatted.selectionEnd);
-    });
-  }
-
-  function applyNoteFormatShortcut(event: KeyboardEvent, textarea: HTMLTextAreaElement | undefined, update: (content: string) => void, checklist = false) {
-    if (!(event.ctrlKey || event.metaKey)) return false;
-    const action = event.key.toLowerCase() === "b" ? noteFormatActions[0]
-      : event.key.toLowerCase() === "i" ? noteFormatActions[1]
-      : event.key.toLowerCase() === "u" ? noteFormatActions[2]
-      : undefined;
-    if (!action) return false;
-    event.preventDefault(); event.stopPropagation();
-    if (checklist) applyChecklistInlineFormat(textarea, action.open, action.close, update);
-    else applyNoteInlineFormat(textarea, action.open, action.close, update);
-    return true;
   }
 
   function toggleChecklist(index: number, itemId: string) {
@@ -3892,15 +2196,11 @@ function App() {
     const point = groupEditPointToScope({ x: (event.clientX - rect.left - view.panX) / view.zoom, y: (event.clientY - rect.top - view.panY) / view.zoom });
     const hit = hitTest(point) ?? hitInterior(point); const target = hit === undefined ? undefined : elements()[hit];
     if (target?.type === "image" && target.previewUrl) { event.preventDefault(); setActiveWebPreview({ id: target.id!, url: target.previewUrl, embedUrl: webEmbedUrl(target.previewUrl) }); return; }
-    if (target?.pageLinkId && pages().some(page => page.id === target.pageLinkId)) { event.preventDefault(); switchPage(target.pageLinkId); return; }
+    
     if (readOnlyView() || boardLocked() || tool() === "text") return;
     event.preventDefault();
-    // Selecting a schema card already opens its source editor in the left dock.
-    if (target?.type === "schemaTable") return;
-    if (target?.type === "group" && target.libraryComponent?.kind?.startsWith("viz-")) { openCsvChartDialog(target.id); return; }
-    if (target?.type === "group" && target.mermaid) { openMermaidDialog(target.id); return; }
-    if (target?.type === "group" && !target.note && !target.mermaid && hit !== undefined) {
-      if (!target.libraryComponent) { enterGroupEditing(hit, target); return; }
+    if (target?.type === "group" && !target.note && hit !== undefined) {
+      
       const nearestEditableChild = (group: GroupElement) => flatten(group.elements)
         .filter((item): item is Element => item.type === "text" || (isLabelShape(item) || isConnector(item)) && !!item.label)
         .map(item => {
@@ -3912,267 +2212,16 @@ function App() {
         .sort((a, b) => a.distance - b.distance)[0]?.item;
       const child = nearestEditableChild(target);
       if (child) { editNestedText(hit, target, child); return; }
-      if (target.libraryComponent) {
-        setSelectedIndices([hit]);
-        const fields = libraryComponentFields(target);
-        const locate = (key: string): Element | undefined => {
-          const shapeLabel = key.endsWith(":label"); const id = shapeLabel ? key.slice(0, -6) : key;
-          const visit = (items: Element[]): Element | undefined => { for (const item of items) { if (item.id === id && (shapeLabel ? "label" in item && !!item.label : item.type === "text")) return item; if (item.type === "group") { const nested = visit(item.elements); if (nested) return nested; } } return undefined; };
-          return visit(target.elements);
-        };
-        const nearest = fields.map(field => { const item = locate(field.key); if (!item) return { key: field.key, distance: Infinity }; const box = elementBounds(item); const dx = Math.max(box.x - point.x, 0, point.x - box.x - box.w); const dy = Math.max(box.y - point.y, 0, point.y - box.y - box.h); return { key: field.key, distance: dx * dx + dy * dy }; }).sort((a, b) => a.distance - b.distance)[0];
-        requestAnimationFrame(() => {
-          const input = nearest ? [...document.querySelectorAll<HTMLTextAreaElement>("[data-component-field-key]")].find(item => item.dataset.componentFieldKey === nearest.key) : undefined;
-          if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
-        });
-        return;
-      }
+      
       setSelectedIndices([hit]); setSidebarTab("properties"); setStyleMenuMode("full"); return;
     }
-    if (target?.componentId?.startsWith("uml-class:")) { const shell = target.type === "group" ? target.elements.find(item => item.componentRole === "class-shell") : elements().find(item => item.componentId === target.componentId && item.componentRole === "class-shell"); const box = elementBounds(shell ?? target); openClassCardDialog(box.x, box.y, target.componentId); return; }
+    
     if (target?.type === "group" && target.note) { if (!noteCollapseHit(target, point)) openNoteEditor(point, target.note.kind, hit); return; }
     if (hit !== undefined && (isLabelShape(elements()[hit]) || isConnector(elements()[hit]))) editShapeLabel(hit, connectorLabelIndexAt(elements()[hit], point));
     else if (hit !== undefined && elements()[hit]?.type === "text") startTextDraft(point, hit);
     else startTextDraft(point);
   }
 
-  function openClassCardDialog(x: number, y: number, componentId?: string) {
-    const cardGroup = componentId ? elements().find((item): item is GroupElement => item.type === "group" && item.componentId === componentId) : undefined;
-    const parts = componentId ? cardGroup?.elements ?? elements().filter(item => item.componentId === componentId) : [];
-    const byRole = (role: string) => parts.find(item => item.componentRole === role);
-    const shell = byRole("class-shell"); const name = byRole("class-name"); const attributes = byRole("class-attributes"); const methods = byRole("class-methods");
-    setClassCardDraft({ x, y, name: name?.type === "text" ? name.text : "", attributes: attributes?.type === "text" ? attributes.text : "", methods: methods?.type === "text" ? methods.text : "", fontSize: name?.type === "text" ? name.fontSize : defaultFontSize(), ...(shell?.type === "rectangle" ? { width: shell.w, height: shell.h } : {}), componentId });
-    setComponentEditorCollapsed(false); setSidebarTab("properties");
-    setComponentLibraryOpen(false);
-  }
-
-  function classCardLayout(draft: NonNullable<ReturnType<typeof classCardDraft>>) {
-    const fontSize = Math.max(8, Math.min(48, Math.round(draft.fontSize)));
-    const longest = Math.max(12, ...[draft.name, draft.attributes, draft.methods].flatMap(text => text.split(/\n?\n/).map(line => line.length)));
-    const naturalWidth = Math.max(230, Math.min(640, longest * fontSize * .62 + 32));
-    const width = Math.max(230, Math.min(640, draft.width ?? naturalWidth));
-    const wrap = (text: string) => text.split(/\n?\n/).flatMap(line => {
-      const rows: string[] = []; let rest = line; const limit = Math.max(12, Math.floor((width - 28) / (fontSize * .62)));
-      while (rest.length > limit) { let cut = rest.lastIndexOf(" ", limit); if (cut < 1) cut = limit; rows.push(rest.slice(0, cut)); rest = rest.slice(cut).trimStart(); }
-      rows.push(rest); return rows;
-    }).join("\n");
-    const attrs = wrap(draft.attributes); const methods = wrap(draft.methods); const lineHeight = fontSize * 1.4;
-    const attrHeight = Math.max(54, attrs.split("\n").length * lineHeight + 18); const naturalMethodHeight = Math.max(54, methods.split("\n").length * lineHeight + 18);
-    const methodHeight = Math.max(naturalMethodHeight, (draft.height ?? 0) - 36 - attrHeight);
-    return { fontSize, width, height: 36 + attrHeight + methodHeight, attrs, methods, attrHeight };
-  }
-
-  function classCardElements(draft: NonNullable<ReturnType<typeof classCardDraft>>): GroupElement {
-    const { fontSize, width, height, attrs, methods, attrHeight } = classCardLayout(draft);
-    const group = buildLibraryComponent("uml-class", draft.x, draft.y); const items = group.elements;
-    const positions: { role: string; item: Element }[] = [
-      { role: "class-shell", item: { ...items[0] as ShapeElement, w: width, h: height } },
-      { role: "class-header", item: { ...items[1] as ShapeElement, w: width } },
-      { role: "class-divider-name", item: { ...items[2] as ShapeElement, w: width, h: 0 } },
-      { role: "class-divider-attributes", item: { ...items[3] as ShapeElement, y: draft.y + 36 + attrHeight, w: width, h: 0 } },
-      { role: "class-name", item: { ...(items[4] as TextElement), text: draft.name, fontSize, x: draft.x + 12, y: draft.y + 10 } },
-      { role: "class-attributes", item: { ...(items[5] as TextElement), text: attrs, fontSize, x: draft.x + 12, y: draft.y + 45 } },
-      { role: "class-methods", item: { ...(items[6] as TextElement), text: methods, fontSize, x: draft.x + 12, y: draft.y + 45 + attrHeight } },
-    ];
-    const existingGroup = draft.componentId ? elements().find((item): item is GroupElement => item.type === "group" && item.componentId === draft.componentId) : undefined;
-    const existing = draft.componentId ? existingGroup?.elements ?? elements().filter(item => item.componentId === draft.componentId) : [];
-    const oldIds = new Map(existing.map(item => [item.componentRole, item.id]));
-    const componentId = draft.componentId ?? `uml-class:${crypto.randomUUID()}`;
-    const children = positions.map(({ role, item }) => ({ ...item, id: oldIds.get(role) ?? crypto.randomUUID(), componentId, componentRole: role } as Element));
-    return { type: "group", id: existingGroup?.id ?? componentId, componentId, elements: children, libraryComponent: { ...(existingGroup?.libraryComponent ?? {}), kind: "uml-class" } };
-  }
-
-  function resizeClassCardFont(componentId: string, requestedSize: number) {
-    if (!Number.isFinite(requestedSize) || requestedSize < 8 || requestedSize > 48) return false;
-    const cardIndex = elements().findIndex(item => item.type === "group" && item.componentId === componentId); const cardGroup = cardIndex >= 0 ? elements()[cardIndex] as GroupElement : undefined;
-    const parts = cardGroup?.elements ?? elements().filter(item => item.componentId === componentId); const shell = parts.find(item => item.componentRole === "class-shell");
-    if (!parts.length || !shell || shell.type !== "rectangle" || boardLocked() || parts.some(item => item.locked)) return false;
-    const textFor = (role: string) => parts.find(item => item.componentRole === role);
-    const name = textFor("class-name"); const attributes = textFor("class-attributes"); const methods = textFor("class-methods");
-    const draft = { x: shell.x, y: shell.y, name: name?.type === "text" ? name.text : "", attributes: attributes?.type === "text" ? attributes.text : "", methods: methods?.type === "text" ? methods.text : "", fontSize: Math.max(8, Math.min(48, Math.round(requestedSize))), width: shell.w, height: shell.h, componentId };
-    const before = cloneElements(elements()); const nextCard = classCardElements(draft);
-    if (cardGroup && cardIndex >= 0) { setElements(items => items.map((item, index) => index === cardIndex ? nextCard : item)); setSelectedIndices([cardIndex]); }
-    else { const indices = elements().flatMap((item, index) => item.componentId === componentId ? [index] : []); if (!indices.length) return false; const insertAt = Math.min(...indices); const remove = new Set(indices); const next = elements().filter((_, index) => !remove.has(index)); next.splice(insertAt, 0, nextCard); setElements(next); setSelectedIndices([insertAt]); }
-    rememberFontSize(draft.fontSize); pushUndo(before); setDirty(true); return true;
-  }
-
-  function updateClassCardDraftFont(requestedSize: number) {
-    if (!Number.isFinite(requestedSize) || requestedSize < 8 || requestedSize > 48) return;
-    const fontSize = rememberFontSize(requestedSize);
-    setClassCardDraft(value => value ? { ...value, fontSize } : value);
-  }
-
-  function insertClassCard() {
-    const draft = classCardDraft();
-    if (!draft || !activePath() || boardLocked()) return;
-    const card = classCardElements(draft);
-    const oldIndices = draft.componentId ? elements().flatMap((item, index) => item.componentId === draft.componentId || item.type === "group" && item.componentId === draft.componentId ? [index] : []) : [];
-    const insertion = oldIndices.length ? Math.min(...oldIndices) : elements().length; const remove = new Set(oldIndices);
-    const next = elements().filter((_, index) => !remove.has(index)); next.splice(insertion, 0, card);
-    pushUndo(cloneElements(elements()));
-    setElements(next);
-    setSelectedIndices([insertion]);
-    setTool("select");
-    setClassCardDraft(undefined);
-    setDirty(true);
-  }
-
-  function classCardSize(draft: NonNullable<ReturnType<typeof classCardDraft>>) { const { width, height } = classCardLayout(draft); return { width, height }; }
-
-  let libraryTextEdit: { componentId: string; before: Element[]; changed: boolean } | undefined;
-  function finishLibraryTextEdit(componentId?: string) {
-    const edit = libraryTextEdit;
-    if (!edit || componentId && componentId !== edit.componentId) return;
-    libraryTextEdit = undefined;
-    if (edit.changed) pushUndo(edit.before);
-  }
-
-  function updateSelectedLibraryComponent(operation: (group: GroupElement) => GroupElement, componentId?: string, transient = false) {
-    if (boardLocked()) return;
-    if (transient && componentId) {
-      if (libraryTextEdit && libraryTextEdit.componentId !== componentId) finishLibraryTextEdit();
-      const current = elements();
-      const index = current.findIndex(item => item.type === "group" && (item.id === componentId || item.componentId === componentId));
-      const group = index < 0 ? undefined : current[index];
-      if (!group || group.type !== "group" || !group.libraryComponent || group.locked) return;
-      const updated = operation(group);
-      if (!libraryTextEdit) libraryTextEdit = { componentId, before: current, changed: false };
-      setElementTransientAt(index, () => updated);
-      if (!libraryTextEdit.changed) { libraryTextEdit.changed = true; setDirty(true); }
-      return;
-    }
-    finishLibraryTextEdit();
-    const index = primarySelection(); const group = index === undefined ? undefined : elements()[index];
-    if (index === undefined || group?.type !== "group" || !group.libraryComponent || group.locked) return;
-    const before = cloneElements(elements()); setElements(items => items.map((item, current) => current === index ? operation(item as GroupElement) : item)); pushUndo(before); setDirty(true);
-  }
-
-  function activateLibraryControl(index: number, point: Point): boolean {
-    const group = elements()[index]; if (group?.type !== "group" || !group.libraryComponent) return false;
-    let change: ((current: GroupElement) => GroupElement) | undefined;
-    const kind = group.libraryComponent.kind;
-    if (kind === "ui.checkbox-group" || kind === "ui.radio-group") {
-      const itemIndex = uiChoiceIndexAtPoint(group, point); if (itemIndex === undefined) return false;
-      change = currentGroup => setUiChoiceValue(currentGroup, itemIndex);
-    } else if (kind === "ui.switch") {
-      change = currentGroup => updateUiComponentProperties(currentGroup, { checked: !(currentGroup.libraryComponent?.uiComponent?.properties.checked ?? true) });
-    } else if (kind === "ui.select") {
-      const items = group.libraryComponent.uiComponent?.properties.items ?? [];
-      if (!items.length) return false;
-      const currentId = group.libraryComponent.uiComponent?.properties.selectedItemId;
-      const currentIndex = Math.max(0, items.findIndex(item => item.id === currentId));
-      change = currentGroup => setUiChoiceValue(currentGroup, (currentIndex + 1) % items.length);
-    } else if (["ui.tabs", "ui.side-navigation", "ui.menu", "ui.pagination"].includes(kind)) {
-      const itemIndex = uiItemIndexAtPoint(group, point); if (itemIndex === undefined) return false;
-      change = currentGroup => setUiSelectedItem(currentGroup, itemIndex);
-    } else if (kind === "ui.slider" && group.componentBounds) {
-      const bounds = group.componentBounds; const localX = Math.max(0, Math.min(bounds.w, point.x - bounds.x));
-      const value = Math.round(Math.max(0, Math.min(100, (localX - 12) / Math.max(1, bounds.w - 24) * 100)));
-      change = currentGroup => updateUiComponentProperties(currentGroup, { progress: value });
-    } else return false;
-    const before = cloneElements(elements());
-    const updated = before.map((item, currentIndex) => currentIndex === index ? change!(item as GroupElement) : item);
-    setElements(updated);
-    if (!canvasRunMode()) { pushUndo(before); setDirty(true); }
-    return true;
-  }
-
-  function commitLibraryComponentDraft() {
-    const draft = libraryComponentDraft(); if (!draft || !activePath() || boardLocked()) return;
-    const component = assignLibraryComponentIds(draft, draft.libraryComponent!.kind as LibraryComponentKind, draft);
-    const index = elements().length; pushUndo(cloneElements(elements())); setElements(items => [...items, component]); setSelectedIndices([index]); setTool("select"); setLibraryComponentDraft(undefined); setDirty(true);
-  }
-
-  async function insertLibraryComponent(kind: LibraryComponentKind) {
-    if (!activePath() || boardLocked() || !canvas) return;
-    const item = LIBRARY_COMPONENTS.find(component => component.kind === kind); if (!item) return;
-    try {
-      const rect = canvas.getBoundingClientRect(); const view = canvasState();
-      const x = (rect.width / 2 - view.panX) / view.zoom - item.width / 2;
-      const y = (rect.height / 2 - view.panY) / view.zoom - item.height / 2;
-      const relationship = buildLibraryRelationship(kind, x, y);
-      if (relationship) {
-        if (relationship.label) relationship.label = { ...relationship.label, fontSize: defaultFontSize() };
-        const index = elements().length; pushUndo(cloneElements(elements())); setElements(items => [...items, relationship]);
-        setSelectedIndices([index]); setTool("select"); setSidebarTab("properties"); setComponentLibraryOpen(false); setDirty(true); return;
-      }
-      const definition = LIBRARY_COMPONENTS.find(item => item.kind === kind);
-      if (!definition) return;
-      const builtGroup = assignLibraryComponentIds(buildLibraryComponent(kind, x, y, { chartData: defaultLibraryChartData(kind), uiComponent: defaultLibraryUiComponent(kind), ...(kind === "network-hub" ? { portCount: 8 } : kind === "network-switch" ? { portCount: 6 } : {}) }), kind);
-      if (cloudProviderComponent(kind)) {
-        const glyph = await loadCloudProviderGlyph(kind).catch(() => undefined);
-        if (!activePath() || boardLocked()) return;
-        if (glyph) builtGroup.libraryComponent = { ...builtGroup.libraryComponent!, iconSvg: glyph.svg, iconViewBox: glyph.viewBox };
-      }
-      const group = resizeLibraryFont(builtGroup, defaultFontSize());
-      setComponentLibraryOpen(false);
-      if (isUiComponentKind(kind) || kind.startsWith("viz-")) { setComponentEditorCollapsed(false); setLibraryComponentDraft(group); return; }
-      const index = elements().length;
-      pushUndo(cloneElements(elements())); setElements(items => [...items, group]); setSelectedIndices([index]); setTool("select"); setDirty(true);
-    } catch (cause) {
-      setError(`Could not add ${item.label}: ${cause instanceof Error ? cause.message : String(cause)}`);
-    }
-  }
-
-  async function spawnAllModelingComponents() {
-    const targetPath = activePath(); const targetPage = activePageId();
-    if (!targetPath || !canvas || readOnlyView() || boardLocked() || componentCatalogBusy()) return;
-    setComponentCatalogBusy(true);
-    try {
-      const catalogSections = [
-        { id: "general", title: "General & layout" },
-        { id: "uml-er", title: "UML & ER" }, { id: "software", title: "Software architecture" },
-        { id: "cloud", title: "Cloud platforms" }, { id: "network", title: "Network" },
-        { id: "annotations", title: "Annotations" }, { id: "viz", title: "Data visualization" },
-        { id: "forms", title: "Forms & UI" }, { id: "bpmn", title: "BPMN" },
-        { id: "other", title: "Other components" },
-      ];
-      const catalogGroup = (section: string) => section.startsWith("General") ? "general" : section.startsWith("UML") || section.startsWith("ER") ? "uml-er" : section.startsWith("Software") || section.startsWith("Architecture") ? "software" : section.startsWith("Cloud") ? "cloud" : section.startsWith("Network") ? "network" : section.startsWith("Data visualization") ? "viz" : section.startsWith("Forms") ? "forms" : section.startsWith("BPMN") ? "bpmn" : section.startsWith("Annotations") ? "annotations" : "other";
-      const cloudKinds = LIBRARY_COMPONENTS.filter(component => cloudProviderComponent(component.kind));
-      const glyphPairs = await Promise.all(cloudKinds.map(async component => [component.kind, await loadCloudProviderGlyph(component.kind).catch(() => undefined)] as const));
-      if (activePath() !== targetPath || activePageId() !== targetPage || !isCanvasWorkspace() || readOnlyView() || boardLocked() || !canvas) return;
-      const glyphs = new Map<LibraryComponentKind, NonNullable<(typeof glyphPairs)[number][1]>>();
-      for (const [kind, glyph] of glyphPairs) if (glyph) glyphs.set(kind, glyph);
-      const catalog: Element[] = [];
-      const addText = (text: string, x: number, y: number, fontSize: number, bold = false): TextElement => ({ type: "text", id: crypto.randomUUID(), x, y, text, color: "#353535", fontSize, fontFamily: "sans", bold, italic: false, underline: false, textAlign: "left", listType: "none" });
-      catalog.push(addText(`Modeling component catalog · ${LIBRARY_COMPONENTS.length} components`, 0, 0, 26, true));
-      const columns = 4; const cellWidth = 250; const rowHeight = 180; let sectionTop = 58;
-      for (const section of catalogSections) {
-        const items = LIBRARY_COMPONENTS.filter(component => catalogGroup(component.section) === section.id);
-        if (!items.length) continue;
-        catalog.push(addText(`${section.title} · ${items.length}`, 0, sectionTop, 18, true));
-        const itemsTop = sectionTop + 34;
-        for (const [index, item] of items.entries()) {
-          const x = (index % columns) * cellWidth; const y = itemsTop + Math.floor(index / columns) * rowHeight;
-          let visual: Element;
-          const relationship = buildLibraryRelationship(item.kind, x, y);
-          if (relationship) {
-            if (relationship.label) relationship.label = { ...relationship.label, fontSize: defaultFontSize() };
-            visual = relationship;
-          } else if (item.kind === "er-table") {
-            visual = { type: "schemaTable", id: crypto.randomUUID(), x, y, w: item.width, h: schemaTableMinimumHeight(3, defaultFontSize()), name: "SampleEntity", schemaDiagramId: crypto.randomUUID(), schemaSource: "CREATE TABLE SampleEntity (\n  id INTEGER PRIMARY KEY,\n  name VARCHAR(120) NOT NULL,\n  created_at TIMESTAMP\n);", columns: [{ id: crypto.randomUUID(), name: "id", dataType: "INTEGER", primaryKey: true, nullable: false }, { id: crypto.randomUUID(), name: "name", dataType: "VARCHAR(120)", nullable: false }, { id: crypto.randomUUID(), name: "created_at", dataType: "TIMESTAMP", nullable: true }], fontSize: defaultFontSize() };
-          } else {
-            const source: GroupElement = buildLibraryComponent(item.kind, x, y, { chartData: defaultLibraryChartData(item.kind), uiComponent: defaultLibraryUiComponent(item.kind), ...(item.kind === "network-hub" ? { portCount: 8 } : item.kind === "network-switch" ? { portCount: 6 } : {}) });
-            let group = resizeLibraryFont(assignLibraryComponentIds(source, item.kind), defaultFontSize());
-            const glyph = glyphs.get(item.kind);
-            if (glyph && group.libraryComponent) group = { ...group, libraryComponent: { ...group.libraryComponent, iconSvg: glyph.svg, iconViewBox: glyph.viewBox } };
-            visual = group;
-          }
-          catalog.push(fitComponentSpecimen(visual, { x, y: y + 1, w: cellWidth, h: 136 }, 12), addText(item.label, x + 12, y + 144, 12, true));
-        }
-        sectionTop += 34 + Math.ceil(items.length / columns) * rowHeight + 34;
-      }
-      const bounds = unionBounds(catalog.map(elementBounds));
-      if (!bounds) return;
-      const rect = canvas.getBoundingClientRect(); const view = canvasState();
-      const center = { x: (rect.width / 2 - view.panX) / view.zoom, y: (rect.height / 2 - view.panY) / view.zoom };
-      const positioned = catalog.map(item => moveElement(item, center.x - bounds.x - bounds.w / 2, center.y - bounds.y - bounds.h / 2));
-      pushUndo(cloneElements(elements())); setElements(current => [...current, ...positioned]); setSelectedIndices([]); setTool("select"); setComponentLibraryOpen(false); setDirty(true); setError("");
-      requestAnimationFrame(() => fitDocumentToViewport(positioned));
-    } catch (cause) {
-      setError(`Could not spawn the component catalog: ${cause instanceof Error ? cause.message : String(cause)}`);
-    } finally { setComponentCatalogBusy(false); }
-  }
 
   function spawnAllShapes() {
     if (!activePath() || !canvas || readOnlyView() || boardLocked() || shapeCatalogBusy()) return;
@@ -4211,322 +2260,6 @@ function App() {
     } finally { setShapeCatalogBusy(false); }
   }
 
-  async function readSourceTextFile(title: string, name: string, extensions: string[]) {
-    const selected = await open({ title, multiple: false, filters: [{ name, extensions }] });
-    if (!selected || Array.isArray(selected)) return undefined;
-    return readTextFile(selected);
-  }
-
-  async function loadSchemaSourceFile(updateSelectedSchema = false) {
-    try {
-      const source = await readSourceTextFile("Open SQL or JSON schema", "SQL or JSON schema", ["sql", "json", "txt"]);
-      if (source !== undefined) {
-        if (updateSelectedSchema) scheduleSchemaVisualUpdate(source);
-        else { setSchemaInput(source); setSchemaError(""); }
-      }
-    }
-    catch (cause) { setSchemaError(`Could not read schema file: ${cause instanceof Error ? cause.message : String(cause)}`); }
-  }
-
-  // Debounce source edits so the preview stays responsive without rebuilding the diagram for every keystroke.
-  function scheduleSchemaVisualUpdate(value: string) {
-    const diagramId = schemaPanelDiagramId();
-    setSchemaInput(value);
-    setSchemaError("");
-    if (!diagramId || boardLocked() || readOnlyView()) return;
-    if (schemaLiveTimer !== undefined) window.clearTimeout(schemaLiveTimer);
-    schemaLivePending = { value, diagramId };
-    schemaLiveTimer = window.setTimeout(() => {
-      const pending = schemaLivePending;
-      schemaLivePending = undefined;
-      schemaLiveTimer = undefined;
-      if (pending) void insertSchemaVisual(true, pending.value, pending.diagramId);
-    }, 400);
-  }
-
-  // Apply a pending edit immediately when the user leaves the source field.
-  function flushSchemaVisualUpdate() {
-    if (schemaLiveTimer !== undefined) window.clearTimeout(schemaLiveTimer);
-    schemaLiveTimer = undefined;
-    const pending = schemaLivePending;
-    schemaLivePending = undefined;
-    if (pending) void insertSchemaVisual(true, pending.value, pending.diagramId);
-  }
-  onCleanup(() => { if (schemaLiveTimer !== undefined) window.clearTimeout(schemaLiveTimer); });
-
-  function openSchemaDialog(diagramId?: string, initialSource?: string) {
-    setSchemaError(""); setSchemaEditingDiagram(diagramId);
-    const source = diagramId ? elements().find((item): item is SchemaTableElement => item.type === "schemaTable" && item.schemaDiagramId === diagramId)?.schemaSource : undefined;
-    setSchemaInput(source ?? initialSource ?? ""); setSchemaDialog(true); setComponentLibraryOpen(false);
-  }
-
-  // Add a SQL-backed table to the active schema when possible; otherwise begin a new schema diagram.
-  async function addDatabaseTable() {
-    if (!activePath() || boardLocked() || readOnlyView() || schemaImporting()) return;
-    const schemaTables = elements().filter((item): item is SchemaTableElement => item.type === "schemaTable");
-    const preferred = selectedSchemaTable();
-    const target = preferred?.schemaSource.trim()
-      ? preferred
-      : schemaTables.find(table => table.schemaSource.trim());
-    let source = "CREATE TABLE new_table (\n  id INTEGER PRIMARY KEY,\n  name TEXT\n);";
-
-    if (target?.schemaSource.trim()) {
-      try {
-        const parsed = parseSchema(target.schemaSource);
-        const names = new Set(parsed.map(table => table.name.toLowerCase()));
-        let name = "new_table"; let suffix = 2;
-        while (names.has(name.toLowerCase())) name = `new_table_${suffix++}`;
-        source = `${target.schemaSource.trim()}\n\nCREATE TABLE ${name} (\n  id INTEGER PRIMARY KEY,\n  name TEXT\n);`;
-        setSchemaInput(source); setSchemaError("");
-        await insertSchemaVisual(true, source, target.schemaDiagramId);
-        const index = elements().findIndex(item => item.type === "schemaTable" && item.schemaDiagramId === target.schemaDiagramId && item.name.toLowerCase() === name.toLowerCase());
-        if (index >= 0) setSelectedIndices([index]);
-        return;
-      } catch {
-        // A malformed current source should not prevent creating a separate valid table.
-      }
-    }
-
-    setSchemaEditingDiagram(undefined); setSchemaInput(source); setSchemaError("");
-    await insertSchemaVisual(false, source);
-  }
-
-  // Insert a chosen palette item through the same canvas and modeling helpers used elsewhere.
-  function insertDesignPaletteItem(item: DesignPaletteItem) {
-    if (!activePath() || readOnlyView() || boardLocked()) return;
-    if (item.type === "schema-table") { if (!schemaImporting()) void addDatabaseTable(); return; }
-    if (item.type === "component") {
-      if (item.kind === "uml-class") {
-        const definition = LIBRARY_COMPONENTS.find(component => component.kind === item.kind);
-        if (definition && canvas) {
-          const rect = canvas.getBoundingClientRect(); const view = canvasState();
-          openClassCardDialog((rect.width / 2 - view.panX) / view.zoom - definition.width / 2, (rect.height / 2 - view.panY) / view.zoom - definition.height / 2);
-        }
-      } else void insertLibraryComponent(item.kind);
-      return;
-    }
-    if (item.type === "custom-stencil") { insertCustomStencil(item.stencil); return; }
-    if (item.type === "component-master") { insertComponentMaster(item.master); return; }
-    if (item.type === "text") {
-      const text: TextElement = { type: "text", x: 0, y: 0, text: "Text", color: color(), fontSize: defaultFontSize(), fontFamily: defaultFontFamily(), textAlign: "left" };
-      placeImportedElements([text]); setSidebarTab("properties"); return;
-    }
-    if (item.type === "connector") {
-      const w = 148; const h = 64;
-      const shape: ShapeElement = item.connector === "line"
-        ? { type: "line", x: 0, y: 0, w, h, color: color(), thickness: thickness(), lineStyle: item.lineStyle, lineRoute: item.route as LineRoute, startHead: item.startHead, endHead: item.endHead }
-        : { type: "arrow", x: 0, y: 0, w, h, color: color(), thickness: thickness(), lineStyle: item.lineStyle, arrowRoute: item.route as ArrowRoute, startHead: item.startHead, endHead: item.endHead, ...(item.route === "forked" ? { forkUpper: { endHead: item.endHead }, forkLower: { endHead: item.endHead } } : {}) };
-      placeImportedElements([shape]); setSidebarTab("properties"); return;
-    }
-
-    const isFilledShape = item.type === "flowchart" || ["rectangle", "circle", "diamond", "triangle"].includes(item.shape);
-    const shape: ShapeElement = item.type === "flowchart"
-      ? { type: "flowchart", x: 0, y: 0, w: 148, h: 88, color: color(), thickness: thickness(), flowchartShape: item.shape, ...(fillEnabled() ? { fillColor: fillColor(), fillOpacity: fillOpacity() } : {}) }
-      : { type: item.shape, x: 0, y: 0, w: 148, h: 88, color: color(), thickness: thickness(), lineStyle: lineStyle(), edgeStyle: edgeStyle(), ...(isFilledShape && fillEnabled() ? { fillColor: fillColor(), fillOpacity: fillOpacity() } : {}) };
-    placeImportedElements([shape]); setSidebarTab("properties");
-  }
-
-  function closeMermaidDialog() {
-    setMermaidDialog(false); setMermaidEditingDiagram(undefined); setMermaidError(""); setMermaidFormat("mermaid");
-  }
-
-  function openMermaidDialog(diagramId?: string, requestedFormat: "mermaid" | "plantuml" = "mermaid") {
-    const existing = diagramId ? elements().find((item): item is Extract<Element, { type: "group" }> => item.type === "group" && item.id === diagramId && !!item.mermaid) : undefined;
-    if (diagramId && !existing) { setMermaidError("This Mermaid diagram is no longer available."); return; }
-    const format = existing?.mermaid?.format ?? requestedFormat;
-    setMermaidFormat(format);
-    setMermaidInput(existing?.mermaid?.source ?? (format === "plantuml" ? "@startuml\nclass User {\n  id: UUID\n  name: string\n}\nclass Order {\n  id: UUID\n}\nUser \"1\" --> \"many\" Order : places\n@enduml" : "flowchart TD\n  Start([Start]) --> Check{Ready?}\n  Check -->|Yes| Done[Finish]\n  Check -->|No| Wait[Wait]"));
-    setMermaidError(""); setMermaidEditingDiagram(existing?.id); setMermaidDialog(true); setComponentLibraryOpen(false);
-  }
-
-  function createUmlClassDiagram() {
-    openMermaidDialog();
-    setMermaidInput(`classDiagram
-  class Customer {
-    +UUID id
-    +String name
-    +placeOrder(): Order
-  }
-  class Order {
-    +UUID id
-    +Date createdAt
-    +total(): Decimal
-  }
-  class OrderLine {
-    +Integer quantity
-    +Decimal unitPrice
-    +subtotal(): Decimal
-  }
-  Customer "1" --> "*" Order : places
-  Order "1" *-- "1..*" OrderLine : contains`);
-  }
-
-  async function loadDiagramCodeSourceFile() {
-    const plantUml = mermaidFormat() === "plantuml";
-    try {
-      const source = await readSourceTextFile(plantUml ? "Open PlantUML source" : "Open Mermaid source", plantUml ? "PlantUML source" : "Mermaid source", plantUml ? ["puml", "plantuml", "txt"] : ["mmd", "mermaid", "txt"]);
-      if (source !== undefined) { setMermaidInput(source); setMermaidError(""); }
-    } catch (cause) { setMermaidError(`Could not read source file: ${cause instanceof Error ? cause.message : String(cause)}`); }
-  }
-
-  function insertMermaidDiagram() {
-    if (!activePath() || boardLocked() || !canvas) return;
-    try {
-      const source = mermaidInput().trim(); const format = mermaidFormat();
-      const isSequence = format === "mermaid" && /^\s*sequenceDiagram\b/im.test(source);
-      const isPlantSequence = format === "plantuml" && isPlantUmlSequence(source);
-      const plantFamily = format === "plantuml" ? detectPlantUmlFamily(source) : undefined;
-      const extendedType = format === "mermaid" ? detectExtendedMermaidType(source) : undefined;
-      const parsed = format === "mermaid" && !isSequence && !extendedType ? parseMermaidFlowchart(source) : undefined;
-      const parsedSequence = isSequence ? parseMermaidSequence(source) : undefined;
-      const editingId = mermaidEditingDiagram(); const oldIndex = editingId ? elements().findIndex(item => item.type === "group" && item.id === editingId && !!item.mermaid) : -1;
-      if (editingId && oldIndex < 0) throw new Error("This Mermaid diagram is no longer available.");
-      const existing = oldIndex >= 0 ? elements()[oldIndex] as Extract<Element, { type: "group" }> : undefined;
-      if (existing && !window.confirm("Replacing this generated diagram rebuilds its contents and can reset manual layout. Continue?")) return;
-      const rect = canvas.getBoundingClientRect(); const view = canvasState(); const bounds = existing ? elementBounds(existing) : undefined;
-      const center = bounds ? { x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h / 2 } : { x: (rect.width / 2 - view.panX) / view.zoom, y: (rect.height / 2 - view.panY) / view.zoom };
-      let children = format === "mermaid" ? extendedType ? layoutExtendedMermaid(source, center).elements : isSequence ? layoutMermaidSequence(parsedSequence!, center) : layoutMermaidFlowchart(parsed!, center) : plantUmlToDiagram(source);
-      if (format === "plantuml") { const sourceBounds = unionBounds(children.map(elementBounds)); if (sourceBounds) children = children.map(item => moveElement(item, center.x - sourceBounds.x - sourceBounds.w / 2, center.y - sourceBounds.y - sourceBounds.h / 2)); }
-      const diagramType = format === "plantuml" ? plantFamily ?? (isPlantSequence ? "sequence" as const : isPlantUmlClassDiagram(source) ? "class" as const : undefined) : extendedType ?? (isSequence ? "sequence" as const : "flowchart" as const);
-      const group: Extract<Element, { type: "group" }> = existing
-        ? { ...existing, elements: children, mermaid: { source, format, ...(diagramType ? { diagramType } : {}) } }
-        : { type: "group", id: crypto.randomUUID(), elements: children, mermaid: { source, format, ...(diagramType ? { diagramType } : {}) } };
-      const groupIndex = oldIndex >= 0 ? oldIndex : elements().length; const before = cloneElements(elements());
-      if (oldIndex >= 0) setElements(items => items.map((item, index) => index === oldIndex ? group : item));
-      else setElements(items => [...items, group]);
-      setDiagramSourceDraft(source); setDiagramSourceMessage("");
-      pushUndo(before); setSelectedIndices([groupIndex]); setTool("select"); setSidebarTab("properties"); closeMermaidDialog(); setDirty(true);
-    } catch (cause) { setMermaidError(cause instanceof Error ? cause.message : String(cause)); }
-  }
-
-  function editSelectedDiagramSource() {
-    const group = selectedDiagramCodeGroup(); if (!group) return;
-    openMermaidDialog(group.id, group.mermaid?.format ?? "mermaid");
-    setMermaidInput(diagramSourceDraft());
-  }
-
-  function updateSelectedDiagramSourceFromCanvas() {
-    const group = selectedDiagramCodeGroup(); if (!group) return;
-    try {
-      const format: DiagramCodeFormat = group.mermaid?.format === "plantuml" ? "puml" : "mmd";
-      const source = exportDiagramCode(format, [group]);
-      changeSelected(item => item.type === "group" && item.id === group.id && item.mermaid ? { ...item, mermaid: { ...item.mermaid, source } } : item);
-      setDiagramSourceDraft(source); setDiagramSourceMessage("Source updated from the current canvas structure.");
-    } catch (cause) { setDiagramSourceMessage(cause instanceof Error ? cause.message : String(cause)); }
-  }
-
-  async function copySelectedDiagramSource() {
-    try { await navigator.clipboard.writeText(diagramSourceDraft()); setDiagramSourceMessage("Source copied to clipboard."); }
-    catch { setDiagramSourceMessage("Clipboard access is unavailable. Select the source and copy it manually."); }
-  }
-
-  function insertChart(chartData: ReturnType<typeof chartDataFromCsv>, kind = csvChartKind()) {
-    if (!activePath() || boardLocked() || !canvas) return;
-    const rect = canvas.getBoundingClientRect(); const view = canvasState();
-    const center = { x: (rect.width / 2 - view.panX) / view.zoom, y: (rect.height / 2 - view.panY) / view.zoom };
-    const chart = buildLibraryComponent(kind, center.x - 190, center.y - 125, { chartData });
-    const index = elements().length; pushUndo(cloneElements(elements())); setElements(items => [...items, chart]); setSelectedIndices([index]); setTool("select"); setSidebarTab("properties"); setDirty(true); setCsvChartOpen(false); setCsvChartError("");
-  }
-
-  function openCsvChartDialog(chartId?: string, source?: string) {
-    const candidate = chartId ? elements().find((item): item is GroupElement => item.type === "group" && item.id === chartId) : selectedRootElement();
-    const kind = candidate?.type === "group" ? candidate.libraryComponent?.kind : undefined;
-    const chartData = candidate?.type === "group" && kind?.startsWith("viz-") ? candidate.componentOverrides?.chartData ?? candidate.libraryComponent?.chartData : undefined;
-    setCsvChartError("");
-    if (candidate?.type === "group" && kind?.startsWith("viz-") && chartData && candidate.id) {
-      const csv = chartDataToCsv(chartData);
-      const columns = parseCsv(csv).headers.length;
-      setCsvEditingChartId(candidate.id); setCsvChartInput(csv); setCsvChartLabelColumn(0); setCsvChartSeriesColumns(Array.from({ length: Math.max(0, columns - 1) }, (_value, index) => index + 1)); setCsvChartKind(kind as LibraryChartKind);
-    } else if (source !== undefined) {
-      const columns = parseCsv(source).headers.length;
-      setCsvEditingChartId(undefined); setCsvChartInput(source); setCsvChartLabelColumn(0); setCsvChartSeriesColumns(Array.from({ length: Math.max(0, columns - 1) }, (_value, index) => index + 1)); setCsvChartKind("viz-bar");
-    } else {
-      setCsvEditingChartId(undefined); setCsvChartInput("Category,Sales,Costs\nNorth,42,18\nSouth,35,21\nWest,58,24"); setCsvChartLabelColumn(0); setCsvChartSeriesColumns([1, 2]); setCsvChartKind("viz-bar");
-    }
-    setCsvChartOpen(true);
-  }
-
-  const csvEditingChart = () => { const item = elements().find(element => element.id === csvEditingChartId()); return item?.type === "group" ? item : undefined; };
-  const closeCsvChartDialog = () => { setCsvChartOpen(false); setCsvEditingChartId(undefined); setCsvChartError(""); };
-
-  async function loadCsvChartSourceFile() {
-    try { const source = await readSourceTextFile("Open CSV chart data", "CSV data", ["csv", "txt"]); if (source !== undefined) updateCsvChartInput(source); }
-    catch (cause) { setCsvChartError(`Could not read CSV file: ${cause instanceof Error ? cause.message : String(cause)}`); }
-  }
-
-  function createChartFromCsv() {
-    try {
-      const data = chartDataFromCsv(csvChartInput(), csvChartLabelColumn(), csvChartSeriesColumns());
-      const editingId = csvEditingChartId();
-      if (!editingId) { insertChart(data); return; }
-      const index = elements().findIndex(item => item.id === editingId);
-      const existing = elements()[index];
-      if (index < 0 || existing?.type !== "group" || !existing.libraryComponent?.kind?.startsWith("viz-")) throw new Error("This chart is no longer available to edit.");
-      const previous = existing.componentOverrides?.chartData ?? existing.libraryComponent.chartData;
-      const priorByName = new Map(previous?.series?.map(series => [series.name, series]));
-      const series = (data.series ?? []).map(item => { const prior = priorByName.get(item.name); return { ...item, ...(prior?.chartType ? { chartType: prior.chartType } : {}), ...(prior?.axis ? { axis: prior.axis } : {}) }; });
-      const annotations = previous?.annotations?.flatMap(annotation => { const oldLabel = previous.labels[annotation.index]; const nextIndex = data.labels.indexOf(oldLabel); return nextIndex < 0 ? [] : [{ ...annotation, index: nextIndex }]; });
-      const chartData: LibraryChartData = { ...previous, ...data, values: series[0]?.values ?? data.values, series, ...(annotations ? { annotations } : {}) };
-      const before = cloneElements(elements());
-      setElements(items => items.map(item => item.id !== editingId || item.type !== "group" ? item : item.masterId
-        ? { ...item, componentOverrides: { ...item.componentOverrides, chartData } }
-        : { ...item, libraryComponent: { ...item.libraryComponent!, kind: csvChartKind(), chartData } }));
-      pushUndo(before); setSelectedIndices([index]); setTool("select"); setSidebarTab("properties"); setDirty(true); setCsvChartOpen(false); setCsvEditingChartId(undefined); setCsvChartError("");
-    } catch (cause) { setCsvChartError(cause instanceof Error ? cause.message : String(cause)); }
-  }
-
-  function csvChartColumns() { try { return parseCsv(csvChartInput()).headers; } catch { return []; } }
-
-  function updateCsvChartInput(value: string) {
-    setCsvChartInput(value); setCsvChartError("");
-    try { const count = parseCsv(value).headers.length; setCsvChartSeriesColumns(columns => columns.filter(column => column < count && column !== csvChartLabelColumn())); } catch { /* The user may still be entering a quoted or incomplete row. */ }
-  }
-
-  function createChartFromSelectedTable() {
-    const selected = selectedRootElement();
-    try {
-      if (selected?.type === "schemaTable") {
-        if (!selected.columns.length) throw new Error("The selected schema table has no columns to chart.");
-        const rows = [["Field", "Primary key", "Foreign key", "Nullable"], ...selected.columns.map(column => [column.name, column.primaryKey ? "1" : "0", column.foreignTable ? "1" : "0", column.nullable === false ? "0" : "1"])];
-        const csv = rows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\n");
-        openCsvChartDialog(undefined, csv); return;
-      }
-      if (selected?.type === "group" && selected.note) {
-        const block = findMarkdownTableBlock(selected.note.content);
-        if (!block) throw new Error("The selected note has no Markdown table.");
-        const cells = (line: string) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map(value => value.trim().replace(/\\\|/g, "|"));
-        const rows = block.text.split(/\r?\n/).map(cells).filter((_, index) => index !== 1);
-        const csv = rows.map(row => row.map(value => `"${value.replace(/"/g, '""')}"`).join(",")).join("\n");
-        openCsvChartDialog(undefined, csv); return;
-      }
-      throw new Error("Select a schema table or a note containing a numeric Markdown table first.");
-    } catch (cause) { setCsvChartError(cause instanceof Error ? cause.message : String(cause)); setCsvChartOpen(true); }
-  }
-
-  function placePlantUmlDiagram(source: string) {
-    if (!activePath() || boardLocked() || !canvas) return;
-    const children = plantUmlToDiagram(source);
-    const sourceBounds = unionBounds(children.map(elementBounds));
-    if (!sourceBounds) throw new Error("The PlantUML diagram has no drawable objects.");
-    const rect = canvas.getBoundingClientRect(); const view = canvasState();
-    const center = { x: (rect.width / 2 - view.panX) / view.zoom, y: (rect.height / 2 - view.panY) / view.zoom };
-    const positioned = children.map(item => moveElement(item, center.x - sourceBounds.x - sourceBounds.w / 2, center.y - sourceBounds.y - sourceBounds.h / 2));
-    const group: GroupElement = { type: "group", id: crypto.randomUUID(), elements: positioned, mermaid: { source, format: "plantuml", ...(detectPlantUmlFamily(source) ? { diagramType: detectPlantUmlFamily(source)! } : isPlantUmlSequence(source) ? { diagramType: "sequence" as const } : isPlantUmlClassDiagram(source) ? { diagramType: "class" as const } : {}) } };
-    const index = elements().length; pushUndo(cloneElements(elements())); setElements(items => [...items, group]); setSelectedIndices([index]); setTool("select"); setSidebarTab("properties"); setDirty(true);
-  }
-
-  function placeMermaidDiagram(source: string) {
-    if (!activePath() || boardLocked() || !canvas) return;
-    const isSequence = /^\s*sequenceDiagram\b/im.test(source);
-    const extendedType = detectExtendedMermaidType(source);
-    const parsed = !isSequence && !extendedType ? parseMermaidFlowchart(source) : undefined;
-    const rect = canvas.getBoundingClientRect(); const view = canvasState();
-    const center = { x: (rect.width / 2 - view.panX) / view.zoom, y: (rect.height / 2 - view.panY) / view.zoom };
-    const children = extendedType ? layoutExtendedMermaid(source, center).elements : isSequence ? layoutMermaidSequence(parseMermaidSequence(source), center) : layoutMermaidFlowchart(parsed!, center);
-    const group: GroupElement = { type: "group", id: crypto.randomUUID(), elements: children, mermaid: { source, format: "mermaid", diagramType: extendedType ?? (isSequence ? "sequence" : "flowchart") } };
-    const index = elements().length; pushUndo(cloneElements(elements())); setElements(items => [...items, group]); setSelectedIndices([index]); setTool("select"); setSidebarTab("properties"); setDirty(true);
-  }
-
   function fitDocumentToViewport(items: Element[]) {
     if (!canvas || items.length === 0) return;
     const rect = canvas.getBoundingClientRect();
@@ -4551,27 +2284,12 @@ function App() {
     if (isElementHidden(element) || isElementLocked(element)) return false;
     const eraserTolerance = eraserSizePx === undefined ? undefined : Math.max(1, eraserSizePx / 2) / zoom;
     if (element.type === "group") {
-      if (element.rotation && (element.libraryComponent || element.container)) {
-        const bounds = elementBounds(element); const center = { x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h / 2 }; const angle = -element.rotation * Math.PI / 180;
-        const dx = point.x - center.x; const dy = point.y - center.y; point = { x: center.x + dx * Math.cos(angle) - dy * Math.sin(angle), y: center.y + dx * Math.sin(angle) + dy * Math.cos(angle) };
-      }
-      if (element.componentBounds && element.libraryComponent && !element.container) {
-        const bounds = element.componentBounds; const tolerance = Math.max(5 / zoom, eraserTolerance ?? 0); const kind = element.libraryComponent.kind;
-        const geometry = componentGeometry(kind, bounds.w, bounds.h); const path = componentPathObject(kind, bounds.w, bounds.h); const context = canvas?.getContext("2d");
-        if (!path || !context) return point.x >= bounds.x - tolerance && point.x <= bounds.x + bounds.w + tolerance && point.y >= bounds.y - tolerance && point.y <= bounds.y + bounds.h + tolerance;
-        const local = { x: (point.x - bounds.x) / bounds.w * 100, y: (point.y - bounds.y) / bounds.h * 100 };
-        const label = geometry.labelBox; const inLabel = local.x >= label.x * 100 && local.x <= (label.x + label.w) * 100 && local.y >= label.y * 100 && local.y <= (label.y + label.h) * 100;
-        context.save(); context.setTransform(1, 0, 0, 1, 0, 0);
-        const inside = geometry.outlinePath.trimEnd().endsWith("Z") && context.isPointInPath(path, local.x, local.y);
-        context.lineWidth = Math.max(2, tolerance * 200 / Math.max(1, Math.min(bounds.w, bounds.h)));
-        const border = context.isPointInStroke(path, local.x, local.y); context.restore();
-        return inLabel || inside || border;
-      }
-      if (element.container?.clipChildren && element.componentBounds && !containsPoint(element.componentBounds, point)) return false;
-      if (element.container?.collapsed && element.componentBounds) { const tolerance = Math.max(5 / zoom, eraserTolerance ?? 0); return containsPoint({ x: element.componentBounds.x - tolerance, y: element.componentBounds.y - tolerance, w: element.componentBounds.w + tolerance * 2, h: element.componentBounds.h + tolerance * 2 }, point); }
+      
+      
+      if (element.container?.clipChildren && element.bounds && !containsPoint(element.bounds, point)) return false;
+      if (element.container?.collapsed && element.bounds) { const tolerance = Math.max(5 / zoom, eraserTolerance ?? 0); return containsPoint({ x: element.bounds.x - tolerance, y: element.bounds.y - tolerance, w: element.bounds.w + tolerance * 2, h: element.bounds.h + tolerance * 2 }, point); }
       if (element.elements.some((child) => hitElement(child, point, zoom, eraserSizePx))) return true;
-      if (element.container && element.componentBounds) { const tolerance = Math.max(5 / zoom, eraserTolerance ?? 0); return containsPoint({ x: element.componentBounds.x - tolerance, y: element.componentBounds.y - tolerance, w: element.componentBounds.w + tolerance * 2, h: element.componentBounds.h + tolerance * 2 }, point); }
-      if (element.mermaid) { const box = elementBounds(element); const tolerance = Math.max(5 / zoom, eraserTolerance ?? 0); return point.x >= box.x - tolerance && point.x <= box.x + box.w + tolerance && point.y >= box.y - tolerance && point.y <= box.y + box.h + tolerance; }
+      if (element.container && element.bounds) { const tolerance = Math.max(5 / zoom, eraserTolerance ?? 0); return containsPoint({ x: element.bounds.x - tolerance, y: element.bounds.y - tolerance, w: element.bounds.w + tolerance * 2, h: element.bounds.h + tolerance * 2 }, point); }
       return false;
     }
     const box = elementBounds(element); const center = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
@@ -4593,16 +2311,16 @@ function App() {
       } catch { return false; }
     }
     if (element.type === "image") return point.x >= element.x - tolerance && point.x <= element.x + element.w + tolerance && point.y >= element.y - tolerance && point.y <= element.y + element.h + tolerance;
-    if (element.type === "schemaTable") return point.x >= element.x - tolerance && point.x <= element.x + element.w + tolerance && point.y >= element.y - tolerance && point.y <= element.y + element.h + tolerance;
+    
     if (element.type === "text") {
       const bounds = elementBounds(element);
       return point.x >= bounds.x - tolerance && point.x <= bounds.x + bounds.w + tolerance && point.y >= bounds.y - tolerance && point.y <= bounds.y + bounds.h + tolerance;
     }
     if (element.type === "line" || element.type === "arrow") {
       const routed = connectorForView(element);
-      const display = relationshipDisplayElement(routed);
+      const display = routed;
       const labels = [display.label, ...(display.type === "line" || display.type === "arrow" ? display.connectorLabels ?? [] : [])];
-      if (element.relationshipType || element.cardinality) labels.push(display.label);
+      
       for (const label of labels) if (label?.text) { const textBox = labelBox(display, label); if (point.x >= textBox.x && point.x <= textBox.x + textBox.w && point.y >= textBox.y && point.y <= textBox.y + textBox.h) return true; }
       const route = routed.type === "arrow" ? routed.arrowRoute ?? "straight" : routed.lineRoute ?? "straight";
       for (const samples of connectorPolylines(routed, route, 33)) for (let index = 1; index < samples.length; index++) if (distanceToSegment(point, samples[index - 1], samples[index]) <= tolerance + strokeStyleLineGap(routed.lineStyle, routed.thickness)) return true;
@@ -4653,54 +2371,12 @@ function App() {
     return undefined;
   }
 
-  type SimpleComponentAppearance = { ink: string; stroke: string; fillOverride?: string | null; fillOpacity?: number; lineStyle?: StrokeStyle };
-  const componentViewCache = new WeakMap<Element, { key: string; element: Element }>();
-  const simpleComponentChildrenCache = new WeakMap<Element[], Map<string, Element[]>>();
-  function simpleComponentAppearance(group: GroupElement): SimpleComponentAppearance {
-    const overrides = group.libraryComponent?.styleOverrides;
-    return { ink: overrides?.color ?? (theme() === "dark" ? "#e5e7eb" : "#26313b"), stroke: overrides?.color ?? (theme() === "dark" ? "#aeb8c2" : "#52606d"), fillOverride: overrides?.fillColor, fillOpacity: overrides?.fillOpacity, lineStyle: overrides?.lineStyle };
-  }
-  function applySimpleComponentAppearance(item: Element, appearance: SimpleComponentAppearance): Element {
-    if (item.type === "text") return { ...item, color: appearance.ink };
-    if (item.type === "rectangle" || item.type === "circle" || item.type === "diamond" || item.type === "triangle" || item.type === "flowchart" || item.type === "line" || item.type === "arrow") {
-      const originalFill = item.fillColor;
-      const fillColor = appearance.fillOverride === null ? undefined : appearance.fillOverride ?? (originalFill ? (originalFill.toLowerCase() === "#ffffff" ? (theme() === "dark" ? "#202428" : "#ffffff") : theme() === "dark" ? "#3a424a" : "#e9edf1") : undefined);
-      const label = item.label ? { ...item.label, color: appearance.ink } : undefined;
-      const lineStyle = appearance.lineStyle ?? item.lineStyle;
-      return { ...item, color: appearance.stroke, fillColor, fillOpacity: fillColor ? appearance.fillOpacity ?? item.fillOpacity ?? 1 : 0, edgeStyle: item.edgeStyle ? "sharp" : item.edgeStyle, cornerRadius: 0, ...(lineStyle ? { lineStyle } : {}), ...(label ? { label } : {}) };
-    }
-    return item;
-  }
-  function simpleComponentElement(element: Element): Element {
-    const isGraph = element.type === "group" && !!element.libraryComponent?.kind?.startsWith("viz-");
-    const librarySimple = element.type === "group" && !!element.libraryComponent && !isGraph;
-    const classSimple = !!element.componentId?.startsWith("uml-class:");
-    if (!librarySimple && !classSimple) return element;
-    const key = `${isGraph ? "modern" : "simple"}:${theme()}`; const cached = componentViewCache.get(element);
-    if (cached?.key === key) return cached.element;
-    const appearance = element.type === "group" ? simpleComponentAppearance(element) : { ink: theme() === "dark" ? "#e5e7eb" : "#26313b", stroke: theme() === "dark" ? "#aeb8c2" : "#52606d" };
-    const simplify = (item: Element): Element => item.type === "group"
-      ? { ...item, elements: item.elements.map(simplify) }
-      : applySimpleComponentAppearance(item, appearance);
-    let styled: Element;
-    if (librarySimple && element.type === "group") {
-      const appearanceKey = `${key}:${JSON.stringify(appearance)}`;
-      let variants = simpleComponentChildrenCache.get(element.elements);
-      let styledChildren = variants?.get(appearanceKey);
-      if (!styledChildren) {
-        styledChildren = element.elements.map(simplify);
-        if (!variants) simpleComponentChildrenCache.set(element.elements, variants = new Map());
-        variants.set(appearanceKey, styledChildren);
-        if (variants.size > 4) variants.delete(variants.keys().next().value!);
-      }
-      styled = { ...element, elements: styledChildren };
-    } else styled = simplify(element);
-    componentViewCache.set(element, { key, element: styled });
-    return styled;
-  }
-
   function intersectsBounds(left: number, top: number, right: number, bottom: number, bounds: Bounds) {
     return bounds.x <= right && bounds.x + bounds.w >= left && bounds.y <= bottom && bounds.y + bounds.h >= top;
+  }
+
+  function connectorMayIntersect(item: ShapeElement, viewport: Bounds, sourceItems: Element[] = elements()) {
+    return intersectsBounds(viewport.x, viewport.y, viewport.x + viewport.w, viewport.y + viewport.h, elementBounds(connectorForView(item, sourceItems)));
   }
 
   function containsPoint(bounds: Bounds, point: Point) { return point.x >= bounds.x && point.x <= bounds.x + bounds.w && point.y >= bounds.y && point.y <= bounds.y + bounds.h; }
@@ -4710,7 +2386,7 @@ function App() {
     const movedPoint = (binding?: Binding) => {
       const target = binding ? drag.targets.get(binding.elementId) : undefined;
       if (!binding || !target || !isConnectable(target)) return undefined;
-      const point = anchorPoint(target, binding.anchor, binding.rowId, binding.portId);
+      const point = anchorPoint(target, binding.anchor, binding.portId);
       return { x: point.x + drag.dx, y: point.y + drag.dy };
     };
     const moveBranch = (branch: ShapeElement["forkUpper"]) => {
@@ -4725,12 +2401,12 @@ function App() {
     return { ...element, x, y, w: (end?.x ?? element.x + element.w) - x, h: (end?.y ?? element.y + element.h) - y, forkUpper, forkLower };
   }
 
-  function drawElement(ctx: CanvasRenderingContext2D, element: Element, viewport?: Bounds, sourceItems = elements(), componentAppearance?: SimpleComponentAppearance) {
+  function drawElement(ctx: CanvasRenderingContext2D, element: Element, viewport?: Bounds, sourceItems = elements()) {
     if (isElementHidden(element)) return;
-    drawElementBase(ctx, element, viewport, sourceItems, componentAppearance);
+    drawElementBase(ctx, element, viewport, sourceItems);
   }
 
-  function drawResizePreviewChildren(ctx: CanvasRenderingContext2D, group: GroupElement, preview: GroupResizePreviewData, viewport: Bounds | undefined, sourceItems: Element[], componentAppearance?: SimpleComponentAppearance) {
+  function drawResizePreviewChildren(ctx: CanvasRenderingContext2D, group: GroupElement, preview: GroupResizePreviewData, viewport: Bounds | undefined, sourceItems: Element[]) {
     const { source, target } = preview;
     const sx = target.w / source.w; const sy = target.h / source.h;
     const rotated = !!group.rotation;
@@ -4761,12 +2437,12 @@ function App() {
         ctx.restore();
         const viewConnector = connectorForView(child, sourceItems);
         const scaledConnector = previewConnector(viewConnector);
-        if (!viewport || rotated || intersectsBounds(viewport.x, viewport.y, viewport.x + viewport.w, viewport.y + viewport.h, elementBounds(scaledConnector))) drawElement(ctx, scaledConnector, viewport, sourceItems, componentAppearance);
+        if (!viewport || rotated || intersectsBounds(viewport.x, viewport.y, viewport.x + viewport.w, viewport.y + viewport.h, elementBounds(scaledConnector))) drawElement(ctx, scaledConnector, viewport, sourceItems);
         applyChildScale();
         continue;
       }
       if (sourceViewport && !intersectsBounds(sourceViewport.x, sourceViewport.y, sourceViewport.x + sourceViewport.w, sourceViewport.y + sourceViewport.h, elementBounds(child))) continue;
-      drawElement(ctx, child, sourceViewport, sourceItems, componentAppearance);
+      drawElement(ctx, child, sourceViewport, sourceItems);
     }
     ctx.restore();
     if (preview.kind === "container" && group.container?.clipChildren) ctx.restore();
@@ -4783,13 +2459,12 @@ function App() {
     ctx.restore();
   }
 
-  function drawElementBase(ctx: CanvasRenderingContext2D, element: Element, viewport?: Bounds, sourceItems = elements(), componentAppearance?: SimpleComponentAppearance) {
+  function drawElementBase(ctx: CanvasRenderingContext2D, element: Element, viewport?: Bounds, sourceItems = elements()) {
     if (isElementHidden(element)) return;
     const resizePreview = element.type === "group" ? groupResizePreviewData.get(element) : undefined;
-    element = componentAppearance ? applySimpleComponentAppearance(element, componentAppearance) : resizePreview ? element : simpleComponentElement(element);
     if (element.type === "group") {
-      if (element.container?.collapsed && element.componentBounds) {
-        const bounds = element.componentBounds; const centerX = bounds.x + bounds.w / 2; const centerY = bounds.y + bounds.h / 2;
+      if (element.container?.collapsed && element.bounds) {
+        const bounds = element.bounds; const centerX = bounds.x + bounds.w / 2; const centerY = bounds.y + bounds.h / 2;
         ctx.save();
         if (element.rotation) { ctx.translate(centerX, centerY); ctx.rotate(element.rotation * Math.PI / 180); ctx.translate(-centerX, -centerY); }
         ctx.fillStyle = theme() === "dark" ? "#242a35" : "#f7f9fc"; ctx.strokeStyle = themeInk(element.container.borderColor ?? "#77859a", theme()); ctx.lineWidth = element.container.borderThickness ?? 1.5;
@@ -4800,31 +2475,16 @@ function App() {
         ctx.restore(); return;
       }
       if (element.note) { drawNoteCard(ctx, element, theme(), "simple"); return; }
-      if (element.componentBounds && element.libraryComponent) {
-        if (resizePreview?.kind === "library") {
-          drawResizePreviewChildren(ctx, element, resizePreview, viewport, sourceItems, simpleComponentAppearance(resizePreview.original));
-          return;
-        }
-        const isResizePreview = resizeOrigin?.original.id !== undefined && resizeOrigin.original.id === element.id;
-        if (element.rotation) { const bounds = element.componentBounds; const centerX = bounds.x + bounds.w / 2; const centerY = bounds.y + bounds.h / 2; ctx.save(); ctx.translate(centerX, centerY); ctx.rotate(element.rotation * Math.PI / 180); ctx.translate(-centerX, -centerY); }
-        if (element.libraryComponent.kind?.startsWith("viz-")) drawLibraryChartLazy(ctx, element, theme(), onChartEngineReady, isResizePreview);
-        else drawModelComponent(ctx, element, theme(), !isResizePreview, sourceItems);
-        if (element.container) {
-          if (element.container.clipChildren) { ctx.save(); ctx.beginPath(); ctx.rect(element.componentBounds.x, element.componentBounds.y, element.componentBounds.w, element.componentBounds.h); ctx.clip(); }
-          for (const child of element.elements) if (element.rotation || !viewport || intersectsBounds(viewport.x, viewport.y, viewport.x + viewport.w, viewport.y + viewport.h, elementBounds(child))) drawElement(ctx, connectorForView(child as ShapeElement, sourceItems), viewport, sourceItems, componentAppearance);
-          if (element.container.clipChildren) ctx.restore();
-        }
-        if (element.rotation) ctx.restore(); return;
-      }
-      if (element.container && element.componentBounds) {
+      
+      if (element.container && element.bounds) {
         if (resizePreview?.kind === "container") { drawResizePreviewChildren(ctx, element, resizePreview, viewport, sourceItems); return; }
-        const bounds = element.componentBounds;
+        const bounds = element.bounds;
         ctx.save();
         if (element.rotation) { const centerX = bounds.x + bounds.w / 2; const centerY = bounds.y + bounds.h / 2; ctx.translate(centerX, centerY); ctx.rotate(element.rotation * Math.PI / 180); ctx.translate(-centerX, -centerY); }
         ctx.globalAlpha = 1;
         if (element.container.background) { ctx.fillStyle = element.container.background; ctx.fillRect(bounds.x, bounds.y, bounds.w, bounds.h); }
         if (element.container.clipChildren) { ctx.beginPath(); ctx.rect(bounds.x, bounds.y, bounds.w, bounds.h); ctx.clip(); }
-        for (const child of element.elements) if (element.rotation || !viewport || intersectsBounds(viewport.x, viewport.y, viewport.x + viewport.w, viewport.y + viewport.h, elementBounds(child))) drawElement(ctx, connectorForView(child as ShapeElement, sourceItems), viewport, sourceItems, componentAppearance);
+        for (const child of element.elements) if (element.rotation || !viewport || intersectsBounds(viewport.x, viewport.y, viewport.x + viewport.w, viewport.y + viewport.h, elementBounds(child))) drawElement(ctx, connectorForView(child as ShapeElement, sourceItems), viewport, sourceItems);
         ctx.restore();
         ctx.save();
         if (element.rotation) { const centerX = bounds.x + bounds.w / 2; const centerY = bounds.y + bounds.h / 2; ctx.translate(centerX, centerY); ctx.rotate(element.rotation * Math.PI / 180); ctx.translate(-centerX, -centerY); }
@@ -4840,10 +2500,10 @@ function App() {
         if (element.container.showLabel !== false && element.container.name.trim()) { ctx.font = `600 14px ${fontCss("sans")}`; ctx.textBaseline = "bottom"; ctx.fillStyle = themeInk("#475467", theme()); ctx.fillText(element.container.name, bounds.x + 8, bounds.y - 5); }
         ctx.restore(); return;
       }
-      if (element.rotation && element.libraryComponent) { const bounds = elementBounds(element); const centerX = bounds.x + bounds.w / 2; const centerY = bounds.y + bounds.h / 2; ctx.save(); ctx.translate(centerX, centerY); ctx.rotate(element.rotation * Math.PI / 180); ctx.translate(-centerX, -centerY); }
-      if (element.libraryComponent?.kind?.startsWith("viz-")) { drawLibraryChartLazy(ctx, element, theme(), onChartEngineReady); if (element.rotation) ctx.restore(); return; }
-      for (const child of element.elements) if (element.rotation || !viewport || intersectsBounds(viewport.x, viewport.y, viewport.x + viewport.w, viewport.y + viewport.h, elementBounds(child))) drawElement(ctx, connectorForView(child as ShapeElement, sourceItems), viewport, sourceItems, componentAppearance);
-      if (element.rotation && element.libraryComponent) ctx.restore(); return;
+      
+      
+      for (const child of element.elements) if (element.rotation || !viewport || intersectsBounds(viewport.x, viewport.y, viewport.x + viewport.w, viewport.y + viewport.h, elementBounds(child))) drawElement(ctx, connectorForView(child as ShapeElement, sourceItems), viewport, sourceItems);
+       return;
     }
     if (element.rotation) { const elementBox = elementBounds(element); const centerX = elementBox.x + elementBox.w / 2; const centerY = elementBox.y + elementBox.h / 2; ctx.save(); ctx.translate(centerX, centerY); ctx.rotate(element.rotation * Math.PI / 180); ctx.translate(-centerX, -centerY); }
     if (element.type === "image") {
@@ -4878,39 +2538,7 @@ function App() {
       lines.forEach((line, index) => { const y = element.y + index * element.fontSize * 1.25; ctx.fillText(line, element.x, y); if (element.underline) { const measured = ctx.measureText(line).width; const startX = alignedTextStartX(element.x, measured, element.textAlign); ctx.fillRect(startX, y + element.fontSize * 1.06, measured, Math.max(1, element.fontSize / 18)); } }); ctx.restore(); if (element.rotation) ctx.restore(); return;
     }
     // Draw cards from shared metrics so field-bound connectors and exports use matching row positions.
-    if (element.type === "schemaTable") {
-      const left = element.x; const top = element.y; const width = Math.abs(element.w); const height = Math.abs(element.h);
-      const { fontSize, titleHeight } = schemaTableMetrics(element.fontSize ?? 12); const rowHeight = schemaTableRowHeight(element.columns.length, height, fontSize);
-      const contentInset = schemaTableContentInset(fontSize);
-      const colors = schemaTableColors(theme()); const right = left + width; const rowsTop = top + titleHeight;
-      ctx.save(); ctx.globalAlpha = element.opacity ?? 1;
-      ctx.beginPath(); if (typeof ctx.roundRect === "function") ctx.roundRect(left, top, width, height, 4); else ctx.rect(left, top, width, height);
-      ctx.shadowColor = theme() === "dark" ? "rgba(0,0,0,.28)" : "rgba(33,43,54,.14)"; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1; ctx.fillStyle = colors.surface; ctx.fill();
-      ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-      ctx.beginPath(); if (typeof ctx.roundRect === "function") ctx.roundRect(left, top, width, titleHeight, 4); else ctx.rect(left, top, width, titleHeight);
-      ctx.fillStyle = colors.header; ctx.fill(); ctx.fillRect(left, top + titleHeight - 4, width, 4);
-      ctx.beginPath(); ctx.moveTo(left, rowsTop); ctx.lineTo(right, rowsTop); ctx.strokeStyle = colors.divider; ctx.stroke();
-      ctx.fillStyle = colors.title; ctx.font = `600 ${fontSize * .96}px ${fontCss("sans")}`; ctx.textBaseline = "middle"; ctx.textAlign = "left";
-      const objectBadge = element.objectKind === "view" ? "VIEW" : element.objectKind === "enum" ? "ENUM" : "";
-      ctx.fillText(fitSchemaTableText(element.name, width - contentInset * 2 - (objectBadge ? 38 : 0), fontSize * .96), left + contentInset, top + titleHeight / 2);
-      if (objectBadge) { ctx.textAlign = "right"; ctx.fillStyle = colors.muted; ctx.font = `700 ${fontSize * .58}px ${fontCss("sans")}`; ctx.fillText(objectBadge, right - contentInset, top + titleHeight / 2); ctx.textAlign = "left"; }
-      element.columns.forEach((column, index) => {
-        const rowTop = rowsTop + index * rowHeight; const middle = rowTop + rowHeight / 2;
-        const unique = element.constraints?.some(constraint => constraint.kind === "unique" && constraint.columns?.some(name => name.toLowerCase() === column.name.toLowerCase())) ?? false;
-        const layout = schemaTableRowLayout(left, width, column, fontSize, unique);
-        layout.markers.forEach(marker => {
-          const ink = marker.kind === "primary" ? colors.primaryKey : marker.kind === "foreign" ? colors.foreignKey : colors.required;
-          ctx.fillStyle = ink; ctx.font = `700 ${Math.max(6, fontSize * .58)}px ${fontCss("sans")}`; ctx.textAlign = "left";
-          ctx.fillText(marker.label, marker.x, middle);
-        });
-        ctx.font = `600 ${fontSize * .82}px ${fontCss("mono")}`; ctx.textAlign = "left"; ctx.fillStyle = colors.text;
-        ctx.fillText(fitSchemaTableText(column.name, layout.fieldWidth, fontSize * .82), layout.fieldX, middle);
-        if (column.dataType) { ctx.font = `${fontSize * .7}px ${fontCss("mono")}`; ctx.textAlign = "right"; ctx.fillStyle = colors.muted;
-          ctx.fillText(fitSchemaTableText(column.dataType, layout.typeWidth, fontSize * .7), layout.typeRight, middle); ctx.textAlign = "left"; }
-      });
-      ctx.beginPath(); if (typeof ctx.roundRect === "function") ctx.roundRect(left, top, width, height, 4); else ctx.rect(left, top, width, height); ctx.strokeStyle = colors.border; ctx.lineWidth = 1; ctx.stroke();
-      ctx.restore(); if (element.rotation) ctx.restore(); return;
-    }
+    
     ctx.save(); ctx.globalAlpha = element.opacity ?? 1;
     const renderedInk = themeInk(element.color, theme());
     ctx.strokeStyle = renderedInk; ctx.lineWidth = element.thickness; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath();
@@ -4937,7 +2565,7 @@ function App() {
           ctx.stroke();
         }
       }
-      ctx.restore(); if (isConnector(element) && (element.label || element.relationshipType || element.cardinality) && textDraft()?.editingChildId !== element.id && !(textDraft()?.shapeLabel && elements()[textDraft()!.editingIndex!]?.id === element.id)) drawLabel(ctx, relationshipDisplayElement(element)); if (element.rotation) ctx.restore(); return;
+      ctx.restore();  if (element.rotation) ctx.restore(); return;
     }
     if (element.type === "freehand") {
       freehandRenderer.draw(ctx, element, renderedInk);
@@ -4987,14 +2615,12 @@ function App() {
 
   function findTransformHandle(point: Point): { index: number; handle: string } | undefined {
     if (selectedIndices().length !== 1) return undefined;
-    const index = selectedIndices()[0]; const element = elements()[index]; if (!element || isElementLocked(element) || element.type === "freehand" || element.type === "group" && (!element.note || element.note.collapsed) && !element.libraryComponent && !element.container) return undefined;
-    if (element.type === "group" && element.libraryComponent?.kind === "diagram-swimlane") for (const handle of swimlaneDividerHandles(element)) {
-      if (Math.hypot(point.x - handle.point.x, point.y - handle.point.y) <= 10 / canvasState().zoom) return { index, handle: `lane-divider:${handle.index}` };
-    }
+    const index = selectedIndices()[0]; const element = elements()[index]; 
+    
     if (element.type === "flowchart") for (const handle of shapeAdjustmentHandles(element)) {
       if (Math.hypot(point.x - handle.x, point.y - handle.y) <= 9 / canvasState().zoom) return { index, handle: `shape:${handle.id}` };
     }
-    const canRotate = element.type !== "group" || !!element.libraryComponent || !!element.container;
+    const canRotate = true;
     const rotation = element.rotation ?? 0;
     const handleBounds = rotation ? elementBounds({ ...element, rotation: 0 } as Element) : elementBounds(element);
     const threshold = 9 / canvasState().zoom;
@@ -5020,106 +2646,6 @@ function App() {
     if (!axes.x) local.x = start.x;
     if (!axes.y) local.y = start.y;
     return rotation ? rotateCanvasPoint(local, center, rotation) : local;
-  }
-
-  function makeGroupResizePreview(group: GroupElement, target: Bounds, kind: "container" | "library"): GroupElement {
-    const source = group.componentBounds ?? elementBounds(group);
-    if (source.w <= 0 || source.h <= 0) return group;
-    const preview = { ...group, componentBounds: target };
-    groupResizePreviewData.set(preview, { original: group, source, target, kind });
-    return preview;
-  }
-
-  function resizeElement(element: Element, handle: string, start: Point, point: Point, lockAspect = false, preview = false): Element {
-    const maxInteractiveSize = 16_384;
-    const axes = resizeHandleAxes(handle);
-    if (element.type === "freehand") return element;
-    if (element.type === "flowchart" && handle.startsWith("shape:")) return adjustShapeAtPoint(element, handle.slice(6) as "shaft" | "head" | "inset", point);
-    if (element.type === "line" || element.type === "arrow") return resizeConnector(element, handle, point);
-    if (handle === "rotate" && element.type === "group" && (element.libraryComponent || element.container)) {
-      const bounds = elementBounds(element); const center = { x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h / 2 };
-      const a = Math.atan2(start.y - center.y, start.x - center.x); const b = Math.atan2(point.y - center.y, point.x - center.x);
-      return { ...element, rotation: (element.rotation ?? 0) + (b - a) * 180 / Math.PI };
-    }
-    if (element.rotation && handle !== "rotate") {
-      const unrotated = { ...element, rotation: 0 } as Element;
-      const base = elementBounds(unrotated); const center = { x: base.x + base.w / 2, y: base.y + base.h / 2 };
-      const localStart = rotateCanvasPoint(start, center, -element.rotation); const localPoint = rotateCanvasPoint(point, center, -element.rotation);
-      const resized = resizeElement(unrotated, handle, localStart, localPoint, lockAspect, false); const next = elementBounds(resized);
-      const anchor = (bounds: Bounds) => ({
-        x: axes.x ? axes.west ? bounds.x + bounds.w : bounds.x : bounds.x + bounds.w / 2,
-        y: axes.y ? axes.north ? bounds.y + bounds.h : bounds.y : bounds.y + bounds.h / 2,
-      });
-      const fixedBefore = rotateCanvasPoint(anchor(base), center, element.rotation);
-      const nextCenter = { x: next.x + next.w / 2, y: next.y + next.h / 2 };
-      const fixedAfter = rotateCanvasPoint(anchor(next), nextCenter, element.rotation);
-      const anchored = moveElement(resized, fixedBefore.x - fixedAfter.x, fixedBefore.y - fixedAfter.y);
-      return { ...anchored, rotation: element.rotation } as Element;
-    }
-    if (element.type === "group" && element.libraryComponent?.kind === "diagram-swimlane" && handle.startsWith("lane-divider:")) return resizeSwimlaneDivider(element, Number(handle.slice("lane-divider:".length)), point.y);
-    if (element.type === "group") {
-      if (element.container && !element.libraryComponent) {
-        if (element.container.lockedSize) return element;
-        const before = elementBounds(element); const dx = point.x - start.x; const dy = point.y - start.y;
-        const resizeAxis = (origin: number, size: number, delta: number, leading: boolean, minimum: number) => {
-          const nextSize = Math.max(minimum, Math.min(maxInteractiveSize, leading ? size - delta : size + delta));
-          return { origin: leading ? origin + size - nextSize : origin, size: nextSize };
-        };
-        const horizontal = axes.x ? resizeAxis(before.x, before.w, dx, axes.west, 25) : { origin: before.x, size: before.w };
-        const vertical = axes.y ? resizeAxis(before.y, before.h, dy, axes.north, 25) : { origin: before.y, size: before.h };
-        const target = { x: horizontal.origin, y: vertical.origin, w: horizontal.size, h: vertical.size };
-        const resizedBounds = lockAspect ? lockAspectResizeBounds(before, target, handle, 25, 25, maxInteractiveSize, maxInteractiveSize) : target;
-        if (preview && !element.rotation && !element.container.autoResize && !element.container.autoLayout && !hasAdaptiveResizeDescendants(element)) return makeGroupResizePreview(element, resizedBounds, "container");
-        return resizeContainerWithChildren(element, resizedBounds);
-      }
-      if (element.libraryComponent) {
-        if (element.libraryComponent.kind === "uml-lifeline" && handle === "s") {
-          const angle = (element.rotation ?? 0) * Math.PI / 180;
-          const localLengthDelta = -(point.x - start.x) * Math.sin(angle) + (point.y - start.y) * Math.cos(angle);
-          return setLibraryLifelineLength(element, libraryLifelineLength(element) + localLengthDelta);
-        }
-        const before = elementBounds(element); let { x, y, w, h } = before; const dx = point.x - start.x; const dy = point.y - start.y;
-        if (axes.west) { x += dx; w -= dx; } else if (axes.x) w += dx;
-        if (axes.north) { y += dy; h -= dy; } else if (axes.y) h += dy;
-        w = Math.max(libraryComponentMinimum(element, "w"), Math.min(maxInteractiveSize, w));
-        h = Math.max(libraryComponentMinimum(element, "h"), Math.min(maxInteractiveSize, h));
-        if (axes.west) x = before.x + before.w - w;
-        if (axes.north) y = before.y + before.h - h;
-        const target = { x, y, w, h };
-        const resizedBounds = lockAspect ? lockAspectResizeBounds(before, target, handle, libraryComponentMinimum(element, "w"), libraryComponentMinimum(element, "h"), maxInteractiveSize, maxInteractiveSize) : target;
-        if (preview && !element.rotation && !element.componentBounds && !element.libraryComponent.kind?.startsWith("viz-") && element.libraryComponent.kind !== "uml-lifeline" && !hasAdaptiveResizeDescendants(element)) return makeGroupResizePreview(element, resizedBounds, "library");
-        return resizeLibraryGroup(element, resizedBounds);
-      }
-      if (!element.note) return element;
-      const before = elementBounds(element); let { x, y, w, h } = before; const dx = point.x - start.x; const dy = point.y - start.y;
-      if (axes.west) { x += dx; w -= dx; } else if (axes.x) w += dx;
-      if (axes.north) { y += dy; h -= dy; } else if (axes.y) h += dy;
-      w = Math.max(180, Math.min(4000, w)); h = Math.max(34, Math.min(maxInteractiveSize, h));
-      if (axes.west) x = before.x + before.w - w;
-      if (axes.north) y = before.y + before.h - h;
-      const next = { x, y, w, h };
-      const rebuilt = buildNoteGroup(next.x, next.y, element.note.kind, element.note.content, { width: next.w, height: next.h, fontSize: element.note.fontSize, title: element.note.title, collapsed: element.note.collapsed, scrollY: element.note.scrollY, checklistItems: element.note.checklist?.items });
-      return { ...rebuilt, ...element, note: rebuilt.note, elements: rebuilt.elements.map((child, index) => element.elements[index]?.id ? { ...child, id: element.elements[index].id } as Element : child) };
-    }
-    if (handle === "rotate") {
-      const bounds = elementBounds(element); const center = { x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h / 2 };
-      const a = Math.atan2(start.y - center.y, start.x - center.x); const b = Math.atan2(point.y - center.y, point.x - center.x);
-      return { ...element, rotation: (element.rotation ?? 0) + (b - a) * 180 / Math.PI };
-    }
-    if (element.type === "text") { const delta = axes.x ? point.x - start.x : point.y - start.y; return { ...element, fontSize: Math.round(Math.max(8, Math.min(160, element.fontSize + delta * 0.3))) }; }
-    const bounds = { x: Math.min(element.x, element.x + element.w), y: Math.min(element.y, element.y + element.h), w: Math.abs(element.w), h: Math.abs(element.h) };
-    const dx = point.x - start.x; const dy = point.y - start.y;
-    const minW = element.type === "schemaTable" ? schemaTableResizeMinimumWidth() : 25;
-    const minH = element.type === "schemaTable" ? schemaTableMinimumHeight(element.columns.length, element.fontSize ?? 12) : 25;
-    const resizeAxis = (origin: number, size: number, delta: number, fromLeadingEdge: boolean, minimum: number) => {
-      const nextSize = Math.max(minimum, Math.min(maxInteractiveSize, fromLeadingEdge ? size - delta : size + delta));
-      return { origin: fromLeadingEdge ? origin + size - nextSize : origin, size: nextSize };
-    };
-    const horizontal = axes.x ? resizeAxis(bounds.x, bounds.w, dx, axes.west, minW) : { origin: bounds.x, size: bounds.w };
-    const vertical = axes.y ? resizeAxis(bounds.y, bounds.h, dy, axes.north, minH) : { origin: bounds.y, size: bounds.h };
-    const requested = { x: horizontal.origin, y: vertical.origin, w: horizontal.size, h: vertical.size };
-    const next = lockAspect && element.type !== "schemaTable" ? lockAspectResizeBounds(bounds, requested, handle, minW, minH, maxInteractiveSize, maxInteractiveSize) : requested;
-    return { ...element, ...next };
   }
 
   function snapResizePoint(element: Element, handle: string, start: Point, point: Point, bypass = false): { point: Point; guides?: CanvasSnapGuides } {
@@ -5186,7 +2712,7 @@ function App() {
     moveOrigin: () => moveOrigin, resizeOrigin: () => resizeOrigin,
     hoveredIndex, boardLocked, tool, attachmentHint, marquee,
     tileCacheKey: () => `${theme()}|${canvasAssetRevision()}|${currentLayers().map(layer => `${layer.id}:${layer.hidden ? 1 : 0}`).join(",")}`, tileCacheAllowed: () => !textDraft() && !noteEditor() && !resizeOrigin && !labelMoveOrigin,
-    laserTrail, laserThickness, preview, simulationTokenId: () => bpmnSimulationIndex() >= 0 ? bpmnSimulationSteps()[bpmnSimulationIndex()]?.elementId : undefined, currentPoints: () => currentPoints,
+    laserTrail, laserThickness, preview, currentPoints: () => currentPoints,
     lineStyle, edgeStyle, cornerRadius, fillEnabled, fillColor, fillOpacity,
     defaultLineStartHead, defaultLineEndHead, defaultStartHead, defaultEndHead, defaultForkUpperHead, defaultForkLowerHead,
     drawElement, drawLaserStroke, connectorForView, connectorMayIntersect, connectorHandles, resolveDraggedConnector, intersectsBounds,
@@ -5215,11 +2741,12 @@ function App() {
     drawScene: (ctx, width, height, dpr, selection, strokePreview = true) => drawScene(ctx, width, height, dpr, selection, false, undefined, undefined, true, strokePreview),
   });
   const scheduleCanvasRender = canvasRenderScheduler.schedule;
-  const onChartEngineReady = () => { setCanvasAssetRevision(version => version + 1); scheduleCanvasRender(); };
   onCleanup(canvasRenderScheduler.dispose);
-  onCleanup(stopBpmnSimulation);
-  createEffect(() => { workspaceArea(); activePath(); elements(); pages(); canvasState(); preview(); bpmnSimulationIndex(); bpmnSimulationSteps(); laserTrail(); laserColor(); laserThickness(); laserRainbow(); laserFadeDuration(); attachmentHint(); tool(); textDraft(); selectedIndices(); hoveredIndex(); showGrid(); whiteboardStyle(); marquee(); theme(); boardColor(); boardColorFollowsTheme(); fillOpacity(); fillEnabled(); fillColor(); lineStyle(); edgeStyle(); cornerRadius(); defaultLineStartHead(); defaultLineEndHead(); defaultStartHead(); defaultEndHead(); defaultForkUpperHead(); defaultForkLowerHead(); boardLocked(); scheduleCanvasRender(); });
+  
   onMount(() => {
+    const updateSystemTheme = (event: MediaQueryListEvent) => setSystemColorScheme(event.matches ? "dark" : "light");
+    systemThemeMedia.addEventListener("change", updateSystemTheme);
+    onCleanup(() => systemThemeMedia.removeEventListener("change", updateSystemTheme));
     void getVersion().then(setAppVersion).catch(() => setAppVersion("Unavailable"));
     const timer = window.setTimeout(() => void checkForUpdates(true), 4000);
     onCleanup(() => window.clearTimeout(timer));
@@ -5238,7 +2765,7 @@ function App() {
     const target = event.currentTarget as HTMLCanvasElement;
     const bounds = target.getBoundingClientRect(); const px = event.clientX - bounds.left; const py = event.clientY - bounds.top;
     const world = { x: (px - canvasState().panX) / canvasState().zoom, y: (py - canvasState().panY) / canvasState().zoom };
-    if (scrollPrototypeFrame(event, world)) return;
+    
     const delta = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * 16 : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? event.deltaY * target.clientHeight : event.deltaY;
     if (!event.ctrlKey && delta) {
       const index = hitTest(groupEditPointToScope(world)); const item = index === undefined ? undefined : elements()[index];
@@ -5273,7 +2800,6 @@ function App() {
     const retained = new Set<string>();
     const visit = (children: Element[]) => { for (const child of children) { if (child.type === "image") retained.add(child.dataUrl); else if (child.type === "group") visit(child.elements); } };
     visit(items);
-    preloadComponentArtwork(items, () => { setCanvasAssetRevision(version => version + 1); scheduleCanvasRender(); });
     for (const key of imageCache.keys()) if (!retained.has(key)) imageCache.delete(key);
     for (const key of retained) if (!imageCache.has(key)) { const image = new Image(); image.onload = () => { if (imageCache.get(key) === image) { setCanvasAssetRevision(version => version + 1); scheduleCanvasRender(); } }; image.src = key; imageCache.set(key, image); }
   });
@@ -5282,25 +2808,6 @@ function App() {
     const resize = new ResizeObserver(() => { setHistoryVersion((version) => version + 1); });
     resize.observe(canvasWrap);
     onCleanup(() => resize.disconnect());
-  });
-
-  createEffect(() => {
-    if (syncConflict() || recoveryPrompt()) { setExportOptionsOpen(false); setPageDialog(undefined); setRenameFileOpen(false); setSchemaDialog(false); setMermaidDialog(false); setWebEmbedDialog(false); setShowClearConfirm(false); setContextMenu(undefined); closeToolOptions(); if (menu) menu.open = false; if (viewMenu) viewMenu.open = false; }
-  });
-  createEffect(() => {
-    const open = pageDialog() || renameFileOpen() || schemaDialog() || validationOpen() || objectSearchOpen() || outlineOpen() || mermaidDialog() || webEmbedDialog() || exportOptionsOpen() || showClearConfirm() || recoveryPrompt() || syncConflict() || helpOpen() || (isWindowsPlatform() && shortcutDialogOpen());
-    if (!open) return;
-    const previous = document.activeElement as HTMLElement | null;
-    const frame = requestAnimationFrame(() => { const dialog = document.querySelector<HTMLElement>("[aria-modal='true']"); (dialog?.querySelector<HTMLElement>("[autofocus], input, button") ?? dialog)?.focus(); });
-    const trap = (event: KeyboardEvent) => {
-      if (event.key !== "Tab") return;
-      const dialog = document.querySelector<HTMLElement>("[aria-modal='true']"); const controls = [...dialog?.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex='0']") ?? []];
-      if (!controls.length) return; const first = controls[0]; const last = controls[controls.length - 1];
-      if (event.shiftKey && (document.activeElement === first || !dialog?.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && (document.activeElement === last || !dialog?.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
-    };
-    document.addEventListener("keydown", trap, true);
-    onCleanup(() => { cancelAnimationFrame(frame); document.removeEventListener("keydown", trap, true); if (previous?.isConnected) previous.focus(); });
   });
 
   onMount(() => {
@@ -5340,19 +2847,18 @@ function App() {
         if (presentationMode()) { event.preventDefault(); void togglePresentationMode(false); return; }
         if (windowsFullscreenMode()) { event.preventDefault(); void toggleWindowsFullscreen(false); return; }
         if (noteEditor()) { event.preventDefault(); saveNoteEditor(); if (isWindowsPlatform()) { setTool("select"); setStyleMenuMode("quick"); } return; }
-        if (schemaDialog()) { event.preventDefault(); setSchemaDialog(false); return; }
-        if (validationOpen()) { event.preventDefault(); setValidationOpen(false); return; }
+        
+        
         if (objectSearchOpen()) { event.preventDefault(); setObjectSearchOpen(false); return; }
         if (outlineOpen()) { event.preventDefault(); setOutlineOpen(false); return; }
-        if (mermaidDialog()) { event.preventDefault(); setMermaidDialog(false); return; }
-        if (diagramCodeExportOpen()) { event.preventDefault(); setDiagramCodeExportOpen(false); return; }
+        
+        
         if (webEmbedDialog()) { event.preventDefault(); setWebEmbedDialog(false); return; }
         if (renameFileOpen()) { event.preventDefault(); setRenameFileOpen(false); return; }
         if (pageDialog()) { event.preventDefault(); setPageDialog(undefined); return; }
         if (helpOpen()) { event.preventDefault(); setHelpOpen(false); return; }
         if (contextMenu()) { event.preventDefault(); setContextMenu(undefined); return; }
-        if (componentLibraryOpen()) { event.preventDefault(); setComponentLibraryOpen(false); return; }
-        if (canvasOptionsOpen()) { setCanvasOptionsOpen(false); return; }
+        
         if (openToolOptions()) { closeToolOptions(); return; }
         if (toolbarOrganizerOpen()) { event.preventDefault(); setToolbarOrganizerOpen(false); return; }
         if (measureMode()) { event.preventDefault(); toggleMeasureMode(); return; }
@@ -5362,27 +2868,23 @@ function App() {
         if (recoveryPrompt() || syncConflict()) return;
         if (textDraft()) commitTextDraft();
         if (groupEditPath().length) { event.preventDefault(); exitGroupEditingTo(groupEditPath().length - 1); return; }
-        event.preventDefault(); setTool(readOnlyView() ? "laser" : isWindowsPlatform() ? "select" : "pan"); if (isWindowsPlatform() && !readOnlyView()) setStyleMenuMode("quick"); setQuickStylePopover(undefined); setSelectedIndices([]); setHoveredIndex(undefined); setMarquee(undefined); marqueeOrigin = undefined; resizeOrigin = undefined; moveOrigin = undefined; labelMoveOrigin = undefined; libraryControlOrigin = undefined; setPreview(undefined); drawing = false; setSpaceDown(false); setIsPanning(false); panOrigin = undefined;
+        event.preventDefault(); setTool(readOnlyView() ? "laser" : isWindowsPlatform() ? "select" : "pan"); if (isWindowsPlatform() && !readOnlyView()) setStyleMenuMode("quick"); setQuickStylePopover(undefined); setSelectedIndices([]); setHoveredIndex(undefined); setMarquee(undefined); marqueeOrigin = undefined; resizeOrigin = undefined; moveOrigin = undefined; labelMoveOrigin = undefined; setPreview(undefined); drawing = false; setSpaceDown(false); setIsPanning(false); panOrigin = undefined;
         if (menu) menu.open = false; if (viewMenu) viewMenu.open = false; return;
       }
       if (event.key === "F1") { event.preventDefault(); setHelpOpen(false); setShortcutDialogOpen(true); return; }
-      if (recoveryPrompt() || syncConflict() || exportOptionsOpen() || showClearConfirm() || pageDialog() || renameFileOpen() || schemaDialog() || validationOpen() || objectSearchOpen() || outlineOpen() || mermaidDialog() || webEmbedDialog() || noteEditor() || contextMenu()) return;
+      if (recoveryPrompt() || syncConflict() || exportOptionsOpen() || showClearConfirm() || pageDialog() || renameFileOpen() || objectSearchOpen() || outlineOpen() || webEmbedDialog() || noteEditor() || contextMenu()) return;
       if (event.target instanceof HTMLElement && event.target.closest("details[open], .tool-options")) return;
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || (event.target instanceof HTMLElement && event.target.isContentEditable)) return;
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f" && activePath() && isCanvasWorkspace()) { event.preventDefault(); openObjectSearch(); return; }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f" && activePath()) { event.preventDefault(); openObjectSearch(); return; }
       const typingTarget = event.target instanceof HTMLElement && (event.target.isContentEditable || !!event.target.closest("input, textarea, select"));
-      if (event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey && !typingTarget && activePath() && isCanvasWorkspace()) {
+      if (event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey && !typingTarget && activePath()) {
         if (event.code === "KeyO") { event.preventDefault(); openDocumentOutline(); return; }
         if (event.code === "KeyF") { event.preventDefault(); setNavigatorOpen(value => !value); return; }
         if (event.code === "KeyP") { event.preventDefault(); setShowPressureCurve(v => !v); return; }
         const digit = /^Digit([1-9])$/.exec(event.code); if (digit) { event.preventDefault(); jumpToBookmarkNumber(Number(digit[1])); return; }
       }
-      if (!typingTarget && !event.ctrlKey && !event.metaKey && !event.altKey && (event.key === "Tab" || event.key === "Enter") && activePath() && isCanvasWorkspace() && !readOnlyView() && !boardLocked() && selectedIndices().length === 1 && isMindMapNode(elements()[selectedIndices()[0]])) {
-        event.preventDefault();
-        if (event.key === "Tab" && event.shiftKey) selectMindMapParent(); else addMindMapIdea(event.key === "Tab" ? "child" : "sibling");
-        return;
-      }
-      if (event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey && !typingTarget && activePath() && isCanvasWorkspace() && (event.key === "PageDown" || event.key === "PageUp")) { event.preventDefault(); stepFrame(event.key === "PageDown" ? 1 : -1); return; }
+      
+      if (event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey && !typingTarget && activePath() && (event.key === "PageDown" || event.key === "PageUp")) { event.preventDefault(); stepFrame(event.key === "PageDown" ? 1 : -1); return; }
       if (isWindowsPlatform()) {
         const matched = WINDOWS_SHORTCUTS.find(item => shortcuts()[item.id].some(binding => matchesWindowsShortcut(event, binding)));
         if (matched) { event.preventDefault(); runWindowsShortcut(matched.id); return; }
@@ -5390,7 +2892,6 @@ function App() {
         if (reassignedDefault) { event.preventDefault(); return; }
         if (presentationMode() && (event.key === "ArrowRight" || event.key === "ArrowLeft")) { event.preventDefault(); changePresentationPage(event.key === "ArrowRight" ? 1 : -1); return; }
       }
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s" && workspaceArea() === "planning") { event.preventDefault(); void savePlanningDocument(); return; }
       if (!activePath()) return;
       if (readOnlyView()) {
         const key = event.key.toLowerCase();
@@ -5425,7 +2926,7 @@ function App() {
       if (key === "v") activateTool("select"); else if (key === "p") activateTool("pen"); else if (key === "y") activateTool("laser"); else if (key === "r") activateTool("rectangle"); else if (key === "c" || key === "o") activateTool("circle"); else if (key === "d") activateTool("diamond"); else if (key === "n") activateTool("triangle"); else if (key === "l") activateTool("line"); else if (key === "a") activateTool("arrow"); else if (key === "f") activateTool("flowchart"); else if (key === "t") activateTool("text"); else if (key === "b") activateTool("bucket"); else if (key === "e") activateTool("eraser"); else if (key === "x") activateTool("crop");
       else if (key === "delete" || key === "backspace") { event.preventDefault(); deleteSelected(); }
     };
-    const clipboardAllowed = (target: EventTarget | null) => !readOnlyView() && activePath() && !pageDialog() && !schemaDialog() && !validationOpen() && !objectSearchOpen() && !outlineOpen() && !mermaidDialog() && !webEmbedDialog() && !exportOptionsOpen() && !showClearConfirm() && !recoveryPrompt() && !syncConflict() && !noteEditor() && !(target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea")));
+    const clipboardAllowed = (target: EventTarget | null) => !readOnlyView() && activePath() && !pageDialog() && !objectSearchOpen() && !outlineOpen() && !webEmbedDialog() && !exportOptionsOpen() && !showClearConfirm() && !recoveryPrompt() && !syncConflict() && !noteEditor() && !(target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea")));
     const copy = (event: ClipboardEvent) => { if (!clipboardAllowed(event.target) || !selectedElements().length) return; event.preventDefault(); event.clipboardData?.setData("text/plain", clipboardPayload()); clipboardItems = copyElements(selectedElements(), 0, 0); addToClipboard(clipboardItems); };
     const paste = (event: ClipboardEvent) => {
       if (!clipboardAllowed(event.target) || boardLocked()) return;
@@ -5440,7 +2941,7 @@ function App() {
     const keyUp = (event: KeyboardEvent) => { if (event.code === "Space") setSpaceDown(false); };
     let lastMouseShortcut: { binding: string; at: number } | undefined;
     const runMouseShortcut = (event: MouseEvent, allowAction: boolean) => {
-      if (!isWindowsPlatform() || shortcutDialogOpen() || recoveryPrompt() || syncConflict() || helpOpen() || pageDialog() || renameFileOpen() || schemaDialog() || validationOpen() || objectSearchOpen() || outlineOpen() || mermaidDialog() || webEmbedDialog() || exportOptionsOpen() || showClearConfirm() || noteEditor()) return;
+      if (!isWindowsPlatform() || shortcutDialogOpen() || recoveryPrompt() || syncConflict() || helpOpen() || pageDialog() || renameFileOpen() || objectSearchOpen() || outlineOpen() || webEmbedDialog() || exportOptionsOpen() || showClearConfirm() || noteEditor()) return;
       if (event instanceof PointerEvent && event.pointerType !== "mouse") return;
       const binding = shortcutFromMouseEvent(event);
       if (!binding) return;
@@ -5465,39 +2966,33 @@ function App() {
     const outsideClick = (event: PointerEvent) => {
       const target = event.target instanceof Element ? event.target : null;
       document.querySelectorAll<HTMLDetailsElement>(OPEN_POPOVER_DETAILS_SELECTOR).forEach(detail => { if (!detail.contains(event.target as Node)) detail.open = false; });
-      if (!target?.closest(".component-library-family, .component-library-panel")) setComponentLibraryOpen(false);
       if (!target?.closest(".tool-family")) closeToolOptions();
       if (!target?.closest(".more-tools-family")) setMoreToolsOpen(false);
-      if (!target?.closest(".canvas-options-family")) setCanvasOptionsOpen(false);
       if (!target?.closest(".quick-style-panel")) setQuickStylePopover(undefined);
       if (!target?.closest(".canvas-context-menu")) setContextMenu(undefined);
-      if (textDraft() && target && !target.closest(".canvas-text-editor, .style-pane, .design-toolbar, .drawing-canvas")) commitTextDraft();
+      if (textDraft() && target && !target.closest(".canvas-text-editor, .style-pane, .drawing-canvas")) commitTextDraft();
       if (menu?.open && !menu.contains(event.target as Node)) menu.open = false;
       if (viewMenu?.open && !viewMenu.contains(event.target as Node)) viewMenu.open = false;
     };
-    const closeMenuOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") { setQuickStylePopover(undefined); setToolbarOrganizerOpen(false); setMoreToolsOpen(false); if (menu?.open) menu.open = false; if (viewMenu?.open) viewMenu.open = false; if (helpMenu?.open) helpMenu.open = false; if (appSettingsMenu?.open) appSettingsMenu.open = false; } };
+    const closeMenuOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") { setQuickStylePopover(undefined); setToolbarOrganizerOpen(false); setMoreToolsOpen(false); document.querySelectorAll<HTMLDetailsElement>(OPEN_POPOVER_DETAILS_SELECTOR).forEach(detail => detail.open = false); } };
     let closeInProgress = false;
     let unlistenClose: (() => void) | undefined;
     if (isTauri()) {
       try {
         const nativeWindow = getCurrentWindow();
         void nativeWindow.onCloseRequested(async (event) => {
-          if (canvasRunMode()) toggleCanvasRunMode();
-          const planningNeedsSave = planningDirty() || planningSaving();
-          if (!dirty() && !textDraft() && !saving() && !planningNeedsSave) return;
+          if (!dirty() && !textDraft() && !saving()) return;
           event.preventDefault();
           if (closeInProgress) return;
           closeInProgress = true;
           try {
             if (textDraft()) commitTextDraft();
             persistRecovery();
-            while (docController.isSaveInFlight() || planningSaving()) await new Promise<void>((resolve) => window.setTimeout(resolve, 30));
+            while (docController.isSaveInFlight()) await new Promise<void>((resolve) => window.setTimeout(resolve, 30));
             const path = activePath();
             if (path && dirty() && !syncConflict()) await saveToPath(path);
             if (textDraft()) commitTextDraft();
             if (dirty() || syncConflict()) persistRecovery();
-            if (planningDirty() && !await savePlanningDocument()) { closeInProgress = false; return; }
-            if (planningDirty()) { closeInProgress = false; return; }
             // The original close request was prevented while the async save ran.
             // Remove this listener before requesting close again so it cannot
             // intercept its own retry. Recovery data has already been persisted
@@ -5517,8 +3012,8 @@ function App() {
     let autosaveTimer: number | undefined;
     const scheduleAutosave = () => {
       autosaveTimer = window.setTimeout(() => {
-        if (!canvasRunMode() && textDraft() && !recoveryPrompt() && !syncConflict()) persistRecovery();
-        if (!canvasRunMode() && activePath() && dirty() && !documentBusy() && !recoveryPrompt() && !textDraft() && !drawing && !panOrigin && !resizeOrigin && !moveOrigin && !labelMoveOrigin) {
+        if (textDraft() && !recoveryPrompt() && !syncConflict()) persistRecovery();
+        if (activePath() && dirty() && !documentBusy() && !recoveryPrompt() && !textDraft() && !drawing && !panOrigin && !resizeOrigin && !moveOrigin && !labelMoveOrigin) {
           persistRecovery();
           if (!syncConflict() && !docController.isSaveInFlight()) void saveToPath(activePath()!);
         }
@@ -5534,20 +3029,7 @@ function App() {
   function setThemePreference(value: Theme) {
     setThemeMode(value);
     writeThemePreference(value);
-    applyTheme(value);
-    if (value === "custom") {
-      applyCustomTokens(customThemeTokens());
-    } else {
-      clearCustomTokens();
-    }
-  }
-
-  function setCustomThemeToken(key: keyof CustomThemeTokens, color: string) {
-    if (!/^#[\da-f]{6}$/i.test(color)) return;
-    const tokens = { ...customThemeTokens(), [key]: color };
-    setCustomThemeTokens(tokens);
-    writeCustomTokens(tokens);
-    if (themeMode() === "custom") applyCustomTokens(tokens);
+    applyTheme(value, systemColorScheme());
   }
 
   function setAccentPreference(value: string) {
@@ -5607,18 +3089,6 @@ function App() {
     setWhiteboardStyle(style);
     try { localStorage.setItem("sketchdraw-whiteboard-style", style); } catch { /* The style remains active for this session. */ }
   }
-  function setSnapMovesToPixel(enabled: boolean) {
-    setSnapMovesToPixelValue(enabled);
-    try { localStorage.setItem("sketchdraw-snap-moves-to-pixel", String(enabled)); localStorage.removeItem("sketchdraw-snap-moves-to-ten"); } catch { /* The setting still applies for this session. */ }
-  }
-  function setLaserPreference(key: string, value: string) {
-    if (key === "color" && !/^#[\da-f]{6}$/i.test(value)) return;
-    try { localStorage.setItem(`sketchdraw-laser-${key}`, value); } catch { /* Laser settings remain active for this session. */ }
-    if (key === "color") setLaserColor(value);
-    if (key === "thickness") setLaserThickness(Math.max(1, Math.min(24, Number(value) || 5)));
-    if (key === "fade") setLaserFadeDuration(Math.max(250, Math.min(5000, Number(value) || 1100)));
-    if (key === "rainbow") setLaserRainbow(value === "true");
-  }
   const toolbarInk = () => {
     if (toolbarColorChoice() === "auto") return "var(--theme-text-primary)";
     const value = toolbarColor().slice(1);
@@ -5655,31 +3125,15 @@ function App() {
   }
 
   function applySnapshot(snapshot: SketchFile, path: string, rawText: string) {
-    finishLibraryTextEdit();
     setGroupEditPath([]);
-    canvasHistory.clearAll(); setTextDraft(undefined); setNoteEditor(undefined); setContextMenu(undefined); setLayerPanelOpen(false); setQuickStylePopover(undefined); setCanvasOptionsOpen(false);  setComponentLibraryOpen(false); closeToolOptions(); setPreview(undefined); setMarquee(undefined); drawing = false; moveOrigin = undefined; resizeOrigin = undefined;
-    let upgradedComponents = false;
-    const pages = snapshot.pages.map(page => ({ ...page, elements: page.elements.map(element => {
-      if (element.type !== "group") return element;
-      const upgraded = upgradeLegacyLibraryComponent(element);
-      if (!upgraded) return element;
-      upgradedComponents = true;
-      return upgraded;
-    }) }));
-    const migratedNotes = planningSession.importLegacyFromSketch({
-      path,
-      quickNotes: snapshot.library?.quickNotes ?? [],
-    });
-    const planningCleanSync = planningSession.removeLegacySyncMetadata(snapshot.windowsSync);
-    const library = snapshot.library ? { ...snapshot.library, quickNotes: [] } : snapshot.library;
-    const migratedSnapshot = { ...snapshot, pages, windowsSync: planningCleanSync, ...(library ? { library } : {}) };
-    const syncMeta = documentSnapshotCoordinator.initializeMetadata(migratedSnapshot, planningCleanSync ?? createWindowsSyncMetadata());
-    const preparedSnapshot = { ...migratedSnapshot, windowsSync: syncMeta };
+    canvasHistory.clearAll(); setTextDraft(undefined); setNoteEditor(undefined); setContextMenu(undefined); setLayerPanelOpen(false); setQuickStylePopover(undefined);  closeToolOptions(); setPreview(undefined); setMarquee(undefined); drawing = false; moveOrigin = undefined; resizeOrigin = undefined;
+    const syncMeta = documentSnapshotCoordinator.initializeMetadata(snapshot, snapshot.windowsSync ?? createWindowsSyncMetadata());
+    const preparedSnapshot = { ...snapshot, windowsSync: syncMeta };
     const currentPage = documentSession.activate(preparedSnapshot, path);
     setElements(currentPage.elements); setCanvasState({ ...currentPage.canvasState });
     setBoardColor(currentPage.canvasState.backgroundColor); setBoardColorFollowsTheme(currentPage.canvasState.boardColorFollowsTheme ?? false);
     documentSnapshotCoordinator.seed(preparedSnapshot);
-    rememberFile(path); setDirty(!snapshot.windowsSync || migratedNotes || upgradedComponents); setSelectedIndices([]); setHoveredIndex(undefined); setBoardLocked(false); docController.setBaselineRaw(rawText);
+    rememberFile(path); setDirty(!snapshot.windowsSync); setSelectedIndices([]); setHoveredIndex(undefined); setBoardLocked(false); docController.setBaselineRaw(rawText);
     setError("");
   }
 
@@ -5706,101 +3160,15 @@ function App() {
     await docController.reloadConflict();
   }
   async function saveToPath(path: string, duringDocumentTransition = false) {
-    finishLibraryTextEdit();
-    if (canvasRunMode()) return;
-    if (legacyMigrationPath()) return;
     if (documentBusy() && !duringDocumentTransition) return;
-    if (planningNeedsExtraction()) {
-      const migrated = legacyPlanningPending();
-      if (migrated) {
-        if (!await planningSession.saveLegacyCopy(migrated)) return;
-      } else if (planningDirty() && !planningPath()) {
-        if (!await savePlanningAs()) return;
-      }
-    }
     await docController.save(path);
   }
-
-  async function acceptLegacyRefactor() {
-    const path = legacyMigrationPath();
-    if (!path || path !== activePath() || nativeBusy() || documentBusy() || recoveryPrompt() || syncConflict()) return;
-    setNativeBusy(true);
-    planningSession.discardLegacyFromSketch(path);
-    setLegacyLibraryData(createLegacyLibraryData());
-    setDirty(true);
-    await docController.save(path);
-    if (!dirty() && !syncConflict()) {
-      setLegacyMigrationPath(undefined);
-    } else if (syncConflict()) setLegacyMigrationPath(undefined);
-    setNativeBusy(false);
-  }
-
-  async function declineLegacyRefactor() {
-    const path = legacyMigrationPath();
-    if (!path || path !== activePath() || documentBusy()) return;
-    if (!await docController.closeWithoutSaving()) return;
-    planningSession.discardLegacyFromSketch(path);
-    setWorkspaceArea("canvas");
-  }
-
-  async function savePlanningAs() {
-    const previousPath = planningPath();
-    const saved = await planningSession.saveAs();
-    if (saved) trackOpenPlanningPath(planningPath(), previousPath);
-    return saved;
-  }
-  async function savePlanningDocument() { return planningSession.save(); }
   async function saveCurrentWorkspace() {
-    if (canvasRunMode()) return;
-    if (workspaceArea() === "planning") return savePlanningDocument();
     if (activePath()) return saveToPath(activePath()!);
     return saveAs();
   }
-  async function openPlanningFile() {
-    if (documentBusy()) return;
-    if (await planningSession.openPicker()) { trackOpenPlanningPath(); setWorkspaceArea("planning"); }
-  }
-  async function createPlanningFromHome() {
-    if (documentBusy()) return;
-    if (await planningSession.create()) { trackOpenPlanningPath(); setWorkspaceArea("planning"); }
-  }
-  async function openRecentPlan(path: string) {
-    if (normalizeFileUri(path).toLowerCase() === normalizeFileUri(planningPath() ?? "").toLowerCase()) { setWorkspaceArea("planning"); return; }
-    if (await planningSession.load(path)) { trackOpenPlanningPath(); setWorkspaceArea("planning"); }
-  }
-  function trackOpenPlanningPath(path = planningPath(), replacedPath?: string) {
-    if (!isWindowsPlatform() || !path) return;
-    const key = normalizeFileUri(path).toLowerCase();
-    const replacedKey = replacedPath ? normalizeFileUri(replacedPath).toLowerCase() : undefined;
-    setOpenPlanningPaths(paths => {
-      const retained = replacedKey ? paths.filter(item => normalizeFileUri(item).toLowerCase() !== replacedKey) : paths;
-      return retained.some(item => normalizeFileUri(item).toLowerCase() === key) ? retained : [...retained, path];
-    });
-  }
-  async function closePlanningTab(path: string) {
-    if (!isWindowsPlatform()) return;
-    const key = normalizeFileUri(path).toLowerCase();
-    const remaining = openPlanningPaths().filter(item => normalizeFileUri(item).toLowerCase() !== key);
-    const currentKey = normalizeFileUri(planningPath() ?? "").toLowerCase();
-    if (key !== currentKey) { setOpenPlanningPaths(remaining); return; }
-    if (remaining.length) {
-      if (await planningSession.load(remaining[0])) setOpenPlanningPaths(remaining);
-      return;
-    }
-    if (await planningSession.close()) setOpenPlanningPaths(remaining);
-  }
-  async function addPlansToOverview() {
-    try {
-      const paths = await choosePlanningDocuments();
-      for (const path of paths) planningSession.remember(path);
-      if (!paths.length) return;
-      setError("");
-    } catch (cause) { setError(`Could not add Planning files: ${String(cause)}`); }
-  }
 
   async function saveAs() {
-    if (legacyMigrationPath()) return;
-    if (workspaceArea() === "planning") { await savePlanningAs(); return; }
     if (!activePath()) { await createFile(); return; }
     if (nativeBusy() || documentBusy()) return;
     setNativeBusy(true);
@@ -5916,19 +3284,19 @@ function App() {
   }
 
   function resetDocumentSession() {
-    if (canvasRunMode()) toggleCanvasRunMode();
+    
     setGroupEditPath([]); canvasHistory.clearAll();
     setElements([]); setCanvasState(emptyCanvas());
     documentSession.reset();
     setBoardColor("#ffffff"); setBoardColorFollowsTheme(true); setSelectedIndices([]); setHoveredIndex(undefined); setBoardLocked(false);
     setTextDraft(undefined); setPreview(undefined); setMarquee(undefined); setContextMenu(undefined); setLayerPanelOpen(false); documentSnapshotCoordinator.reset(); setOpenSketchPaths([]);
-    setRecoveryPrompt(undefined); setLegacyMigrationPath(undefined); setSyncConflict(undefined);
+    setRecoveryPrompt(undefined); setSyncConflict(undefined);
     setTool("pen"); setToolBarOpen(true);
   }
 
   const docController = createDocumentController({
     activePath, setActivePath,
-    dirty: () => dirty() && !canvasRunMode(), setDirty,
+    dirty: () => dirty(), setDirty,
     readOnly: readOnlyView, setReadOnly: setReadOnlyView,
     documentBusy, setDocumentBusy, setSaving, setSavedAt, setError,
     recoveryPrompt, setRecoveryPrompt, syncConflict, setSyncConflict,
@@ -5944,53 +3312,16 @@ function App() {
       if (viewOnly) { setTool("laser"); setSelectedIndices([]); setToolBarOpen(true); }
       else if (tool() === "laser") setTool("pen");
     },
-    onMigrationRequired(path) { setLegacyMigrationPath(path); setDirty(false); },
     restoreOpenedView: restoreOpenedViewAt100,
-    canCheckForUpdates: () => !document.hidden && !documentBusy() && !recoveryPrompt() && !legacyMigrationPath() && !docController.isSaveInFlight() && !drawing && !panOrigin && !moveOrigin && !resizeOrigin && !labelMoveOrigin && !textDraft(),
+    canCheckForUpdates: () => !document.hidden && !documentBusy() && !recoveryPrompt() && !docController.isSaveInFlight() && !drawing && !panOrigin && !moveOrigin && !resizeOrigin && !labelMoveOrigin && !textDraft(),
     shouldKeepDocumentDirtyAfterUpdate: remote => isWindowsPlatform() && !remote.windowsSync,
     normalizePath: normalizeFileUri,
     isSketchPath,
   });
 
-  async function exportRetiredLibraryArchive() {
-    const path = activePath();
-    const library = legacyLibraryData();
-    if (!path || readOnlyView() || !hasRetiredLibraryData(library)) return;
-    setNativeBusy(true);
-    setError("");
-    try {
-      const contents = createRetiredLibraryArchive(library);
-      const target = await save({
-        title: "Export retired Library data",
-        defaultPath: "SketchDraw-Library-Archive.json",
-        filters: [{ name: "JSON archive", extensions: ["json"] }],
-      });
-      if (!target) return;
-      await writeTextFile(target.toLowerCase().endsWith(".json") ? target : `${target}.json`, contents);
-
-      setLegacyLibraryData(current => clearRetiredLibraryData(current));
-      setDirty(true);
-      await docController.save(path);
-      if (dirty()) {
-        const saveError = error();
-        setError(syncConflict()
-          ? "The Library archive was exported. Resolve the sketch's sync conflict before removing its archived copy."
-          : saveError
-            ? `The Library archive was exported, but the sketch could not be updated. ${saveError}`
-            : "The Library archive was exported. The sketch still needs to be saved to remove its archived copy.");
-      } else {
-        setError("");
-      }
-    } catch (cause) {
-      setError(`Could not export retired Library data: ${String(cause)}`);
-    } finally {
-      setNativeBusy(false);
-    }
-  }
-
   async function closeFile() {
     if (!activePath() || documentBusy()) return;
-    finishLibraryTextEdit();
+    
     if (isWindowsPlatform() && openSketchPaths().length > 1) { await closeSketchTab(activePath()!); return; }
     await docController.close();
   }
@@ -6007,13 +3338,12 @@ function App() {
   }
 
   async function loadFile(path: string, viewOnly = false) {
-    if (legacyMigrationPath()) return;
-    finishLibraryTextEdit();
+    
+    
     let openReadOnly = viewOnly;
     setError("");
     const opened = await docController.open(path, openReadOnly);
     if (opened) {
-      setWorkspaceArea("canvas");
       try { const cards = readSpatialLayout(); const name = path.split(/[\\/]/).pop() ?? path; const card = addFileCard(name, path, cards); if (!cards.find(c => c.path === path)) writeSpatialLayout([...cards, card]); else writeSpatialLayout(cards); } catch { /* spatial browser is optional */ }
     }
     if (!opened && isMissingFileError(error())) forgetRecentFile(path);
@@ -6066,7 +3396,7 @@ function App() {
   }
 
   function runWindowsShortcut(id: WindowsShortcutId) {
-    if (isCanvasWorkspace() && readOnlyView() && !["commandPalette", "openSketch", "fitDrawing", "fitSelection", "resetZoom", "presentation", "measureTool", "cycleSelectionPrevious", "cycleSelectionNext"].includes(id)) return;
+    if (readOnlyView() && !["commandPalette", "openSketch", "fitDrawing", "fitSelection", "resetZoom", "presentation", "measureTool", "cycleSelectionPrevious", "cycleSelectionNext"].includes(id)) return;
     switch (id) {
       case "commandPalette": setCommandPaletteOpen(true); break;
       case "newSketch": void createFile(); break;
@@ -6167,7 +3497,7 @@ function App() {
   }
 
   async function openFile() {
-    if (legacyMigrationPath() || nativeBusy() || documentBusy()) return;
+    if (nativeBusy() || documentBusy()) return;
     setNativeBusy(true);
     try {
       const selected = await chooseSketchDocument();
@@ -6177,7 +3507,7 @@ function App() {
   }
 
   async function openFileAsView() {
-    if (legacyMigrationPath() || nativeBusy() || documentBusy()) return;
+    if (nativeBusy() || documentBusy()) return;
     setNativeBusy(true);
     try {
       const selected = await chooseSketchDocument();
@@ -6277,17 +3607,7 @@ function App() {
       const width = Math.max(1, Math.min(6000, Number.parseFloat(root.getAttribute("width") ?? "") || (viewBox?.[2] ?? 800)));
       const height = Math.max(1, Math.min(6000, Number.parseFloat(root.getAttribute("height") ?? "") || (viewBox?.[3] ?? 600)));
       root.setAttribute("width", String(width)); root.setAttribute("height", String(height));
-      const vectorWidth = Math.max(1, viewBox?.[2] ?? width); const vectorHeight = Math.max(1, viewBox?.[3] ?? height);
-      const vectorScale = Math.min(1, 700 / vectorWidth, 700 / vectorHeight); const renderWidth = vectorWidth * vectorScale; const renderHeight = vectorHeight * vectorScale;
-      const viewport = canvas.getBoundingClientRect(); const camera = canvasState();
-      const center = { x: (viewport.width / 2 - camera.panX) / camera.zoom, y: (viewport.height / 2 - camera.panY) / camera.zoom };
-      const worldOrigin = { x: center.x - renderWidth / 2 - (viewBox?.[0] ?? 0) * vectorScale, y: center.y - renderHeight / 2 - (viewBox?.[1] ?? 0) * vectorScale };
-      const vectorItems = svgPrimitivesToElements(root as unknown as SVGSVGElement, worldOrigin, vectorScale);
-      if (vectorItems) {
-        const group: GroupElement = { type: "group", id: crypto.randomUUID(), elements: vectorItems };
-        const index = elements().length; pushUndo(cloneElements(elements())); setElements(items => [...items, group]); setSelectedIndices([index]); setTool("select"); setSidebarTab("properties"); setDirty(true); return;
-      }
-      // Keep unsupported SVG features as embedded SVG artwork. The input has
+                  // Keep unsupported SVG features as embedded SVG artwork. The input has
       // already had scripts, event handlers, and external URLs removed above.
       const safeSvg = new XMLSerializer().serializeToString(root);
       const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(safeSvg)}`;
@@ -6303,14 +3623,14 @@ function App() {
 
   function remapImportedElementIds(imported: Element[]): Element[] {
     const remapped = new Map<string, string>();
-    const collect = (items: Element[]) => { for (const item of items) { if (item.id && !remapped.has(item.id)) remapped.set(item.id, crypto.randomUUID()); if (item.type === "group") { collect(item.elements); if (item.stencilParameters) collect(item.stencilParameters.template); } } };
+    const collect = (items: Element[]) => { for (const item of items) { if (item.id && !remapped.has(item.id)) remapped.set(item.id, crypto.randomUUID()); if (item.type === "group") { collect(item.elements);  } } };
     collect(imported);
     const binding = (value?: Binding): Binding | undefined => value ? { ...value, elementId: remapped.get(value.elementId) ?? value.elementId } : undefined;
     const convert = (item: Element): Element => {
       const id = item.id ? remapped.get(item.id) ?? crypto.randomUUID() : crypto.randomUUID();
-      if (item.type === "group") return { ...item, id, elements: item.elements.map(convert), ...(item.stencilParameters ? { stencilParameters: { ...item.stencilParameters, template: item.stencilParameters.template.map(convert) } } : {}) };
+      if (item.type === "group") return { ...item, id, elements: item.elements.map(convert) };
       if (item.type === "line" || item.type === "arrow") return { ...item, id, startBinding: binding(item.startBinding), endBinding: binding(item.endBinding), forkUpper: item.forkUpper ? { ...item.forkUpper, endBinding: binding(item.forkUpper.endBinding) } : undefined, forkLower: item.forkLower ? { ...item.forkLower, endBinding: binding(item.forkLower.endBinding) } : undefined };
-      if (item.type === "schemaTable") return { ...item, id, columns: item.columns.map(column => ({ ...column, id: crypto.randomUUID() })) };
+      
       return { ...item, id };
     };
     return imported.map(convert);
@@ -6342,164 +3662,46 @@ function App() {
     setSelectedIndices(resolved.map((_, index) => offset + index)); setTool("select"); setDirty(true);
   }
 
-  async function insertGuideDiagram(id: DiagramGuideId) {
-    if (boardLocked() || readOnlyView()) return;
-    try {
-      const { buildGuideDiagram } = await import("./features/diagram-guides/guide-engine");
-      placeImportedElements(buildGuideDiagram(id));
-      setDiagramGuidesOpen(false);
-      setError("");
-    } catch (cause) { setError(`Could not insert starter diagram: ${cause instanceof Error ? cause.message : String(cause)}`); }
-  }
-
   async function importDiagramFile(drawioOnly = false) {
     if (!activePath() || readOnlyView() || nativeBusy() || documentBusy() || boardLocked()) return;
     setNativeBusy(true);
     try {
       const filters = drawioOnly
         ? [{ name: "draw.io diagrams", extensions: ["drawio", "xml"] }]
-        : [{ name: "Diagrams and schemas", extensions: ["drawio", "xml", "bpmn", "bpmn2", "vsdx", "excalidraw", "csv", "json", "yaml", "yml", "dot", "d2", "mmd", "mermaid", "puml", "plantuml", "sql", "py"] }];
+        : [{ name: "Sketch and diagram files", extensions: ["drawio", "xml", "excalidraw", "d2", "mmd", "mermaid", "puml", "plantuml"] }];
       const selected = await open({ title: drawioOnly ? "Import draw.io diagram" : "Import editable diagram or diagram code", multiple: false, filters });
       if (!selected || Array.isArray(selected)) return;
       const path = normalizeFileUri(selected); const fileName = path.split(/[\\/]/).pop() ?? ""; const extension = fileName.split(".").pop()?.toLowerCase();
-      const source = extension === "vsdx" ? undefined : await readTextFile(selected);
+      const source = await readTextFile(selected);
       let imported: Element[]; let fidelityReport: { format: string; kept: number; simplified: number; skipped: number; details?: string[] } | undefined;
-      if (extension === "vsdx") imported = await importVsdx(await readFile(selected));
-      else if (extension === "bpmn" || extension === "bpmn2") {
-        const { importBpmnXmlWithReport } = await import("./features/diagrams/bpmn-xml");
-        const result = importBpmnXmlWithReport(source!); imported = result.elements; fidelityReport = { format: "BPMN 2.0", ...result.report };
+      if (extension === "drawio" || extension === "xml") { const result = await importDrawioWithReport(source); imported = result.elements; fidelityReport = { format: "draw.io", ...result.report }; }
+      else if (extension === "excalidraw") imported = importExcalidraw(source);
+      else {
+        const format: LiveDiagramFormat | undefined = extension === "d2" ? "d2" : extension === "mmd" || extension === "mermaid" ? "mermaid" : extension === "puml" || extension === "plantuml" ? "plantuml" : undefined;
+        if (!format) throw new Error("Choose a draw.io, Excalidraw, Mermaid, PlantUML, or D2 file.");
+        const parserLoad = loadLiveDiagramParser(format); const parser = parserLoad ? await parserLoad : undefined;
+        imported = generateLiveDiagram(format, source, { x: 0, y: 0 }, crypto.randomUUID(), parser).elements;
       }
-      else if (extension === "sql") { const { sqlLineageToDiagram } = await import("./features/diagrams/pipeline-sql"); imported = sqlLineageToDiagram(source!); }
-      else if (extension === "py") { const { airflowDagToDiagram } = await import("./features/diagrams/pipeline-workflows"); imported = airflowDagToDiagram(source!); }
-      else if (extension === "drawio" || extension === "xml") { const result = await importDrawioWithReport(source!); imported = result.elements; fidelityReport = { format: "draw.io", ...result.report }; }
-      else if (extension === "excalidraw") imported = importExcalidraw(source!);
-      else if (extension === "csv") imported = csvToDiagram(source!);
-      else if (extension === "json") {
-        if (source!.length > 5_000_000) throw new Error("JSON diagram input is limited to 5 MB.");
-        const parsed = JSON.parse(source!) as unknown; const data = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {};
-        if (isRecord(data.model) && (isRecord(data.views) || /\.structurizr(?:\.workspace)?\.json$/i.test(fileName))) {
-          const { structurizrWorkspaceJsonToDiagram } = await import("./features/diagrams/structurizr-workspace");
-          imported = structurizrWorkspaceJsonToDiagram(source!);
-        }
-        else if (data.metadata && typeof data.metadata === "object" && data.nodes && typeof data.nodes === "object" && typeof (data.metadata as Record<string, unknown>).dbt_version === "string") { const { dbtManifestToDiagram } = await import("./features/diagrams/data-pipeline"); imported = dbtManifestToDiagram(parsed); }
-        else { const { jsonToDiagram } = await import("./features/diagrams/structured-data"); imported = jsonToDiagram(source!); }
-      }
-      else if (extension === "yaml" || extension === "yml") {
-        const { githubActionsWorkflowToDiagram } = await import("./features/diagrams/pipeline-workflows");
-        const githubWorkflow = githubActionsWorkflowToDiagram(source!);
-        if (githubWorkflow) imported = githubWorkflow;
-        else throw new Error("YAML import currently supports GitHub Actions workflow files.");
-      }
-      else if (extension === "dot") { const { dotToDiagram } = await import("./features/diagrams/dot"); imported = dotToDiagram(source!); }
-      else if (extension === "d2") { const { d2ToDiagram } = await import("./features/diagrams/d2"); imported = d2ToDiagram(source!); }
-      else if (extension === "mmd" || extension === "mermaid") { placeMermaidDiagram(source!); setError(""); return; }
-      else if (extension === "puml" || extension === "plantuml") { placePlantUmlDiagram(source!); setError(""); return; }
-      else throw new Error("Choose a draw.io, Visio VSDX, Excalidraw, CSV/JSON data, Structurizr workspace JSON, dbt manifest, SQL lineage, Airflow DAG, GitHub Actions workflow, BPMN, DOT, D2, Mermaid, or PlantUML file.");
       placeImportedElements(imported); setError("");
       if (fidelityReport) setImportSummary({ fileName, ...fidelityReport });
     } catch (cause) { setError(`Could not import editable diagram: ${String(cause)}`); }
     finally { setNativeBusy(false); }
   }
 
-  async function exportEditableDiagram(format: "drawio" | "excalidraw" | "vsdx") {
+  async function exportEditableDiagram(format: "drawio" | "excalidraw") {
     if (!activePath() || readOnlyView() || nativeBusy() || documentBusy()) return;
     setNativeBusy(true);
     try {
       commitTextDraft();
-      const source = format === "drawio" ? exportDrawio(canonicalElements()) : format === "excalidraw" ? exportExcalidraw(canonicalElements()) : exportVsdx(canonicalElements());
-      const label = format === "drawio" ? "draw.io" : format === "excalidraw" ? "Excalidraw" : "Visio";
+      const source = format === "drawio" ? exportDrawio(canonicalElements()) : exportExcalidraw(canonicalElements());
+      const label = format === "drawio" ? "draw.io" : "Excalidraw";
       const selected = await save({ title: `Export editable ${label} diagram`, defaultPath: `SketchDraw.${format}`, filters: [{ name: `${label} diagram`, extensions: [format] }] });
       if (!selected) return;
       const target = selected.toLowerCase().endsWith(`.${format}`) ? selected : `${selected}.${format}`;
-      if (source instanceof Uint8Array) await writeFile(target, source); else await writeTextFile(target, source); setError("");
+      await writeTextFile(target, source); setError("");
     } catch (cause) { setError(`Could not export editable diagram: ${String(cause)}`); }
     finally { setNativeBusy(false); }
   }
-
-  async function exportDiagramAsCode() {
-    if (!activePath() || readOnlyView() || nativeBusy() || documentBusy()) return;
-    setNativeBusy(true);
-    try {
-      commitTextDraft();
-      const format = diagramCodeFormat();
-      const exportItems = diagramCodeScope() === "selection" ? selectedElements() : canonicalElements();
-      if (!exportItems.length) throw new Error("Select one or more objects to export, or switch to the current page.");
-      const contents = exportDiagramCode(format, exportItems, { sqlDialect: sqlExportDialect(), ...(format === "bpmn" ? { bpmnContextElements: canonicalElements() } : {}) });
-      const baseName = displayNameForPath(activePath()!).replace(/\.sketch$/i, "") || "SketchDraw";
-      const fileName = format === "structurizr-json" ? `${baseName}.structurizr.json` : `${baseName}.${format}`;
-      const saved = await exportTextDocument(fileName, format, contents);
-      if (saved) setError("");
-      setDiagramCodeExportOpen(false);
-    } catch (cause) {
-      setError(`Could not export diagram code: ${cause instanceof Error ? cause.message : String(cause)}`);
-    } finally { setNativeBusy(false); }
-  }
-
-  async function exportFrameworkBlueprint() {
-    if (!activePath() || readOnlyView() || nativeBusy() || documentBusy()) return;
-    setNativeBusy(true);
-    try {
-      const exportItems = diagramCodeScope() === "selection" ? selectedElements() : canonicalElements();
-      if (!exportItems.length) throw new Error("Select one or more objects to export, or switch to the current page.");
-      const { blueprintZip, buildBlueprintFiles } = await import("./features/diagrams/blueprint-export");
-      const archive = blueprintZip(buildBlueprintFiles(blueprintFormat(), exportItems));
-      const baseName = displayNameForPath(activePath()!).replace(/\.sketch$/i, "") || "SketchDraw";
-      const fileName = `${baseName}-${blueprintFormat()}-blueprint.zip`;
-      const selected = await save({ title: "Export code blueprint", defaultPath: fileName, filters: [{ name: "ZIP blueprint", extensions: ["zip"] }] });
-      if (!selected) return;
-      await writeFile(selected.toLowerCase().endsWith(".zip") ? selected : `${selected}.zip`, archive);
-      setError(""); setBlueprintExportOpen(false);
-    } catch (cause) {
-      setError(`Could not export framework blueprint: ${cause instanceof Error ? cause.message : String(cause)}`);
-    } finally { setNativeBusy(false); }
-  }
-
-  /** One HTML file with pan, zoom, pages, layer toggles, hyperlinks, and page or prototype links. */
-  async function exportInteractiveHtml(prototype: boolean) {
-    if (!activePath() || readOnlyView() || nativeBusy() || documentBusy() || !isCanvasWorkspace()) return;
-    setNativeBusy(true);
-    try {
-      commitTextDraft();
-      const [{ createSvgElementSerializer }, { buildInteractiveViewer }] = await Promise.all([import("./features/export/svg-renderer"), import("./features/export/interactive-viewer")]);
-      const viewerPages: ViewerPage[] = livePages().map(page => {
-        const pageItems = page.elements;
-        const serialize = createSvgElementSerializer({ theme, isHidden: item => !!item.hidden, sourceItems: pageItems, simpleComponentElement, connectorForView: item => connectorForView(item, pageItems), labelSvg });
-        const visible = pageItems.filter(item => !item.hidden);
-        const box = unionBounds(visible.map(elementBounds)) ?? { x: 0, y: 0, w: 800, h: 600 };
-        const layers = page.layers ?? [];
-        const layerName = (layer: CanvasLayer): string => { const names: string[] = []; let current: CanvasLayer | undefined = layer; let guard = 0; while (current && guard++ < 16) { names.unshift(current.name); current = current.parentId ? layers.find(candidate => candidate.id === current!.parentId) : undefined; } return names.join(" / "); };
-        const background = page.id === activePageId() ? renderedBoardColor() : page.canvasState.boardColorFollowsTheme ? automaticBoardColor() : page.canvasState.backgroundColor;
-        return {
-          id: page.id, name: page.name, bounds: box, background, svg: visible.map(serialize).join("\n"),
-          layers: layers.map(layer => ({ id: layer.id, name: layerName(layer), hidden: !!layer.hidden })),
-          frames: pageItems.flatMap(item => item.type === "group" && item.container?.kind === "frame" && !item.hidden && item.id ? [{ id: `sketchdraw-${item.id.replace(/[^a-zA-Z0-9_-]/g, "-")}`, name: item.container.name || "Frame", ...(item.componentBounds ?? elementBounds(item)) }] : []),
-        };
-      });
-      const baseName = displayNameForPath(activePath()!).replace(/\.sketch$/i, "") || "SketchDraw";
-      const html = buildInteractiveViewer({ title: baseName, pages: viewerPages, startPageId: activePageId(), prototype });
-      const saved = await exportTextDocument(`${baseName}${prototype ? "-prototype" : "-viewer"}.html`, "html", html);
-      if (saved) setError("");
-    } catch (cause) { setError(`Could not export interactive HTML: ${cause instanceof Error ? cause.message : String(cause)}`); } finally { setNativeBusy(false); }
-  }
-
-  const schemaTablesIn = (items: Element[]): SchemaTableElement[] => items.flatMap(item => item.type === "schemaTable" ? [item] : item.type === "group" ? schemaTablesIn(item.elements) : []);
-  const diagramCodeLimitations = () => diagramCodeFormat() === "bpmn"
-    ? "BPMN 2.0 keeps supported process nodes, sequence/message/data relationships, IDs, labels, and diagram bounds. Unsupported extensions and some event, lane, and collaboration semantics are simplified."
-    : diagramCodeFormat() === "structurizr-json"
-      ? "Structurizr workspace JSON preserves supported model IDs, C4/deployment types, tags, properties, relationships, and parent nesting. It creates a generated system-landscape view; original view layouts, styling, documentation, and cloud configuration are not retained."
-    : diagramCodeFormat() === "mmd"
-      ? "Mermaid keeps supported node shapes, labels, subgraph frames, and common connector styles. Exact coordinates and advanced Mermaid directives are simplified."
-      : diagramCodeFormat() === "dot"
-      ? ["DOT export limitations:", ...dotExportLosses(diagramCodeScope() === "selection" ? selectedElements() : canonicalElements())].join(" ")
-      : diagramCodeFormat() === "puml"
-        ? "PlantUML exports a class/object subset. Members and simple relationship labels are kept; layout, stereotypes, notes, and behavior are simplified."
-        : diagramCodeFormat() === "csv"
-          ? "CSV exports stable node IDs, labels, and simple relationships. Shape styling, layout, and routing are omitted."
-          : diagramCodeFormat() === "d2"
-            ? "D2 keeps source IDs, nested containers, SQL tables, UML classes, simple sequences, supported shapes and styles, and layout hints. Near positions are approximate; icon URLs are retained as metadata but not fetched or drawn. D2 has no documented far-position attribute."
-            : diagramCodeFormat() === "sql"
-              ? [`SQL export target: ${sqlExportDialect()}. Tables, qualified names, common keys/constraints, indexes, views, and enum values are emitted in that dialect's syntax.`, ...sqlSchemaExportLosses(schemaTablesIn(diagramCodeScope() === "selection" ? selectedElements() : canonicalElements()), sqlExportDialect())].join(" ")
-              : "JSON Schema exports table, column, key, constraint, and index metadata using SketchDraw extensions.";
 
   function openWebEmbedDialog() {
     if (!activePath() || readOnlyView() || boardLocked() || nativeBusy() || documentBusy()) return;
@@ -6608,34 +3810,8 @@ function App() {
     pushUndo(before); setDirty(true);
   }
 
-  function toggleOrthogonalConnectorPolicy() {
-    if (boardLocked() || readOnlyView()) return;
-    const enabled = !orthogonalConnectors();
-    if (enabled) {
-      const before = cloneElements(elements());
-      const forceElbows = (items: Element[]): Element[] => items.map(item => {
-        if (isElementLocked(item)) return item;
-        if (item.type === "group") return { ...item, elements: forceElbows(item.elements) };
-        if (!isConnector(item)) return item;
-        return { ...item, lineRoute: item.type === "line" ? "elbow" : undefined, arrowRoute: item.type === "arrow" ? "elbow" : undefined, autoRoute: undefined, routePoints: undefined, routeWaypoints: undefined };
-      });
-      setElements(forceElbows(elements())); pushUndo(before); setDirty(true);
-      setLineRoute("elbow"); setArrowRoute("elbow");
-    }
-    setOrthogonalConnectors(enabled);
-    try { localStorage.setItem("sketchdraw-orthogonal-connectors", String(enabled)); } catch { /* The active session still uses this preference. */ }
-  }
-
-  function reattachNearbyConnectorEndpoints() {
-    if (boardLocked() || readOnlyView()) return;
-    const current = elements();
-    const repaired = reattachDanglingConnectors(current, 36 / canvasState().zoom, item => !isElementHidden(item) && !isElementLocked(item));
-    if (!repaired.count) { setError("No unbound connector endpoints are close enough to a shape."); return; }
-    pushUndo(cloneElements(current)); setElements(repaired.elements); setDirty(true); setError("");
-  }
-
   async function createFile() {
-    if (legacyMigrationPath() || nativeBusy() || documentBusy()) return;
+    if (nativeBusy() || documentBusy()) return;
     setNativeBusy(true);
     try {
       const requestedName = nextUntitledFileName();
@@ -6646,14 +3822,13 @@ function App() {
       if (/^content:\/\//i.test(path)) await sketchFileStore.authorize(path);
       const initialElements: Element[] = [];
       const page: SketchPage = { id: "page-1", name: "Page 1", canvasState: emptyCanvas(), elements: initialElements };
-      const library = createLegacyLibraryData();
-      const windowsSync = createWindowsSyncMetadata();
+        const windowsSync = createWindowsSyncMetadata();
       if (windowsSync) windowsSync.clocks[`p:${page.id}`] = windowsSync.updatedAt;
-      const document: SketchFile = { format: "SketchDraw", version: SKETCH_FORMAT_VERSION, activePageId: page.id, pages: [page], library, ...(windowsSync ? { windowsSync } : {}) };
+      const document: SketchFile = { format: "SketchDraw", version: SKETCH_FORMAT_VERSION, activePageId: page.id, pages: [page], ...(windowsSync ? { windowsSync } : {}) };
       const contents = snapshotRaw(document);
       await sketchFileStore.write(path, contents, null);
-      setGroupEditPath([]); canvasHistory.clearAll(); documentSession.activate(document, path); setWorkspaceArea("canvas"); setElements(initialElements); setCanvasState(emptyCanvas()); setBoardColor("#ffffff"); setBoardColorFollowsTheme(true); setSelectedIndices([]); setTool("pen"); rememberFile(path); if (isWindowsPlatform()) setOpenSketchPaths(paths => paths.includes(path) ? paths : [...paths, path]); documentSnapshotCoordinator.seed(document); setDirty(false); setBoardLocked(false); setError(""); docController.setBaselineRaw(contents);
-      setDiagramGuidesOpen(false);
+      setGroupEditPath([]); canvasHistory.clearAll(); documentSession.activate(document, path); setElements(initialElements); setCanvasState(emptyCanvas()); setBoardColor("#ffffff"); setBoardColorFollowsTheme(true); setSelectedIndices([]); setTool("pen"); rememberFile(path); if (isWindowsPlatform()) setOpenSketchPaths(paths => paths.includes(path) ? paths : [...paths, path]); documentSnapshotCoordinator.seed(document); setDirty(false); setBoardLocked(false); setError(""); docController.setBaselineRaw(contents);
+      
     } catch (cause) { setError(`Could not create SketchDraw file: ${String(cause)}`); } finally { setNativeBusy(false); }
   }
 
@@ -6662,10 +3837,6 @@ function App() {
     setExportFormat(format);
     setExportOptionsOpen(true);
     requestAnimationFrame(renderExportPreview);
-  }
-  function openSelectionExportOptions(format: "png" | "svg" | "pdf") {
-    if (!selectedIndices().length) { setError("Select one or more objects before exporting a selection."); return; }
-    setPdfPageSet("current"); setExportScope("selection"); openExportOptions(format);
   }
 
   function fitExportPixelSize() {
@@ -6819,7 +3990,7 @@ function App() {
     const exportViewFor = (width: number, height: number) => { const zoom = Math.min(width / bounds.w, height / bounds.h); return { ...view, zoom, panX: (width - bounds.w * zoom) / 2 - bounds.x * zoom, panY: (height - bounds.h * zoom) / 2 - bounds.y * zoom }; };
     if (metrics) setPdfPreviewPage(value => Math.max(1, Math.min(metrics.pageCount, value)));
     void (async () => {
-      const prepare = async (list: Element[]): Promise<void> => { await Promise.all(list.map(async item => { if (item.type === "group") { if (item.componentBounds && item.libraryComponent?.iconSvg) { const icon = cacheComponentIconImage(item); try { await icon?.decode(); } catch { /* Keep the provider text if its icon cannot be decoded. */ } } await prepare(item.elements); } else if (item.type === "image") { let image = imageCache.get(item.dataUrl); if (!image) { image = new Image(); image.src = item.dataUrl; imageCache.set(item.dataUrl, image); } try { await image.decode(); } catch { /* Keep a preview even if an image cannot be decoded. */ } } })); };
+      const prepare = async (list: Element[]): Promise<void> => { await Promise.all(list.map(async item => { if (item.type === "group") {  await prepare(item.elements); } else if (item.type === "image") { let image = imageCache.get(item.dataUrl); if (!image) { image = new Image(); image.src = item.dataUrl; imageCache.set(item.dataUrl, image); } try { await image.decode(); } catch { /* Keep a preview even if an image cannot be decoded. */ } } })); };
       await prepare(items);
       if (ticket !== exportPreviewVersion || !exportOptionsOpen() || target !== exportPreviewCanvas) return;
       if (!metrics) { drawScene(ctx, target.width, target.height, 1, false, exportTransparent(), exportViewFor(target.width, target.height), items, exportGrid() && !exportTransparent()); return; }
@@ -6881,7 +4052,7 @@ function App() {
         const pdfRenderer = await import("./features/export/pdf-renderer");
         if (pdfLayout() === "fit") {
           const scenes = pdfPageSet() === "current" ? [{ items: exportItems, view, bounds: rawBounds, padding: scope === "viewport" || scope === "region" ? 0 : exportPadding() }] : pdfPageSet() === "frames" ? framePdfTargets.map(({ frame, page }) => { const isHidden = (item: Element) => isElementHiddenOnPage(item, page); return { items: [frame], view: page.canvasState, bounds: unionBounds(visibleElementBounds(frame, isHidden)) ?? elementBounds(frame), padding: exportPadding(), isHidden }; }) : selectedPdfPages().map(page => ({ items: cloneElements(page.elements).filter(item => !item.hidden), view: page.canvasState, padding: exportPadding(), isHidden: (item: Element) => isElementHiddenOnPage(item, page) }));
-          await writeFile(target, await pdfRenderer.makeVectorPdf(scenes, { widthPt: metrics.page.widthPt, heightPt: metrics.page.heightPt }, metrics.marginMm, { pdfColorMode, pdfBleedMm, pdfHeader, pdfFooter, pdfCropMarks, imageCache, theme, isHidden: isElementHidden, simpleComponentElement, drawElement, drawNoteCard }));
+          await writeFile(target, await pdfRenderer.makeVectorPdf(scenes, { widthPt: metrics.page.widthPt, heightPt: metrics.page.heightPt }, metrics.marginMm, { pdfColorMode, pdfBleedMm, pdfHeader, pdfFooter, pdfCropMarks, imageCache, theme, isHidden: isElementHidden, drawElement, drawNoteCard }));
           setError("");
           return;
         }
@@ -6918,7 +4089,7 @@ function App() {
       } else {
         const state = exportViewFor(exportWidth(), exportHeight());
         const { createSvgElementSerializer } = await import("./features/export/svg-renderer");
-    const elementToSvg = createSvgElementSerializer({ theme, isHidden: isElementHidden, sourceItems: exportItems, simpleComponentElement, connectorForView, labelSvg });
+    const elementToSvg = createSvgElementSerializer({ theme, isHidden: isElementHidden, sourceItems: exportItems, connectorForView, labelSvg });
         const shapes = exportItems.map(elementToSvg).join("\n");
         const pattern = whiteboardStyle(); const svgGridColor = theme() === "dark" ? "#414653" : "#deddd6"; const gridStep = gridStepForStyle(pattern as "plain" | "dots" | "lines" | "small-dots" | "ruled" | "small-grid" | "isometric", GRID_SIZE, state.zoom) * state.zoom;
         const gridPattern = gridSvgPattern(pattern as "plain" | "dots" | "lines" | "small-dots" | "ruled" | "small-grid" | "isometric", gridStep);
@@ -6991,19 +4162,7 @@ function App() {
     }
     if (event.button !== 0 && !isPenEraser) return;
     const point = toWorld(event);
-    if (presentationMode()) {
-      const hit = hitTest(point); const target = hit === undefined ? undefined : elements()[hit];
-      const findLinkedTarget = (item: Element): Element | undefined => {
-        if (item.type === "group") for (let index = item.elements.length - 1; index >= 0; index--) {
-          const child = item.elements[index];
-          if (hitElement(child, point, canvasState().zoom)) { const nested = findLinkedTarget(child); if (nested) return nested; }
-        }
-        return item.pageLinkId ? item : undefined;
-      };
-      const linked = target && findLinkedTarget(target);
-      if (linked?.pageLinkId) openLinkedPage(linked.pageLinkId, linked.pageLinkTransition ?? "instant");
-      return;
-    }
+    if (presentationMode()) return;
     if (readOnlyView() && tool() === "laser") {
       const hit = hitTest(point); const target = hit === undefined ? undefined : elements()[hit];
       if (hit !== undefined && target?.type === "group" && target.note && noteCollapseHit(target, point)) {
@@ -7013,11 +4172,11 @@ function App() {
     if (boardLocked() && tool() !== "laser") return;
     if (isPenEraser) { event.preventDefault(); penEraserDrawing = true; drawing = true; eraseAtPoint(point); canvas.setPointerCapture(event.pointerId); return; }
     if (tool() === "select") {
-      libraryControlOrigin = undefined; labelMoveOrigin = undefined;
+      labelMoveOrigin = undefined;
       const labelHit = hitTest(point); const labelTarget = labelHit === undefined ? undefined : elements()[labelHit];
       if (labelHit !== undefined && labelTarget && isConnector(labelTarget) && !isElementLocked(labelTarget)) {
         const labelTargetView = connectorForView(labelTarget);
-        const labelInfo = connectorLabelHitAt(relationshipDisplayElement(labelTargetView), point);
+        const labelInfo = connectorLabelHitAt(labelTargetView, point);
         if (labelInfo) {
           const center = { x: labelInfo.bounds.x + labelInfo.bounds.w / 2, y: labelInfo.bounds.y + labelInfo.bounds.h / 2 };
           setSelectedIndices([labelHit]);
@@ -7028,15 +4187,13 @@ function App() {
       const handle = findTransformHandle(point);
       if (handle) {
         const before = elements(); const original = before[handle.index];
-        const routeContext = isConnector(original) && original.autoRoute ? autoRouteContextFor(before) : undefined;
-        const routePreview = routeContext ? connectorForView(original as ShapeElement, before) : undefined;
-        resizeOrigin = { ...handle, axes: resizeHandleAxes(handle.handle), start: point, original, before, moved: false, routePreview, routeContext };
+        resizeOrigin = { ...handle, axes: resizeHandleAxes(handle.handle), start: point, original, before, moved: false };
         canvas.setPointerCapture(event.pointerId); return;
       }
       const hit = hitTest(point);
       if (hit !== undefined) {
         const target = elements()[hit];
-        if (target?.type === "group" && target.libraryComponent) libraryControlOrigin = { index: hit };
+        
         if (target?.type === "group" && target.note && noteCollapseHit(target, point)) { toggleNoteCollapsed(hit); canvas.setPointerCapture(event.pointerId); return; }
         if (target?.type === "group" && target.note?.kind === "checklist") {
           const context = canvas.getContext("2d");
@@ -7070,9 +4227,7 @@ function App() {
       const handle = findTransformHandle(point);
       if (handle && isConnector(elements()[handle.index])) {
         const before = elements(); const original = before[handle.index] as ShapeElement;
-        const routeContext = original.autoRoute ? autoRouteContextFor(before) : undefined;
-        const routePreview = routeContext ? connectorForView(original, before) : undefined;
-        resizeOrigin = { ...handle, axes: resizeHandleAxes(handle.handle), start: point, original, before, moved: false, routePreview, routeContext };
+        resizeOrigin = { ...handle, axes: resizeHandleAxes(handle.handle), start: point, original, before, moved: false };
         canvas.setPointerCapture(event.pointerId); return;
       }
     }
@@ -7120,31 +4275,7 @@ function App() {
   }
 
   function pointerDown(event: PointerEvent) {
-    if (componentLibraryOpen()) { setComponentLibraryOpen(false); event.preventDefault(); return; }
     if (!activePath()) return;
-    if (canvasRunMode() && event.button === 0) {
-      event.preventDefault();
-      const point = toWorld(event); const hit = hitTest(point); const target = hit === undefined ? undefined : elements()[hit];
-      setSelectedIndices([]);
-      const findLinkedTarget = (item: Element): Element | undefined => {
-        if (item.type === "group") for (let index = item.elements.length - 1; index >= 0; index--) {
-          const child = item.elements[index];
-          if (hitElement(child, point, canvasState().zoom)) { const nested = findLinkedTarget(child); if (nested) return nested; }
-        }
-        return item.prototypeAction || item.prototypeTargetId || item.pageLinkId ? item : undefined;
-      };
-      const linked = target && findLinkedTarget(target);
-      if (linked?.prototypeAction?.kind === "set-state" && linked.prototypeAction.value === "disabled" && linked.prototypeAction.condition) {
-        const variables = prototypeRuntimeVariables.get(activePageId() ?? "") ?? {};
-        if (comparePrototypeCondition(linked.prototypeAction.condition, variables)) { if (linked.id) setRuntimeComponentState(linked.id, "disabled"); return; }
-      }
-      if (hit !== undefined && target?.type === "group" && target.libraryComponent) activateLibraryControl(hit, point);
-      if (linked?.id && linked.type === "group" && linked.masterId && activeComponentMasters().some(master => master.id === linked.masterId && master.states?.pressed)) { prototypePressedElementId = linked.id; setRuntimeComponentState(linked.id, "pressed"); }
-      if (linked && linked.prototypeAction && (linked.prototypeAction.trigger === "click" || linked.prototypeAction.trigger === "press")) runPrototypeAction(linked, linked.prototypeAction.trigger);
-      else if (linked?.prototypeTargetId) focusPrototypeTarget(linked.prototypeTargetId);
-      else if (linked?.pageLinkId) openLinkedPage(linked.pageLinkId, linked.pageLinkTransition);
-      return;
-    }
     if (event.target === canvas && measureMode() && event.button === 0) {
       event.preventDefault();
       const point = toWorld(event);
@@ -7210,16 +4341,6 @@ function App() {
   }
 
   function pointerMove(event: PointerEvent) {
-    if (canvasRunMode()) {
-      const point = toWorld(event); const hit = hitTest(point); const root = hit === undefined ? undefined : elements()[hit];
-      const findInteractive = (item: Element): Element | undefined => {
-        if (item.type === "group") for (let index = item.elements.length - 1; index >= 0; index--) {
-          const child = item.elements[index]; if (hitElement(child, point, canvasState().zoom)) { const nested = findInteractive(child); if (nested) return nested; }
-        }
-        return item.prototypeAction?.trigger === "hover" || item.type === "group" && !!item.masterId ? item : undefined;
-      };
-      updatePrototypeHover(root ? findInteractive(root)?.id : undefined); return;
-    }
     if (measureOrigin) { event.preventDefault(); setMeasurement({ start: measureOrigin, end: toWorld(event) }); return; }
     if (measureMode()) {
       const sourceIndex = measureSourceIndex();
@@ -7264,7 +4385,7 @@ function App() {
         if (element && isConnector(element)) {
           const currentLabel = origin.labelIndex === 0 ? element.label : element.connectorLabels?.[origin.labelIndex - 1];
           const routed = origin.routePreview ?? element as ShapeElement; const route = routed.type === "arrow" ? routed.arrowRoute ?? "straight" : routed.lineRoute ?? "straight";
-          const labelLayout = currentLabel ?? (origin.labelIndex === 0 ? relationshipDisplayElement(routed).label : undefined);
+          const labelLayout = currentLabel ?? (origin.labelIndex === 0 ? routed.label : undefined);
           if (labelLayout) {
             const localPoint = connectorLocalPoint(routed, worldPoint);
             const center = { x: localPoint.x - origin.grabOffset.x, y: localPoint.y - origin.grabOffset.y };
@@ -7521,10 +4642,7 @@ function App() {
   }
 
   function pointerUp(event: PointerEvent) {
-    if (canvasRunMode() && prototypePressedElementId) {
-      const pressed = prototypePressedElementId; prototypePressedElementId = undefined;
-      if (findElementById(elements(), pressed)) setRuntimeComponentState(pressed, prototypeHoveredElementId === pressed ? "hover" : undefined);
-    }
+    
     if (measureOrigin) { measureOrigin = undefined; return; }
     if (pathNodeOrigin) { finishPathNodeEdit(); return; }
     if (activePenPointerId !== undefined && event.pointerType !== "touch" && event.pointerId !== activePenPointerId) return;
@@ -7590,9 +4708,7 @@ function App() {
         const preview = elements()[origin.index];
         const previewData = preview?.type === "group" ? groupResizePreviewData.get(preview) : undefined;
         if (previewData?.original === origin.original) {
-          const resized = previewData.kind === "container"
-            ? resizeContainerWithChildren(previewData.original, previewData.target)
-            : resizeLibraryGroup(previewData.original, previewData.target);
+          const resized = resizeContainerWithChildren(previewData.original, previewData.target);
           setElements(replaceElementAtIndex(origin.before, origin.index, resized));
         } else setElements(elements());
         pushUndo(origin.before);
@@ -7606,8 +4722,7 @@ function App() {
         const selected = new Set(origin.indices);
         setElements(origin.before.map((element, index) => selected.has(index) ? moveElement(element, origin.dx, origin.dy) : element));
         pushUndo(origin.before);
-      } else if (libraryControlOrigin) activateLibraryControl(libraryControlOrigin.index, toWorld(event));
-      libraryControlOrigin = undefined;
+      }
       moveOrigin = undefined; scheduleCanvasRender(); return;
     }
     if (!drawing) return;
@@ -7724,21 +4839,15 @@ function App() {
     { id: "connectors", label: "Connectors", tools: ["line", "arrow"] },
     { id: "shapes", label: "Shapes", tools: ["rectangle", "circle", "diamond", "flowchart"] },
     { id: "content", label: "Text and image tools", tools: ["text", "image", "bucket", "crop"] },
-    { id: "components", label: "Components", tools: ["componentLibrary"] },
-    { id: "code-data", label: "Code and data", tools: ["codeData"] },
+    { id: "code-data", label: "Live diagram editor", tools: ["codeData"] },
     { id: "precision", label: "Precision tools", tools: ["measure", "pathEdit", "frame"] },
   ];
-  const organizerItems = (values: ToolbarItem[]) => values.map(value => ({ value, label: value === "paintBrushes" ? "Paint brushes" : value === "componentLibrary" ? "Components" : tools.find(item => item.value === value)?.label ?? ({ lasso: "Lasso select", measure: "Measure distance", pathEdit: "Edit selected path nodes", frame: "Create frame from selection", codeData: "Code & data" } as const)[value as "measure" | "pathEdit" | "frame" | "codeData"] ?? value, canTransfer: value !== "eraser" }));
-  const whiteboardToolbarItems = new Set<ToolbarItem>(["select", "pen", "paintBrushes", "eraser", "line", "arrow", "rectangle", "circle", "flowchart", "text", "componentLibrary", "frame"]);
+  const organizerItems = (values: ToolbarItem[]) => values.map(value => ({ value, label: value === "paintBrushes" ? "Paint brushes" : tools.find(item => item.value === value)?.label ?? ({ lasso: "Lasso select", measure: "Measure distance", pathEdit: "Edit selected path nodes", frame: "Create frame from selection", codeData: "Live diagram editor" } as const)[value as "measure" | "pathEdit" | "frame" | "codeData"] ?? value, canTransfer: value !== "eraser" }));
+  const whiteboardToolbarItems = new Set<ToolbarItem>(["select", "pen", "paintBrushes", "eraser", "line", "arrow", "rectangle", "circle", "flowchart", "text", "frame"]);
   const visibleToolbarOrder = () => whiteboardMode() ? toolbarOrder().filter(value => whiteboardToolbarItems.has(value)) : toolbarOrder();
   const visibleMoreToolsOrder = () => whiteboardMode()
     ? [...moreToolsOrder(), ...toolbarOrder().filter(value => !whiteboardToolbarItems.has(value) && !moreToolsOrder().includes(value))]
     : moreToolsOrder();
-  function toggleWhiteboardMode() {
-    const next = !whiteboardMode(); setWhiteboardMode(next);
-    try { localStorage.setItem("sketchdraw-whiteboard-mode", String(next)); } catch { /* Keep the selected toolbar mode for this session. */ }
-    setMoreToolsOpen(false); setMoreBrushPickerOpen(false); closeToolOptions(); setComponentLibraryOpen(false);
-  }
   const orderedToolbarEntries = (): OrderedToolbarEntry[] => {
     const entries: OrderedToolbarEntry[] = [];
     for (const value of visibleToolbarOrder()) {
@@ -7780,45 +4889,8 @@ function App() {
     const replacement: Element = { ...rebuilt, ...previous, note: rebuilt.note, elements: rebuilt.elements.map((child, childIndex) => previous.elements[childIndex]?.id ? { ...child, id: previous.elements[childIndex].id } as Element : child) };
     setElements(items => items.map((item, current) => current === index ? replacement : item)); pushUndo(before); setDirty(true);
   }
-  function updateSelectedNoteCard(patch: { title?: string; content?: string; checklistItems?: ChecklistItem[] }) {
-    const index = primarySelection(); const previous = index === undefined ? undefined : elements()[index];
-    if (index === undefined || previous?.type !== "group" || !previous.note || previous.locked || boardLocked()) return;
-    const content = previous.note.kind === "checklist" ? "" : patch.content ?? previous.note.content;
-    const checklistItems = patch.checklistItems ?? previous.note.checklist?.items;
-    if (previous.note.kind === "checklist" ? checklistTextLength(checklistItems ?? []) > 50000 || (checklistItems?.length ?? 0) > 1000 : content.length > 50000) { setError("Notes and checklists are limited to 50,000 characters and 1,000 checklist rows."); return; }
-    const bounds = elementBounds(previous); const before = cloneElements(elements());
-    let edit = selectedNoteCardEdit;
-    if (!edit || edit.index !== index) {
-      finishSelectedNoteCardEdit();
-      edit = { index, before, changed: false }; selectedNoteCardEdit = edit;
-    }
-    const rebuilt = buildNoteGroup(bounds.x, bounds.y, previous.note.kind, content, { width: previous.note.width ?? bounds.w, height: previous.note.height ?? bounds.h, fontSize: previous.note.fontSize, title: patch.title ?? previous.note.title, collapsed: previous.note.collapsed, scrollY: previous.note.scrollY, checklistItems });
-    const replacement: Element = { ...rebuilt, ...previous, note: rebuilt.note, elements: rebuilt.elements.map((child, childIndex) => previous.elements[childIndex]?.id ? { ...child, id: previous.elements[childIndex].id } as Element : child) };
-    setElements(items => items.map((item, current) => current === index ? replacement : item));
-    edit.changed = true; setDirty(true);
-    if (selectedNoteCardEditTimer !== undefined) window.clearTimeout(selectedNoteCardEditTimer);
-    selectedNoteCardEditTimer = window.setTimeout(finishSelectedNoteCardEdit, 900);
-  }
-  function convertSelectedTextToMarkdown() {
-    const index = primarySelection(); const previous = index === undefined ? undefined : elements()[index];
-    if (index === undefined || previous?.type !== "text" || previous.locked || boardLocked()) return;
-    const bounds = elementBounds(previous); const before = cloneElements(elements());
-    const markdown = buildNoteGroup(previous.x, previous.y, "note", previous.text, { width: Math.max(260, Math.min(800, bounds.w + 32)), fontSize: Math.max(8, Math.min(32, previous.fontSize)), title: "Markdown" });
-    const replacement: Element = { ...markdown, id: previous.id, rotation: previous.rotation, locked: previous.locked, hidden: previous.hidden };
-    setElements(items => items.map((item, current) => current === index ? replacement : item)); pushUndo(before); setSelectedIndices([index]); setTool("select"); setDirty(true);
-  }
-  function convertSelectedMarkdownToText() {
-    const index = primarySelection(); const previous = index === undefined ? undefined : elements()[index];
-    if (index === undefined || previous?.type !== "group" || previous.note?.kind !== "note" || previous.locked || boardLocked()) return;
-    const bounds = elementBounds(previous); const before = cloneElements(elements());
-    const plain: TextElement = { type: "text", id: previous.id, x: bounds.x + 14, y: bounds.y + 58, text: previous.note.content, color: theme() === "dark" ? "#f4f4f2" : "#252525", fontSize: previous.note.fontSize ?? 12, fontFamily: "sans", textAlign: "left", listType: "none", rotation: previous.rotation, locked: previous.locked, hidden: previous.hidden };
-    setElements(items => items.map((item, current) => current === index ? plain : item)); pushUndo(before); setSelectedIndices([index]); setTool("select"); setDirty(true);
-  }
   const adjustQuickFont = (delta: number) => {
     if (noteEditor() || selectedNoteCard()) { setSelectedNoteFontSize(quickCardFontSize() + delta); return; }
-    const focused = focusedElement();
-    if (focused?.type === "schemaTable") { updateProperty("fontSize", Math.max(8, Math.min(48, (focused.fontSize ?? 12) + delta))); return; }
-    if (focused?.componentId?.startsWith("uml-class:") && resizeClassCardFont(focused.componentId, quickCardFontSize() + delta)) return;
     setTextFormat("fontSize", Math.max(8, Math.min(160, (selectedText()?.fontSize ?? defaultFontSize()) + delta)));
   };
   const setTextFormat = (property: "bold" | "italic" | "underline" | "textAlign" | "listType" | "fontSize" | "fontFamily" | "color", value: boolean | string | number) => {
@@ -7826,8 +4898,8 @@ function App() {
     if (property === "fontSize" && (!Number.isFinite(Number(value)) || Number(value) < 8 || Number(value) > 160)) return;
     if (property === "fontSize") value = Math.round(Number(value));
     if (property === "fontSize" && (noteEditor() || selectedNoteCard())) { setSelectedNoteFontSize(Number(value)); return; }
-    if (property === "fontSize" && focusedElement()?.componentId?.startsWith("uml-class:")) { resizeClassCardFont(focusedElement()!.componentId!, Number(value)); return; }
-    if (property === "fontSize" && focusedElement()?.type === "schemaTable") { const size = Math.max(8, Math.min(48, Number(value))); value = rememberFontSize(size); updateProperty("fontSize", size); return; }
+    
+    
     if (textDraft()) {
       if (property === "fontSize") value = rememberFontSize(Number(value));
       setTextDraft(draft => draft ? { ...draft, [property]: value } : draft);
@@ -7843,11 +4915,6 @@ function App() {
     setTextDraft((draft) => draft ? { ...draft, [property]: value } : undefined);
   };
   const closeSystemMenu = (action: () => void) => { if (menu) menu.open = false; if (importExportMenu) importExportMenu.open = false; if (viewMenu) viewMenu.open = false; if (helpMenu) helpMenu.open = false; action(); };
-  const toggleSidebar = () => {
-    setQuickStylePopover(undefined);
-    if (styleMenuMode() === "quick") { setStyleMenuMode("full"); }
-    else setStyleMenuMode("quick");
-  };
   const showToolOptions = (value: Tool | "paintBrushes") => { setMoreToolsOpen(false); setOpenToolOptions(value); };
   const closeToolOptions = () => setOpenToolOptions(undefined);
 
@@ -7923,8 +4990,8 @@ function App() {
     if (!isWindowsPlatform() || !activePath() || enabled === windowsFullscreenMode()) return;
     if (enabled) {
       if (presentationMode()) await togglePresentationMode(false);
-      commitTextDraft(); closeToolOptions(); setCanvasOptionsOpen(false); setLayerPanelOpen(false); setQuickStylePopover(undefined);
-       setComponentLibraryOpen(false); setCommandPaletteOpen(false); setShortcutDialogOpen(false);
+      commitTextDraft(); closeToolOptions(); setLayerPanelOpen(false); setQuickStylePopover(undefined);
+ setCommandPaletteOpen(false); setShortcutDialogOpen(false);
       document.querySelectorAll<HTMLDetailsElement>(OPEN_POPOVER_DETAILS_SELECTOR).forEach(detail => detail.open = false);
       setWindowsFullscreenMode(true);
       if (isTauri()) {
@@ -7955,43 +5022,6 @@ function App() {
     commitTextDraft(); setQuickStylePopover(undefined); closeToolOptions();
     setTool("select"); setSelectionMode("lasso"); setStyleMenuMode("quick");
   }
-  const toggleQuickProperties = toggleSidebar;
-  const toggleDesignPanel = () => setDesignPanelCollapsed(value => !value);
-  const toggleSchemaEditorPanel = () => workspaceArea() === "design" ? toggleDesignPanel() : setSchemaEditorCollapsed(value => !value);
-  const schemaEditorPanelCollapsed = () => workspaceArea() === "design" ? designPanelCollapsed() : schemaEditorCollapsed();
-  const resizeSchemaEditor = (width: number, persist = true) => {
-    const maxWidth = Math.max(220, Math.min(720, window.innerWidth / interfaceScale() - 32));
-    const nextWidth = Math.round(Math.max(220, Math.min(maxWidth, width)));
-    setSchemaEditorWidth(nextWidth);
-    if (persist) try { localStorage.setItem("sketchdraw-schema-editor-width", String(nextWidth)); } catch { /* Keep the new width for this session if preferences are unavailable. */ }
-  };
-  const beginSchemaEditorResize = (event: PointerEvent & { currentTarget: HTMLDivElement }) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    event.stopPropagation();
-    schemaEditorResize = { pointerId: event.pointerId, startX: event.clientX, startWidth: schemaEditorWidth() };
-    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Pointer capture may be unavailable in an embedded webview. */ }
-  };
-  const moveSchemaEditorResize = (event: PointerEvent & { currentTarget: HTMLDivElement }) => {
-    const current = schemaEditorResize;
-    if (!current || current.pointerId !== event.pointerId) return;
-    event.preventDefault();
-    event.stopPropagation();
-    resizeSchemaEditor(current.startWidth + (event.clientX - current.startX) / interfaceScale(), false);
-  };
-  const finishSchemaEditorResize = (event: PointerEvent & { currentTarget: HTMLDivElement }) => {
-    const current = schemaEditorResize;
-    if (!current || current.pointerId !== event.pointerId) return;
-    event.stopPropagation();
-    schemaEditorResize = undefined;
-    resizeSchemaEditor(schemaEditorWidth());
-    try { event.currentTarget.releasePointerCapture(event.pointerId); } catch { /* The pointer may already have been released. */ }
-  };
-  const keySchemaEditorResize = (event: KeyboardEvent & { currentTarget: HTMLDivElement }) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    resizeSchemaEditor(schemaEditorWidth() + (event.key === "ArrowRight" ? 12 : -12));
-  };
   const penBrushChoices: { value: BrushMode; label: string; path: string }[] = [
     { value: "fine", label: "Pen", path: "m5 19 13-14M4 21h16" },
     { value: "pencil", label: "Pencil", path: "m5 19 11-11 3 3L8 22H5zm10-13 2-2 4 4-2 2" },
@@ -8010,7 +5040,6 @@ function App() {
       <div class="tool-options paint-brush-options" role="menu" aria-label="Paint brushes">{paintBrushChoices.map(brush => <button type="button" class={tool() === "pen" && brushMode() === brush.value ? "active" : ""} role="menuitemradio" aria-checked={tool() === "pen" && brushMode() === brush.value} title={brush.label} onClick={() => { commitTextDraft(); setQuickStylePopover(undefined); setBrushMode(brush.value); setTool("pen"); setSelectedIndices([]); setSidebarTab("properties"); closeToolOptions(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={brush.path} /></svg><span>{brush.label}</span></button>)}</div>
     </div>;
   };
-  const openCodeDataTool = () => { setCodeDataOpen(true); setMoreToolsOpen(false); setCanvasOptionsOpen(false); closeToolOptions(); setComponentLibraryOpen(false); };
   const renderToolbarTool = (definition: typeof tools[number]) => {
     const { value, label, key } = definition;
     const windowsShapeFamily = value === "flowchart";
@@ -8030,43 +5059,10 @@ function App() {
     if (value === "arrow") return <div class="tool-family route-family" data-tool-popover={value} classList={{ "options-open": openToolOptions() === value }} onPointerEnter={event => { if (event.pointerType === "mouse") showToolOptions(value); }} onPointerLeave={event => { if (event.pointerType === "mouse") closeToolOptions(); }} onFocusOut={(event) => { if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) closeToolOptions(); }}>{button}<div class="tool-options route-options" role="menu" aria-label="Arrow routes">{ARROW_ROUTES.map((route) => <button disabled={orthogonalConnectors() && route.value !== "elbow"} class={arrowRoute() === route.value ? "active" : ""} role="menuitem" title={orthogonalConnectors() ? "Orthogonal-only policy is active" : route.label} aria-label={route.label} onClick={() => { if (orthogonalConnectors()) return; closeToolOptions(); setArrowRoute(route.value); setTool("arrow"); setSidebarTab("properties"); setSelectedIndices([]); }}><svg viewBox="0 0 24 24"><path d={route.path} /></svg><span>{route.label}</span></button>)}</div></div>;
     return button;
   };
-  const renderComponentLibraryTool = () => <div class="tool-family tool-extra-family component-library-family" classList={{ "options-open": componentLibraryOpen() }} onPointerEnter={event => { if (event.pointerType === "mouse") openComponentLibrary(); }} onPointerLeave={event => { if (event.pointerType === "mouse") scheduleComponentLibraryClose(); }}>
-    <button ref={element => { componentLibraryAnchor = element; }} type="button" class="tool-icon-button component-library-tool" data-toolbar-label="Components" aria-label="Open component library" title="GUI design and diagram components" aria-haspopup="dialog" aria-expanded={componentLibraryOpen()} onFocus={() => { openComponentLibrary(); }} onClick={openComponentLibrary}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1"/><path d="M14 5h7v5h-7zM3 15h7v5H3zM14 14h7v7h-7z"/></svg></button>
-    <ComponentLibraryPanel
-      open={componentLibraryOpen()}
-      anchor={() => componentLibraryAnchor}
-      onPointerEnter={() => { if (componentLibraryCloseTimer !== undefined) window.clearTimeout(componentLibraryCloseTimer); componentLibraryCloseTimer = undefined; }}
-      onPointerLeave={scheduleComponentLibraryClose}
-      canInsert={!!activePath() && !readOnlyView() && !boardLocked()}
-      canEditLibrary={!!activePath() && !readOnlyView() && !boardLocked()}
-      canSaveSelection={selectedIndices().length > 0 && !readOnlyView()}
-      busy={componentCatalogBusy() || nativeBusy()}
-      stencils={customStencils()}
-      favorites={stencilFavorites()}
-      recent={recentStencils()}
-      masters={activeComponentMasters()}
-      onInsertComponent={kind => { const component = LIBRARY_COMPONENTS.find(item => item.kind === kind); closeComponentLibrary(); if (component) insertDesignPaletteItem({ type: "component", kind, label: component.label }); }}
-      onInsertIcon={icon => {
-        closeComponentLibrary(); const side = 96; const center = canvasCenterWorld(); const ink = color();
-        const sticker: ShapeElement = { type: "svgPath", x: 0, y: 0, w: side, h: side, pathData: icon.path, pathWidth: 24, pathHeight: 24, color: ink, thickness: 1, fillColor: ink, fillOpacity: 1, svgStroke: false, fillRule: "nonzero", altText: icon.label };
-        insertCopies([sticker], { x: center.x - side / 2, y: center.y - side / 2 });
-      }}
-      onInsertStencil={stencil => { closeComponentLibrary(); insertCustomStencil(stencil); }}
-      onInsertMaster={master => { closeComponentLibrary(); insertComponentMaster(master); }}
-      onToggleFavorite={toggleStencilFavorite}
-      onRemoveStencil={removeCustomStencil}
-      onSaveSelection={saveSelectionAsStencil}
-      onCreateMaster={createComponentFromSelection}
-      onImport={() => void importStencilLibraryFile()}
-      onExport={() => void exportStencilLibraryFile()}
-      onSpawnAll={() => { closeComponentLibrary(); void spawnAllModelingComponents(); }}
-    />
-  </div>;
   const renderToolbarItem = (value: ToolbarItem) => {
     if (value === "paintBrushes") return renderPaintBrushesTool();
-    if (value === "componentLibrary") return renderComponentLibraryTool();
     if (value === "image") return <button type="button" class="tool-icon-button" data-toolbar-label="Image" aria-label="Import image" title="Import image" onClick={() => void importImage()}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><circle cx="9" cy="9" r="1.4"/><path d="m5 17 5-5 3 3 2-2 4 4"/></svg></button>;
-    if (value === "codeData") return <button type="button" class="tool-icon-button code-data-tool" data-toolbar-label="Code & data" aria-label="Code and data tools" title="Code & data" onClick={openCodeDataTool}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/><path d="M5 8h4m6-1h4m-4 3h4M5 16h4m6 0h4"/></svg></button>;
+    if (value === "codeData") return <button type="button" class="tool-icon-button code-data-tool" data-toolbar-label="Live diagram editor" aria-label="Open live diagram editor" title="Live diagram editor" onClick={openLiveEditor}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6l2 2-2 2H4m16 4h-6l-2 2 2 2h6M9 12l-2 2 2 2m6-8 2 2-2 2"/></svg></button>;
     if (value === "measure") return <button type="button" class={`tool-icon-button ${measureMode() ? "selected" : ""}`} data-toolbar-label="Measure" aria-label={measureMode() ? "Exit measure tool" : "Measure distance"} aria-pressed={measureMode()} title="Measure distance (M)" onClick={toggleMeasureMode}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 19 4l2 2L6 21H4zM8 15l2 2m1-5 2 2m1-5 2 2" /></svg></button>;
     if (value === "pathEdit") {
       const target = focusedElement(); const canEdit = target?.type === "freehand" || target?.type === "svgPath" && !!parseEditablePath(target.pathData);
@@ -8083,15 +5079,13 @@ function App() {
     : value === "pathEdit" ? "M5 5v14h14M5 5l14 14M5 12h7m0-7v7"
     : value === "lasso" ? "M12 4c-4.4 0-8 2.2-8 5s3.6 5 8 5c.9 0 1.7-.1 2.5-.3M20 9c0 1.6-1.2 3-3 4M12 14l-1 3.5c-.3 1.2.4 2.5 1.5 3"
     : value === "frame" ? "M3 4h18v16H3zM7 8h10v8H7z"
-    : value === "componentLibrary" ? "M3 4h8v8H3zM14 4h7v6h-7zM3 15h8v5H3zM14 13h7v7h-7z"
     : tools.find(item => item.value === value)?.path ?? "M4 4h16v16H4z";
   const runMoreTool = (value: ToolbarItem) => {
     setMoreToolsOpen(false);
     setMoreBrushPickerOpen(false);
     if (value === "paintBrushes") return;
-    if (value === "componentLibrary") { openComponentLibrary(); return; }
     if (value === "image") { void importImage(); return; }
-    if (value === "codeData") { openCodeDataTool(); return; }
+    if (value === "codeData") { openLiveEditor(); return; }
     if (value === "measure") { toggleMeasureMode(); return; }
     if (value === "lasso") { activateLassoTool(); return; }
     if (value === "pathEdit") { setPathNodeEditMode(mode => !mode); setSelectedPathNodeIndex(undefined); return; }
@@ -8101,13 +5095,13 @@ function App() {
   const renderMoreToolChoice = (value: ToolbarItem) => {
     const item = organizerItems([value])[0];
     const definition = tools.find(toolDefinition => toolDefinition.value === value);
-    const active = value === "lasso" ? tool() === "select" && selectionMode() === "lasso" : value === "measure" ? measureMode() : value === "pathEdit" ? pathNodeEditMode() : value === "componentLibrary" ? componentLibraryOpen() : value === "frame" ? false : tool() === value;
+    const active = value === "lasso" ? tool() === "select" && selectionMode() === "lasso" : value === "measure" ? measureMode() : value === "pathEdit" ? pathNodeEditMode() : value === "frame" ? false : tool() === value;
     const selected = focusedElement();
     const canEditPath = selected?.type === "freehand" || selected?.type === "svgPath" && !!parseEditablePath(selected.pathData);
     const disabled = value === "codeData" ? readOnlyView()
       : value === "frame" ? !selectedIndices().length || boardLocked() || readOnlyView()
       : value === "pathEdit" ? !canEditPath || boardLocked() || readOnlyView()
-      : value === "measure" || value === "lasso" ? readOnlyView() : value === "componentLibrary" ? readOnlyView() : !definition || readOnlyView();
+      : value === "measure" || value === "lasso" ? readOnlyView() : !definition || readOnlyView();
     return <button type="button" role="menuitem" class={active ? "active" : ""} aria-pressed={active} disabled={disabled} title={item.label} onClick={() => runMoreTool(value)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={moreToolPath(value)} /></svg><span>{item.label}</span><Show when={definition?.key}><kbd>{definition?.key}</kbd></Show></button>;
   };
   const renderMoreToolEntry = (value: ToolbarItem) => {
@@ -8115,201 +5109,47 @@ function App() {
     const selectedBrush = () => paintBrushChoices.find(brush => brush.value === brushMode()) ?? paintBrushChoices[0];
     return <div class="more-tools-paint-entry">
       <button type="button" role="menuitem" class={tool() === "pen" && brushMode() !== "fine" ? "active" : ""} aria-haspopup="true" aria-expanded={moreBrushPickerOpen()} onClick={() => setMoreBrushPickerOpen(open => !open)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={selectedBrush().path} /></svg><span>Paint brushes · {selectedBrush().label}</span><svg class="more-tools-submenu-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="m4 2.5 3.5 3.5L4 9.5" /></svg></button>
-      <Show when={moreBrushPickerOpen()}><div class="more-tools-brush-options" role="group" aria-label="Choose a paint brush">{paintBrushChoices.map(brush => <button type="button" class={tool() === "pen" && brushMode() === brush.value ? "active" : ""} aria-label={brush.label} aria-pressed={tool() === "pen" && brushMode() === brush.value} title={brush.label} onClick={() => { commitTextDraft(); setQuickStylePopover(undefined); setBrushMode(brush.value); setTool("pen"); setSelectedIndices([]); setSidebarTab("properties"); setMoreBrushPickerOpen(false); setMoreToolsOpen(false); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={brush.path} /></svg><span>{brush.label}</span></button>)}</div></Show>
+      
     </div>;
   };
   const renderMoreToolsFamily = () => <Show when={!readOnlyView()}><div class="tool-family more-tools-family tool-extra-family" classList={{ "options-open": moreToolsOpen() }} onFocusOut={event => { if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) { setMoreToolsOpen(false); setMoreBrushPickerOpen(false); } }}>
-    <button type="button" class="tool-icon-button has-options" title="More Tools" aria-label="More Tools" aria-haspopup="menu" aria-expanded={moreToolsOpen()} onClick={() => { const opening = !moreToolsOpen(); setMoreToolsOpen(opening); setMoreBrushPickerOpen(false); setCanvasOptionsOpen(false); closeToolOptions(); setComponentLibraryOpen(false); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><svg class="tool-family-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 4.5 3.5 3 3.5-3"/></svg></button>
+    <button type="button" class="tool-icon-button has-options" title="More Tools" aria-label="More Tools" aria-haspopup="menu" aria-expanded={moreToolsOpen()} onClick={() => { const opening = !moreToolsOpen(); setMoreToolsOpen(opening); setMoreBrushPickerOpen(false); closeToolOptions(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><svg class="tool-family-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 4.5 3.5 3 3.5-3"/></svg></button>
     <div class="tool-options more-tools-options" role="menu" aria-label="More Tools">
       <For each={visibleMoreToolsOrder()}>{renderMoreToolEntry}</For>
       <div class="more-tools-divider" />
       <button type="button" role="menuitem" class="more-tools-customize" onClick={() => { setMoreToolsOpen(false); setToolbarOrganizerOpen(true); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v14H4zM13 5h7v14h-7zM7 9h1m-1 4h1m8-4h2m-2 4h2"/></svg><span>Customize toolbar…</span></button>
     </div>
   </div></Show>;
-  function runPaletteSelectionAction(label: string, minimum: number, action: () => void) {
-    if (selectedIndices().length < minimum) { setError(`Select ${minimum === 1 ? "an object" : `at least ${minimum} objects`} before ${label}.`); return; }
-    action();
-  }
-  const windowsCommands = createMemo<PaletteCommand[]>(() => {
-    const commands: PaletteCommand[] = [
-      { id: "new", label: "New sketch", category: "File", shortcut: formatShortcutBindings(shortcuts().newSketch), run: () => void createFile() },
-      { id: "open", label: "Open sketch", category: "File", shortcut: formatShortcutBindings(shortcuts().openSketch), run: () => void openFile() },
-      { id: "save", label: workspaceArea() === "planning" ? "Save plan" : "Save sketch", category: "File", shortcut: formatShortcutBindings(shortcuts().saveSketch), run: () => void saveCurrentWorkspace() },
-      { id: "save-as", label: "Save sketch as", category: "File", shortcut: formatShortcutBindings(shortcuts().saveAs), run: () => void saveAs() },
-      { id: "rename-file", label: "Rename sketch", category: "File", keywords: "document title filename", run: openRenameFileDialog },
-      { id: "close-file", label: "Close sketch", category: "File", run: () => void closeFile() },
-      { id: "open-as-view", label: "Open sketch as view-only", category: "File", keywords: "read only", run: () => void openFileAsView() },
-      { id: "undo", label: "Undo", category: "Edit", shortcut: formatShortcutBindings(shortcuts().undo), run: undo },
-      { id: "redo", label: "Redo", category: "Edit", shortcut: formatShortcutBindings(shortcuts().redo), run: redo },
-      { id: "duplicate", label: "Duplicate selection", category: "Edit", shortcut: formatShortcutBindings(shortcuts().duplicate), run: () => runPaletteSelectionAction("duplicating", 1, () => insertCopies(selectedElements())) },
-      { id: "group", label: "Group selection", category: "Edit", shortcut: formatShortcutBindings(shortcuts().group), run: () => runPaletteSelectionAction("grouping", 2, groupSelection) },
-      { id: "ungroup", label: "Ungroup selection", category: "Edit", shortcut: formatShortcutBindings(shortcuts().ungroup), run: () => runPaletteSelectionAction("ungrouping", 1, ungroupSelection) },
-      { id: "create-frame", label: "Create frame from selection", category: "Structure", keywords: "artboard container group frame", run: () => runPaletteSelectionAction("creating a frame", 1, createFrameFromSelection) },
-      { id: "select-connected", label: "Select connected objects", category: "Structure", keywords: "graph relationships bindings", run: () => runPaletteSelectionAction("selecting connected objects", 1, selectConnectedObjects) },
-      { id: "select-similar", label: "Select similar objects", category: "Structure", keywords: "same type component symbol", run: () => runPaletteSelectionAction("selecting similar objects", 1, selectSimilarObjects) },
-      { id: "reattach-dangling", label: "Reattach dangling connector endpoints", category: "Structure", keywords: "ports nearest anchor repair reconnect", run: reattachNearbyConnectorEndpoints },
-      { id: "orthogonalize-selected", label: "Orthogonalize selected connectors", category: "Structure", keywords: "elbow right angle routes", run: () => runPaletteSelectionAction("orthogonalizing connectors", 1, orthogonalizeSelectedConnectors) },
-      { id: "select-all", label: "Select all objects", category: "Edit", shortcut: formatShortcutBindings(shortcuts().selectAll), run: () => setSelectedIndices(elements().flatMap((item, index) => !isElementHidden(item) && !isElementLocked(item) ? [index] : [])) },
-      { id: "export-interactive-html", label: "Export interactive HTML viewer", category: "Export", keywords: "html viewer share pan zoom layers links standalone web page", run: () => void exportInteractiveHtml(false) },
-      { id: "export-prototype-html", label: "Export clickable prototype (HTML)", category: "Export", keywords: "prototype html clickable screens frames page links", run: () => void exportInteractiveHtml(true) },
-      { id: "live-diagram-editor", label: "Live diagram editor (Mermaid, D2, PlantUML, cloud text)", category: "Diagram", keywords: "code split live mermaid d2 plantuml cloud architecture dsl text diagram as code", run: openLiveEditor },
-      { id: "insert-metrics-summary", label: "Insert cost and capacity summary", category: "Diagram", keywords: "cost capacity totals budget group sum architecture", run: insertMetricsSummary },
-      { id: "linked-data", label: "Linked data (CSV or JSON)", category: "Diagram", keywords: "data csv json bind link status rules color live table", run: () => { setDataPanelOpen(true); setCanvasOptionsOpen(false); } },
-      { id: "check-document-links", label: "Check page and prototype links", category: "Diagram", keywords: "links broken pages prototype targets report validate", run: runLinkCheck },
-      { id: "play-sequence-diagram", label: "Play sequence diagram step by step", category: "Diagram", keywords: "sequence messages rehearse playback walk through lifelines", run: openSequencePlayback },
-      { id: "new-mind-map", label: "New mind map", category: "Insert", keywords: "mind map brainstorm central idea tree", run: createMindMap },
-      { id: "arrange-mind-map", label: "Arrange selected mind map", category: "Structure", keywords: "mind map layout tidy tree", run: arrangeSelectedMindMap },
-      { id: "lasso-select", label: "Lasso select tool", category: "Edit", keywords: "lasso freeform marquee selection draw around", run: activateLassoTool },
-      { id: "open-style-library", label: "Open style library", category: "Design", keywords: "design tokens styles colors text stroke theme named", run: () => { setStyleLibraryOpen(true); setCanvasOptionsOpen(false); } },
-      { id: "open-frame-navigator", label: "Open frame navigator", category: "View", shortcut: "Alt+Shift+F", keywords: "frames pages bookmarks views outline jump navigate", run: () => setNavigatorOpen(true) },
-      { id: "next-frame", label: "Go to next frame", category: "View", shortcut: "Alt+Page Down", keywords: "frame screen jump", run: () => stepFrame(1) },
-      { id: "previous-frame", label: "Go to previous frame", category: "View", shortcut: "Alt+Page Up", keywords: "frame screen jump", run: () => stepFrame(-1) },
-      { id: "save-view-bookmark", label: "Save this view as a bookmark", category: "View", keywords: "bookmark view camera zoom position", run: addBookmark },
-      { id: "open-document-outline", label: "Open document outline", category: "Accessibility", shortcut: "Alt+Shift+O", keywords: "screen reader accessibility outline objects list navigate alt text", run: openDocumentOutline },
-      { id: "import-pdf", label: "Import PDF for markup", category: "Import", keywords: "pdf annotate review markup document pages", run: () => void importPdf() },
-      { id: "find-objects", label: "Find objects on canvas", category: "Edit", shortcut: "Ctrl+F", keywords: "search navigate nodes labels text table", run: openObjectSearch },
-      { id: "open-component-browser", label: "Open component library", category: "Insert", keywords: "components modeling GUI design UML ER BPMN cloud network", run: openComponentLibrary },
-      { id: "open-diagram-guides", label: "Browse diagram guides", category: "Insert", keywords: "starter UML ER BPMN C4 examples", run: () => setDiagramGuidesOpen(true) },
-      { id: "open-layer-panel", label: "Open layers panel", category: "Layers", keywords: "show hide lock nested page layer", run: () => setLayerPanelOpen(true) },
-      { id: "create-layer-from-selection", label: "Create layer from selection", category: "Layers", keywords: "organize objects structure", run: () => { if (!selectedIndices().length) setError("Select objects before creating a layer."); else createLayerFromSelection(); } },
-      { id: "move-selection-to-layer", label: "Move selection to selected layer", category: "Layers", keywords: "organize objects", run: () => { const layer = selectedLayerKeys().find(key => key.startsWith("layer:")); if (!selectedIndices().length || !layer) { setLayerPanelOpen(true); setError("Select objects and a named layer in the Layers panel first."); } else moveSelectionToLayer(layer); } },
-      { id: "toggle-selected-layer-visibility", label: "Toggle selected layer visibility", category: "Layers", keywords: "hide show", run: () => { const layer = selectedLayerKeys().find(key => key.startsWith("layer:")); if (!layer) { setLayerPanelOpen(true); setError("Select a named layer in the Layers panel first."); } else toggleLayer(layer, "hidden"); } },
-      { id: "toggle-selected-layer-lock", label: "Toggle selected layer lock", category: "Layers", keywords: "lock unlock protect edit", run: () => { const layer = selectedLayerKeys().find(key => key.startsWith("layer:")); if (!layer) { setLayerPanelOpen(true); setError("Select a named layer in the Layers panel first."); } else toggleLayer(layer, "locked"); } },
-      { id: "nest-selected-layers", label: "Nest selected layers", category: "Layers", keywords: "hierarchy parent child", run: () => { if (!selectedLayerKeys().some(key => key.startsWith("layer:"))) { setLayerPanelOpen(true); setError("Select named layers in the Layers panel first."); } else nestSelectedLayers("nest"); } },
-      { id: "unnest-selected-layers", label: "Unnest selected layers", category: "Layers", keywords: "hierarchy parent child", run: () => { if (!selectedLayerKeys().some(key => key.startsWith("layer:"))) { setLayerPanelOpen(true); setError("Select named layers in the Layers panel first."); } else nestSelectedLayers("unnest"); } },
-      { id: "rename-selected-layer", label: "Rename selected layer", category: "Layers", run: () => { if (!selectedLayerKeys().some(key => key.startsWith("layer:"))) { setLayerPanelOpen(true); setError("Select a named layer in the Layers panel first."); } else renameSelectedLayer(); } },
-      { id: "delete-selected-layers", label: "Delete selected layers", category: "Layers", keywords: "remove reassign objects", run: () => { if (!selectedLayerKeys().some(key => key.startsWith("layer:"))) { setLayerPanelOpen(true); setError("Select named layers in the Layers panel first."); } else deleteSelectedLayers(); } },
-      { id: "select-by-layer", label: "Select objects in selected layer", category: "Layers", keywords: "select all contents", run: () => { const key = selectedLayerKeys().find(value => value.startsWith("layer:")); const layer = key ? toolLayers().find(value => value.key === key) : undefined; if (!layer) { setLayerPanelOpen(true); setError("Select a layer in the Layers panel first."); } else setSelectedIndices(layer.indices.filter(index => !isElementHidden(elements()[index]) && !isElementLocked(elements()[index]))); } },
-      { id: "import-image", label: "Import image", category: "Import", keywords: "png jpeg webp gif", run: () => void importImage() },
-      { id: "import-svg", label: "Import SVG", category: "Import", keywords: "vector", run: () => void importSvg() },
-      { id: "import-drawio", label: "Import draw.io diagram", category: "Import", keywords: "draw.io drawio mxgraph xml", run: () => void importDiagramFile(true) },
-      { id: "import-editable-diagram", label: "Import diagram or diagram code", category: "Import", keywords: "diagram graphviz csv dot d2 mermaid plantuml drawio vsdx visio excalidraw", run: () => void importDiagramFile() },
-      { id: "embed-web-page", label: "Embed web page on canvas", category: "Import", keywords: "website document link preview iframe", run: openWebEmbedDialog },
-      { id: "import-schema", label: "Import SQL or JSON schema", category: "Import", keywords: "database tables", run: () => openSchemaDialog() },
-      { id: "validate-diagram", label: "Validate diagram links and relationships", category: "Diagram", keywords: "errors dangling links foreign keys schema consistency", run: runDiagramValidation },
-      { id: "focus-first-validation-issue", label: "Focus first validation issue", category: "Diagram", keywords: "select zoom problem error warning lint", run: focusFirstValidationIssue },
-      ...DIAGRAM_LINT_PROFILES.filter(profile => profile.id !== "all").map(profile => ({ id: `validate-${profile.id}`, label: `Run ${profile.label} lint checks`, category: "Diagram", keywords: `${profile.label} validation lint rules`, run: () => runProfileValidation(profile.id) })),
-      { id: "simulate-bpmn", label: "Simulate BPMN process", category: "Diagram", keywords: "token flow duration bottleneck", run: openBpmnSimulation },
-      { id: "optimize-connectors", label: "Optimize all connector routes", category: "Diagram", keywords: "route avoid crossings bends orthogonal connectors", run: () => void optimizeAllConnectorRoutes() },
-      { id: "generate-legend", label: "Generate diagram legend", category: "Diagram", keywords: "symbols relationship line styles key", run: insertGeneratedLegend },
-      { id: "number-selected-messages", label: "Number selected messages", category: "Diagram", keywords: "sequence UML order numbers", run: renumberSelectedSequenceMessages },
-      { id: "open-gui-design-library", label: "Open GUI design library", category: "GUI Design", keywords: "wireframe UI forms buttons fields components", run: openComponentLibrary },
-      { id: "create-screen-frame", label: "Create screen frame from selection", category: "GUI Design", keywords: "artboard screen mockup", run: () => runPaletteSelectionAction("creating a screen frame", 1, createFrameFromSelection) },
-      { id: "create-ui-component", label: "Create reusable UI component", category: "GUI Design", keywords: "master instance reusable design system", run: () => runPaletteSelectionAction("creating a reusable component", 1, createComponentFromSelection) },
-      { id: "present-screens", label: "Present screen frames", category: "GUI Design", keywords: "preview prototype screens", run: () => { if (!currentFrameElements().length) setError("Create a screen frame before presenting screens."); else { setPresentationTarget("frames"); void togglePresentationMode(true); } } },
-      { id: "export-selected-frame", label: "Export selected screen frame", category: "GUI Design", keywords: "PNG SVG PDF mockup artboard", run: () => { if (!selectedFrameElement()) setError("Select a screen frame before exporting it."); else { setPdfPageSet("current"); setExportScope("frame"); openExportOptions("png"); } } },
-      { id: "mermaid", label: "Create Mermaid diagram", category: "Create", keywords: "flowchart code", run: () => openMermaidDialog() },
-      { id: "uml-class-diagram", label: "Create UML class diagram", category: "Create", keywords: "class object model attributes methods inheritance association Mermaid PlantUML", run: createUmlClassDiagram },
-      { id: "plantuml", label: "Create PlantUML diagram", category: "Create", keywords: "UML class sequence code", run: () => openMermaidDialog(undefined, "plantuml") },
-      { id: "chart-from-csv", label: "Create chart from pasted CSV", category: "Create", keywords: "data chart table series", run: () => { setCsvChartError(""); setCsvChartOpen(true); } },
-      { id: "chart-from-table", label: "Create chart from selected table", category: "Create", keywords: "schema markdown note data", run: () => runPaletteSelectionAction("creating a chart", 1, createChartFromSelectedTable) },
-      { id: "open-diagram-source", label: "Open selected diagram source", category: "Diagram", keywords: "mermaid plantuml editor code", run: () => { if (selectedDiagramCodeGroup()) { setComponentEditorCollapsed(false); setSidebarTab("properties"); requestAnimationFrame(() => { const disclosure = document.querySelector<HTMLDetailsElement>(".diagram-source-disclosure"); if (disclosure) disclosure.open = true; }); } else setError("Select a generated Mermaid or PlantUML diagram first."); } },
-      { id: "export-svg", label: "Export SVG", category: "Export", keywords: "vector", run: () => openExportOptions("svg") },
-      { id: "export-selection-png", label: "Export selection as PNG", category: "Export", keywords: "selected objects transparent crop image", run: () => openSelectionExportOptions("png") },
-      { id: "export-selection-svg", label: "Export selection as SVG", category: "Export", keywords: "selected objects vector", run: () => openSelectionExportOptions("svg") },
-      { id: "export-selection-pdf", label: "Export selection as PDF", category: "Export", keywords: "selected objects print", run: () => openSelectionExportOptions("pdf") },
-      { id: "export-drawio", label: "Export editable draw.io diagram", category: "Export", keywords: "mxgraph interchange", run: () => void exportEditableDiagram("drawio") },
-      { id: "export-vsdx", label: "Export editable Visio VSDX diagram", category: "Export", keywords: "visio vsdx interchange", run: () => void exportEditableDiagram("vsdx") },
-      { id: "export-excalidraw", label: "Export editable Excalidraw scene", category: "Export", keywords: "json interchange", run: () => void exportEditableDiagram("excalidraw") },
-      { id: "export-diagram-code", label: "Export diagram as code", category: "Export", keywords: "mermaid dot csv sql json schema plantuml", run: () => setDiagramCodeExportOpen(true) },
-      { id: "export-pdf", label: "Print preview and export PDF", category: "Export", keywords: "page breaks margins", run: () => openExportOptions("pdf") },
-      { id: "export-png", label: "Export PNG", category: "Export", run: () => openExportOptions("png") },
-      { id: "toggle-grid", label: "Toggle canvas grid", category: "View", shortcut: formatShortcutBindings(shortcuts().toggleGrid), run: () => setShowGrid(value => !value) },
-      { id: "toggle-minimap", label: "Toggle minimap", category: "View", run: () => { const value = !showMinimap(); setShowMinimap(value); try { localStorage.setItem("sketchdraw-canvas-minimap", String(value)); } catch { /* Applied for this session. */ } } },
-      { id: "fullscreen", label: "Toggle full screen focus mode", category: "View", run: () => void toggleWindowsFullscreen() },
-      { id: "snap-grid", label: "Toggle grid snapping", category: "View", shortcut: formatShortcutBindings(shortcuts().snapGrid), run: () => setSnapToGrid(value => !value) },
-      { id: "snap-objects", label: "Toggle object snapping", category: "View", shortcut: formatShortcutBindings(shortcuts().snapObjects), run: () => setSnapToObjects(value => !value) },
-      { id: "measure-distance", label: "Measure distance on canvas", category: "Tools", shortcut: formatShortcutBindings(shortcuts().measureTool), run: toggleMeasureMode },
-      { id: "select-previous-object", label: "Select previous object", category: "Selection", shortcut: formatShortcutBindings(shortcuts().cycleSelectionPrevious), run: () => cycleSelection(-1) },
-      { id: "select-next-object", label: "Select next object", category: "Selection", shortcut: formatShortcutBindings(shortcuts().cycleSelectionNext), run: () => cycleSelection(1) },
-      { id: "toggle-path-node-edit", label: "Toggle path node editing", category: "Edit", keywords: "vector points freehand nodes", run: () => runPaletteSelectionAction("editing path nodes", 1, () => { if (focusedElement()?.type === "freehand" || focusedElement()?.type === "svgPath") setPathNodeEditMode(value => !value); else setError("Select a freehand stroke or editable SVG path first."); }) },
-      { id: "convert-stroke-rectangle", label: "Convert selected stroke to rectangle", category: "Edit", keywords: "recognize clean up sketch", run: () => runPaletteSelectionAction("converting a stroke", 1, convertSelectedStrokeToRectangle) },
-      { id: "add-page", label: "Add page to sketch", category: "Pages", run: addPage },
-      { id: "lock-canvas", label: "Toggle canvas lock", category: "Canvas", shortcut: formatShortcutBindings(shortcuts().lockCanvas), run: () => setBoardLocked(value => !value) },
-      { id: "presentation", label: "Start presentation mode", category: "View", shortcut: formatShortcutBindings(shortcuts().presentation), run: () => void togglePresentationMode(true) },
-      { id: "shortcuts", label: "Keyboard shortcuts", category: "Settings", run: () => setShortcutDialogOpen(true) },
-      { id: "copy-style", label: "Copy object style", category: "Edit", shortcut: formatShortcutBindings(shortcuts().copyStyle), run: copyObjectStyle },
-      { id: "paste-style", label: "Paste object style", category: "Edit", shortcut: formatShortcutBindings(shortcuts().pasteStyle), run: pasteObjectStyle },
-      { id: "align-left", label: "Align selection left", category: "Arrange", run: () => runPaletteSelectionAction("aligning objects", 2, () => alignSelection("left")) },
-      { id: "align-center", label: "Align selection center", category: "Arrange", run: () => runPaletteSelectionAction("aligning objects", 2, () => alignSelection("center")) },
-      { id: "align-right", label: "Align selection right", category: "Arrange", run: () => runPaletteSelectionAction("aligning objects", 2, () => alignSelection("right")) },
-      { id: "align-top", label: "Align selection top", category: "Arrange", run: () => runPaletteSelectionAction("aligning objects", 2, () => alignSelection("top")) },
-      { id: "align-middle", label: "Align selection middle", category: "Arrange", run: () => runPaletteSelectionAction("aligning objects", 2, () => alignSelection("middle")) },
-      { id: "align-bottom", label: "Align selection bottom", category: "Arrange", run: () => runPaletteSelectionAction("aligning objects", 2, () => alignSelection("bottom")) },
-      { id: "distribute-horizontal", label: "Distribute horizontal spacing", category: "Arrange", run: () => runPaletteSelectionAction("distributing objects", 3, () => alignSelection("horizontal")) },
-      { id: "distribute-vertical", label: "Distribute vertical spacing", category: "Arrange", run: () => runPaletteSelectionAction("distributing objects", 3, () => alignSelection("vertical")) },
-      { id: "snap-selection-grid", label: "Snap selection to grid", category: "Arrange", keywords: "align grid snap position", run: () => { if (!selectedIndices().length) setError("Select objects to snap to the grid."); else snapSelectionToGrid(); } },
-      { id: "morph-rectangle", label: "Convert to rectangle", category: "Shape morph", keywords: "morph convert shape change", run: () => morphSelectedShape("rectangle") },
-      { id: "morph-circle", label: "Convert to circle", category: "Shape morph", keywords: "morph convert shape change ellipse", run: () => morphSelectedShape("circle") },
-      { id: "morph-diamond", label: "Convert to diamond", category: "Shape morph", keywords: "morph convert shape change rhombus", run: () => morphSelectedShape("diamond") },
-      { id: "morph-triangle", label: "Convert to triangle", category: "Shape morph", keywords: "morph convert shape change", run: () => morphSelectedShape("triangle") },
-      { id: "morph-rounded-rect", label: "Convert to rounded rectangle", category: "Shape morph", keywords: "morph convert shape change pill", run: () => morphSelectedShape("flowchart", "rounded-rectangle") },
-      { id: "morph-hexagon", label: "Convert to hexagon", category: "Shape morph", keywords: "morph convert shape change", run: () => morphSelectedShape("flowchart", "hexagon") },
-      { id: "morph-star", label: "Convert to star", category: "Shape morph", keywords: "morph convert shape change", run: () => morphSelectedShape("flowchart", "star") },
-      { id: "morph-cloud", label: "Convert to cloud", category: "Shape morph", keywords: "morph convert shape change", run: () => morphSelectedShape("flowchart", "cloud") },
-      { id: "morph-callout", label: "Convert to callout", category: "Shape morph", keywords: "morph convert shape change speech bubble", run: () => morphSelectedShape("flowchart", "callout") },
-      { id: "morph-parallelogram", label: "Convert to parallelogram", category: "Shape morph", keywords: "morph convert shape change data", run: () => morphSelectedShape("flowchart", "parallelogram") },
-      { id: "auto-layout", label: "Auto arrange left to right", category: "Arrange", keywords: "automatic layout graph flowchart nodes edges hierarchy", run: () => void autoLayoutDiagram("RIGHT") },
-      { id: "auto-layout-down", label: "Auto arrange top to bottom", category: "Arrange", keywords: "automatic layout graph flowchart nodes edges hierarchy", run: () => void autoLayoutDiagram("DOWN") },
-      { id: "auto-layout-selection", label: "Auto arrange selection left to right", category: "Arrange", keywords: "automatic layout selected objects graph flowchart nodes edges", run: () => { if (selectedIndices().length < 2) setError("Select at least two objects to arrange a selection."); else void autoLayoutDiagram("RIGHT", "default", layoutAlgorithm(), "selection"); } },
-      { id: "auto-layout-selection-down", label: "Auto arrange selection top to bottom", category: "Arrange", keywords: "automatic layout selected objects graph flowchart nodes edges", run: () => { if (selectedIndices().length < 2) setError("Select at least two objects to arrange a selection."); else void autoLayoutDiagram("DOWN", "default", layoutAlgorithm(), "selection"); } },
-      { id: "auto-layout-c4", label: "C4 layout preset", category: "Arrange", keywords: "architecture context container service layered", run: () => void autoLayoutDiagram("RIGHT", "c4") },
-      { id: "auto-layout-sequence", label: "Sequence layout preset", category: "Arrange", keywords: "UML lifeline messages vertical", run: () => void autoLayoutDiagram("DOWN", "sequence") },
-      { id: "auto-layout-erd", label: "ERD layout preset", category: "Arrange", keywords: "database schema tables relationships", run: () => void autoLayoutDiagram("RIGHT", "erd") },
-      { id: "auto-layout-network", label: "Network layout preset", category: "Arrange", keywords: "topology routers switches connectivity", run: () => void autoLayoutDiagram("RIGHT", "network") },
-      ...GENERAL_SHAPES.map(shape => ({ id: `general-shape-${shape.value}`, label: shape.label, category: "General shapes", run: () => { setFlowchartShape(shape.value); activateTool("flowchart"); } })),
-      ...LIBRARY_COMPONENTS.map(component => ({ id: `component-${component.kind}`, label: component.label, category: component.section, keywords: "stencil component library", run: () => component.kind === "er-table" ? openSchemaDialog() : component.kind === "uml-class" ? (() => { const rect = canvas.getBoundingClientRect(); const view = canvasState(); const item = LIBRARY_COMPONENTS.find(entry => entry.kind === component.kind)!; openClassCardDialog((rect.width / 2 - view.panX) / view.zoom - item.width / 2, (rect.height / 2 - view.panY) / view.zoom - item.height / 2); })() : insertLibraryComponent(component.kind) })),
-      ...tools.map(item => {
-        const shortcutId = shortcutIdByTool[item.value];
-        return { id: `tool-${item.value}`, label: `${item.label} tool`, category: "Tools", shortcut: shortcutId ? formatShortcutBindings(shortcuts()[shortcutId]) : item.key, run: () => activateTool(item.value) };
-      }),
-    ];
-    const availableWithoutDocument = new Set(["new", "open", "shortcuts", "toggle-grid", "toggle-minimap", "snap-grid", "snap-objects"]);
-    return activePath() ? commands : commands.filter(command => availableWithoutDocument.has(command.id));
-  });
+  const windowsCommands = createMemo<PaletteCommand[]>(() => [
+      { id: "new", label: "New sketch", category: "File", run: () => void createFile() },
+      { id: "open", label: "Open sketch", category: "File", run: () => void openFile() },
+      { id: "save", label: "Save sketch", category: "File", run: () => void saveCurrentWorkspace() },
+      { id: "undo", label: "Undo", category: "Edit", run: undo },
+      { id: "redo", label: "Redo", category: "Edit", run: redo },
+      { id: "live-diagram-editor", label: "Live diagram editor (Mermaid, PlantUML, D2)", category: "Diagram", run: openLiveEditor },
+    ]);
 
 
   return (
-    <main class="app-shell" classList={{ "home-screen-active": showWelcomeScreen(), "design-workspace-active": workspaceArea() === "design", "canvas-options-active": canvasOptionsOpen(), "noncanvas-workspace-active": workspaceArea() === "planning", "platform-windows": isWindowsPlatform(), "windows-presentation-mode": isWindowsPlatform() && isCanvasWorkspace() && presentationMode(), "presentation-mode": isCanvasWorkspace() && presentationMode(), "prototype-run-mode": isCanvasWorkspace() && canvasRunMode(), "windows-fullscreen-mode": isWindowsPlatform() && isCanvasWorkspace() && windowsFullscreenMode(), "read-only-view": isCanvasWorkspace() && readOnlyView() }} style={`--ui-accent: ${accentForTheme()}; --toolbar-surface: ${toolbarColor()}; --toolbar-ink: ${toolbarInk()}; --workspace-accent: ${accentForTheme()}; --workspace-surface: ${toolbarColor()}; --workspace-raised: ${toolbarColor()}; --workspace-ink: ${toolbarInk()}; --workspace-muted: color-mix(in srgb, ${toolbarInk()} 88%, transparent); --workspace-line: color-mix(in srgb, ${toolbarInk()} 15%, transparent); --app-ui-scale: ${interfaceScale()}; --app-shell-width: ${displayMetrics().viewportWidth / interfaceScale()}px; --app-shell-height-vh: ${100 / interfaceScale()}vh; --app-shell-height-dvh: ${100 / interfaceScale()}dvh; --app-topbar-height: ${topbarHeight()}px;`}>
+    <main class="app-shell" classList={{ "home-screen-active": showWelcomeScreen(), "platform-windows": isWindowsPlatform(), "windows-presentation-mode": isWindowsPlatform() && presentationMode(), "presentation-mode": presentationMode(), "windows-fullscreen-mode": isWindowsPlatform() && windowsFullscreenMode(), "read-only-view": readOnlyView() }} style={`--ui-accent: ${accentForTheme()}; --toolbar-surface: ${toolbarColor()}; --toolbar-ink: ${toolbarInk()}; --app-ui-scale: ${interfaceScale()}; --app-shell-width: ${displayMetrics().viewportWidth / interfaceScale()}px; --app-shell-height-vh: ${100 / interfaceScale()}vh; --app-shell-height-dvh: ${100 / interfaceScale()}dvh; --app-topbar-height: ${topbarHeight()}px;`}>
       <Show when={toolbarOrganizerOpen()}><ToolbarOrderEditor toolbarItems={toolbarOrder()} excludedItems={moreToolsOrder()} defaultToolbarItems={defaultToolbarLayout().toolbar} defaultExcludedItems={defaultToolbarLayout().more} historyActionsVisible={historyActionsVisible()} onSave={(toolbar, excluded, historyVisible) => { saveToolbarLayout(toolbar, excluded); setHistoryActionsVisiblePreference(historyVisible); setToolbarOrganizerOpen(false); }} onClose={() => setToolbarOrganizerOpen(false)} /></Show>
-      <Show when={designWorkbenchOpen() && activePath() && isCanvasWorkspace()}><DesignWorkbenchPanel
-        elements={elements()} selectedIndices={selectedIndices()} selected={selectedIndices().length === 1 ? elements()[selectedIndices()[0]] : undefined}
-        pages={pages().map(page => ({ id: page.id, name: page.name }))} activePageId={activePageId()} variables={currentPage()?.prototypeVariables ?? []} masters={activeComponentMasters()}
-        boardLocked={boardLocked() || readOnlyView()} onClose={() => setDesignWorkbenchOpen(false)} onTidy={applyTidyPreview} onReplace={replaceSelectedWithComponent}
-        onAction={updateSelectedPrototypeAction} onOverlay={enabled => updatePrototypeFlag("prototypeOverlay", enabled)} onFixed={enabled => updatePrototypeFlag("prototypeFixed", enabled)} onScroll={updatePrototypeScrollDirection}
-        onAddVariable={addPrototypeVariable} onSetNoteTags={setSelectedNoteTags} onClusterNotes={clusterSelectedNotes}
-        onCreateBoard={createDecisionBoard} onPlaceInQuadrant={prioritizeSelection} onMapComponentState={(state, variant) => { const selected = selectedRootElement(); const id = selected?.type === "group" ? selected.masterId : undefined; if (id) setComponentPrototypeState(id, state, variant); }}
-      /></Show>
-      <Show when={legacyMigrationPath() && !recoveryPrompt() && !syncConflict()}>
-        <div class="confirm-backdrop legacy-refactor-backdrop"><section class="confirm-dialog legacy-refactor-dialog" role="alertdialog" aria-modal="true" aria-labelledby="legacy-refactor-title">
-          <span class="eyebrow">OLDER SKETCH FORMAT</span><h2 id="legacy-refactor-title">Refactor this sketch?</h2>
-          <p><strong>{displayNameForPath(legacyMigrationPath()!)}</strong> uses an older file format. Saving it as the current version replaces this file.</p>
-          <p>Canvas pages and drawings stay. Planning data, notebook notes, and retired Library records are removed from the new file. Refactoring runs only after you accept.</p>
-          <Show when={error()}><p class="legacy-refactor-error" role="alert">{error()}</p></Show>
-          <div><button type="button" class="quiet-button" disabled={nativeBusy()} onClick={() => void declineLegacyRefactor()}>Decline and close</button><button type="button" class="save-button" disabled={nativeBusy()} onClick={() => void acceptLegacyRefactor()}>{nativeBusy() ? "Saving…" : "Refactor and save"}</button></div>
-        </section></div>
-      </Show>
+      
+      
       <Show when={updateNoticeVersion()}>{version => <aside class="update-notice" role="alert" aria-live="polite"><span><strong>SketchDraw {version()} is available.</strong><small>Update now or choose Later to keep working.</small></span><div>{<button type="button" class="save-button" onClick={() => void installUpdate()}>Update</button>}<button type="button" class="quiet-button" onClick={dismissUpdateNotice}>Later</button></div></aside>}</Show>
       <header class="topbar" ref={element => { setAppTopbar(element); }}>
         <div class="topbar-lead">
           <img class="topbar-logo" src={sketchDrawMark} alt="" />
-          <span class="topbar-filename" title={workspaceArea() === "planning" ? planningPath() ? displayNameForPath(planningPath()!) : "Planning" : activePath() ? fileName() : "SketchDraw"}>{workspaceArea() === "planning" ? planningPath() ? displayNameForPath(planningPath()!) : "Planning" : activePath() ? fileName() : "SketchDraw"}</span>
-          <Show when={readOnlyView() && isCanvasWorkspace()}><span class="topbar-badge">VIEW ONLY</span></Show>
+          <span class="topbar-filename" title={activePath() ? fileName() : "SketchDraw"}>{activePath() ? fileName() : "SketchDraw"}</span>
+          <Show when={readOnlyView()}><span class="topbar-badge">VIEW ONLY</span></Show>
         </div>
 
         <nav class="topbar-menus" aria-label="Application menus">
           <details class="topbar-menu" ref={menu} onToggle={() => { keepOnlyActiveMenuOpen(menu); alignDesktopMenuPopover(menu); }}>
             <summary><svg class="topbar-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2zM3.5 10h18" /></svg><span>File</span><svg class="topbar-menu-chevron" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" /></svg></summary>
             <div class="topbar-popover">
-              <div class="topbar-popover-label">{workspaceArea() === "planning" ? planningPath() ? displayNameForPath(planningPath()!) : "Planning" : activePath() ? fileName() : "No file open"}</div>
-              <Show when={workspaceArea() === "planning"}>
-                <button onClick={() => closeSystemMenu(() => void createPlanningFromHome())}>New plan</button>
-                <button onClick={() => closeSystemMenu(() => void openPlanningFile())}>Open plan...</button>
-                <button disabled={planningSaving() || !planningDirty() && !!planningPath()} onClick={() => closeSystemMenu(() => void savePlanningDocument())}>Save plan <kbd>{formatShortcutBindings(shortcuts().saveSketch)}</kbd></button>
-                <button disabled={planningSaving()} onClick={() => closeSystemMenu(() => void savePlanningAs())}>Save plan as...</button>
-                <button disabled={!planningPath() || planningSaving()} onClick={() => closeSystemMenu(() => { if (planningPath()) void closePlanningTab(planningPath()!); })}>Close plan</button>
-              </Show>
-              <Show when={isCanvasWorkspace()}>
+              <div class="topbar-popover-label">{activePath() ? fileName() : "No file open"}</div>
+              
+              <Show when={true}>
                 <button onClick={() => closeSystemMenu(() => void createFile())}>New sketch <kbd>{formatShortcutBindings(shortcuts().newSketch)}</kbd></button>
                 <button onClick={() => closeSystemMenu(() => void openFile())}>Open sketch <kbd>{formatShortcutBindings(shortcuts().openSketch)}</kbd></button>
                 <button onClick={() => closeSystemMenu(() => void openFileAsView())}>Open sketch as view only</button>
@@ -8321,27 +5161,23 @@ function App() {
               </Show>
             </div>
           </details>
-          <Show when={isCanvasWorkspace() && activePath()}>
+          <Show when={activePath()}>
             <details class="topbar-menu" ref={importExportMenu} onToggle={() => { keepOnlyActiveMenuOpen(importExportMenu); alignDesktopMenuPopover(importExportMenu); }}>
               <summary><svg class="topbar-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8m0 0-3-3m3 3 3-3M5 14v5h14v-5M5 7H3v11h4m14-11h-2" /></svg><span>Import / Export</span><svg class="topbar-menu-chevron" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" /></svg></summary>
               <div class="topbar-popover">
-                <button disabled={!isCanvasWorkspace() || readOnlyView()} onClick={() => closeSystemMenu(() => { if (activePath()) void importImage(); })}>Import image...</button>
-                <button disabled={!isCanvasWorkspace() || readOnlyView()} onClick={() => closeSystemMenu(() => void importSvg())}>Import SVG...</button>
-                <button disabled={!isCanvasWorkspace() || readOnlyView() || boardLocked() || nativeBusy() || documentBusy()} onClick={() => closeSystemMenu(() => void importPdf())}>Import PDF for markup...</button>
-                <button disabled={!isCanvasWorkspace() || readOnlyView() || boardLocked() || nativeBusy() || documentBusy()} onClick={() => closeSystemMenu(() => void importDiagramFile(true))}>Import draw.io diagram...</button>
-                <button disabled={!isCanvasWorkspace() || readOnlyView() || boardLocked() || nativeBusy() || documentBusy()} onClick={() => closeSystemMenu(() => void importDiagramFile())}>Import editable diagram/code...</button>
-                <button disabled={!isCanvasWorkspace() || readOnlyView() || boardLocked()} onClick={() => closeSystemMenu(openWebEmbedDialog)}>Embed web page...</button>
+                <button disabled={readOnlyView()} onClick={() => closeSystemMenu(() => { if (activePath()) void importImage(); })}>Import image...</button>
+                <button disabled={readOnlyView()} onClick={() => closeSystemMenu(() => void importSvg())}>Import SVG...</button>
+                <button disabled={readOnlyView() || boardLocked() || nativeBusy() || documentBusy()} onClick={() => closeSystemMenu(() => void importPdf())}>Import PDF for markup...</button>
+                <button disabled={readOnlyView() || boardLocked() || nativeBusy() || documentBusy()} onClick={() => closeSystemMenu(() => void importDiagramFile(true))}>Import draw.io diagram...</button>
+                <button disabled={readOnlyView() || boardLocked() || nativeBusy() || documentBusy()} onClick={() => closeSystemMenu(() => void importDiagramFile())}>Import editable diagram/code...</button>
+                <button disabled={readOnlyView() || boardLocked()} onClick={() => closeSystemMenu(openWebEmbedDialog)}>Embed web page...</button>
                 <div class="topbar-popover-sep" />
-                <button disabled={!isCanvasWorkspace() || readOnlyView()} onClick={() => closeSystemMenu(() => { if (activePath()) openExportOptions("png"); })}>Export PNG...</button>
-                <button disabled={!isCanvasWorkspace() || readOnlyView()} onClick={() => closeSystemMenu(() => { if (activePath()) openExportOptions("pdf"); })}>Print preview / PDF...</button>
-                <button disabled={!isCanvasWorkspace() || readOnlyView()} onClick={() => closeSystemMenu(() => { if (activePath()) openExportOptions("svg"); })}>Export SVG...</button>
-                <button disabled={!isCanvasWorkspace() || readOnlyView() || nativeBusy() || documentBusy()} onClick={() => closeSystemMenu(() => void exportInteractiveHtml(false))}>Export interactive HTML...</button>
-                <button disabled={!isCanvasWorkspace() || readOnlyView() || nativeBusy() || documentBusy()} onClick={() => closeSystemMenu(() => void exportInteractiveHtml(true))}>Export clickable prototype...</button>
-                <button disabled={!isCanvasWorkspace() || readOnlyView() || !elements().length || nativeBusy() || documentBusy()} onClick={() => closeSystemMenu(() => void exportEditableDiagram("drawio"))}>Export draw.io...</button>
-                <button disabled={!isCanvasWorkspace() || readOnlyView() || !elements().length || nativeBusy() || documentBusy()} onClick={() => closeSystemMenu(() => void exportEditableDiagram("vsdx"))}>Export Visio VSDX...</button>
-                <button disabled={!isCanvasWorkspace() || readOnlyView() || !elements().length || nativeBusy() || documentBusy()} onClick={() => closeSystemMenu(() => void exportEditableDiagram("excalidraw"))}>Export Excalidraw...</button>
-                <button disabled={!isCanvasWorkspace() || readOnlyView() || !elements().length || nativeBusy() || documentBusy()} onClick={() => closeSystemMenu(() => setDiagramCodeExportOpen(true))}>Export diagram code...</button>
-                <Show when={hasRetiredLibraryData(legacyLibraryData())}><button disabled={readOnlyView() || documentBusy() || nativeBusy()} onClick={() => closeSystemMenu(() => void exportRetiredLibraryArchive())}>Export retired Library data...</button></Show>
+                <button disabled={readOnlyView()} onClick={() => closeSystemMenu(() => { if (activePath()) openExportOptions("png"); })}>Export PNG...</button>
+                <button disabled={readOnlyView()} onClick={() => closeSystemMenu(() => { if (activePath()) openExportOptions("pdf"); })}>Print preview / PDF...</button>
+                <button disabled={readOnlyView()} onClick={() => closeSystemMenu(() => { if (activePath()) openExportOptions("svg"); })}>Export SVG...</button>
+                <button disabled={readOnlyView() || !elements().length || nativeBusy() || documentBusy()} onClick={() => closeSystemMenu(() => void exportEditableDiagram("drawio"))}>Export draw.io...</button>
+                <button disabled={readOnlyView() || !elements().length || nativeBusy() || documentBusy()} onClick={() => closeSystemMenu(() => void exportEditableDiagram("excalidraw"))}>Export Excalidraw...</button>
+                
               </div>
             </details>
           </Show>
@@ -8350,9 +5186,7 @@ function App() {
             <ViewSettingsPopover
               themeMode={themeMode()}
               themeOptions={THEME_OPTIONS}
-              customThemeTokens={customThemeTokens()}
               onThemeChange={setThemePreference}
-              onCustomTokenChange={setCustomThemeToken}
               accentColor={accentColor()}
               toolbarColorChoice={toolbarColorChoice()}
               accentOptions={UI_ACCENTS}
@@ -8364,14 +5198,14 @@ function App() {
               boardColors={BOARD_COLORS.map(value => ({ value, label: BOARD_COLOR_NAMES[value] ?? value }))}
               paperPattern={whiteboardStyle()}
               patterns={[{ value: "plain", label: "Plain" }, { value: "dots", label: "Dots" }, { value: "small-dots", label: "Fine dots" }, { value: "lines", label: "Grid" }, { value: "small-grid", label: "Fine grid" }, { value: "ruled", label: "Ruled" }, { value: "isometric", label: "Isometric" }]}
-              namedVersionsDisabled={!activePath() || !isCanvasWorkspace()}
-              canvasToolsDisabled={!activePath() || !isCanvasWorkspace()}
+              namedVersionsDisabled={!activePath()}
+              canvasToolsDisabled={!activePath()}
               canvasTools={{
                 pressureCurve: showPressureCurve(),
                 onTogglePressureCurve: () => setShowPressureCurve(v => !v),
               }}
               accessibility={{
-                documentDisabled: !activePath() || !isCanvasWorkspace(),
+                documentDisabled: !activePath(),
                 onOpenOutline: () => { viewMenu.open = false; openDocumentOutline(); },
                 onOpenNavigator: () => { viewMenu.open = false; setNavigatorOpen(true); },
               }}
@@ -8387,7 +5221,6 @@ function App() {
             <summary><svg class="topbar-menu-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 1 1 4.2 1.6c-1.3 1.1-1.9 1.4-1.9 3M12 17.4v.1" /></svg><span>Help</span><svg class="topbar-menu-chevron" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" /></svg></summary>
             <div class="topbar-popover">
               <button onClick={() => closeSystemMenu(() => setHelpOpen(true))}>Guide</button>
-              <button onClick={() => closeSystemMenu(() => setDiagramGuidesOpen(true))}>Diagram guides</button>
               <button onClick={() => closeSystemMenu(() => setShortcutDialogOpen(true))}>Keyboard shortcuts <kbd>F1</kbd></button>
               <button onClick={() => closeSystemMenu(() => setCommandPaletteOpen(true))}>Command palette <kbd>{formatShortcutBindings(shortcuts().commandPalette)}</kbd></button>
               <div class="topbar-popover-sep" />
@@ -8403,21 +5236,14 @@ function App() {
 
         <div class="topbar-tabs">
           <Show when={activePath() && openSketchPaths().length > 0}><Suspense fallback={null}><WindowsDocumentTabs paths={openSketchPaths()} activePath={activePath()} displayName={displayNameForPath} onSelect={path => { if (path !== activePath()) void loadFile(path); }} onClose={path => void closeSketchTab(path)} /></Suspense></Show>
-          <Show when={workspaceArea() === "planning" && planningPath() && openPlanningPaths().length > 0}><Suspense fallback={null}><WindowsDocumentTabs paths={openPlanningPaths()} activePath={planningPath()} displayName={displayNameForPath} ariaLabel="Open Planning files" onSelect={path => { if (normalizeFileUri(path).toLowerCase() !== normalizeFileUri(planningPath() ?? "").toLowerCase()) void openRecentPlan(path); }} onClose={path => void closePlanningTab(path)} /></Suspense></Show>
+          
         </div>
 
-        <Show when={isCanvasWorkspace() && activePath()}>
-          <nav class="topbar-view-tabs" role="tablist" aria-label="Canvas views">
-            <button type="button" role="tab" aria-selected={workspaceArea() === "canvas"} class={workspaceArea() === "canvas" ? "active" : ""} onClick={() => setWorkspaceArea("canvas")}>Canvas</button>
-            <button type="button" role="tab" aria-selected={workspaceArea() === "design"} class={workspaceArea() === "design" ? "active" : ""} onClick={() => setWorkspaceArea("design")}>Diagram</button>
-          </nav>
-        </Show>
+        
 
         <div class="topbar-trail">
-          <Show when={workspaceArea() === "planning" && planningPath()}>
-            <span class={`topbar-save ${planningSaving() ? "is-saving" : planningDirty() ? "is-dirty" : "is-saved"}`} role="status" aria-live="polite" aria-label={planningSaving() ? "Saving Planning file" : planningDirty() ? "Unsaved Planning changes" : "Planning file saved"} title={planningSavedAt() ? `Planning saved ${planningSavedAt()}` : "Planning file status"}><i /><time>{planningSavedAt() || "—"}</time></span>
-          </Show>
-          <Show when={isCanvasWorkspace() && activePath()}>
+          
+          <Show when={activePath()}>
             <span class={`topbar-save ${saving() ? "is-saving" : (dirty() || textDraft()) ? "is-dirty" : "is-saved"}`} role="status" aria-live="polite" aria-label={status()} title={status()}><i /><time>{savedAt() || "—"}</time></span>
           </Show>
           <AppSettingsMenu
@@ -8433,33 +5259,17 @@ function App() {
           />
         </div>
       </header>
-      <Show when={workspaceArea() === "planning" && planningPath()}><Suspense fallback={null}><ProjectWorkspace
-          data={projectWorkspaceData()}
-          editable
-          fileName={planningPath() ? displayNameForPath(planningPath()!) : "Unsaved plan"}
-          recentPlans={recentPlans()}
-          planningPath={planningPath()}
-          dirty={planningDirty()}
-          saving={planningSaving()}
-          onChange={planningSession.update}
-          onNew={() => void createPlanningFromHome()}
-          onOpen={() => void openPlanningFile()}
-          onSave={() => void savePlanningDocument()}
-          onSaveAs={() => void savePlanningAs()}
-          onAddPlans={() => void addPlansToOverview()}
-          onOpenPlan={openRecentPlan}
-          onExport={exportPlanningText}
-        /></Suspense></Show>
+      
       <Show when={showWelcomeScreen()}>
-          <WelcomeScreen planningViewport={workspaceArea() === "planning"} recentFiles={recentFiles} recentPlans={recentPlans} displayNameForPath={displayNameForPath} onCreateFile={createFile} onOpenFile={openFile} onCreatePlan={createPlanningFromHome} onOpenPlan={openPlanningFile} onOpenRecentPlan={openRecentPlan} onOpenRecentFile={loadFile} onSelectWorkspace={area => setWorkspaceArea(area)} />
+          <WelcomeScreen recentFiles={recentFiles} displayNameForPath={displayNameForPath} onCreateFile={createFile} onOpenFile={openFile} onOpenRecentFile={loadFile} />
       </Show>
-      <Show when={isCanvasWorkspace()}>
+      <Show when={true}>
       <Show when={activePath()}>
         <>
           <section class="canvas-wrap" ref={canvasWrap} classList={{ "canvas-minimap-visible": showMinimap() }}>
             <Show when={groupEditPath().length > 0}><div class="canvas-group-edit-status" role="status"><span class="group-edit-status-mark" aria-hidden="true" /><span>Editing group</span><strong>{groupEditCurrentName()}</strong><kbd>Esc to exit</kbd></div></Show>
             <Show when={isWindowsPlatform() && windowsFullscreenMode()}><WindowsFocusTools tool={tool()} readOnly={readOnlyView()} onSelect={selectedTool => { if (readOnlyView() && selectedTool !== "select" && selectedTool !== "laser") { setTool("laser"); return; } if (selectedTool === "select") { setTool("select"); setStyleMenuMode("quick"); } else activateTool(selectedTool); }} onExit={() => void toggleWindowsFullscreen(false)} /></Show>
-            <canvas ref={canvas} class="drawing-canvas" role="application" aria-roledescription="drawing canvas" aria-label={canvasAccessibleLabel()} title={hoverTooltip()} style={{ cursor: isPanning() ? "grabbing" : spaceDown() || tool() === "pan" ? "grab" : boardLocked() && !readOnlyView() ? "not-allowed" : noteToggleHovered() ? "pointer" : tool() === "select" ? hoveredIndex() !== undefined ? "move" : "default" : tool() === "text" ? "text" : tool() === "eraser" ? "cell" : tool() === "bucket" ? "copy" : tool() === "crop" ? "crosshair" : "crosshair" }} onWheel={handleCanvasWheel} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerCancel} onLostPointerCapture={pointerLostCapture} onPointerLeave={() => { if (!moveOrigin && !resizeOrigin) setHoveredIndex(undefined); if (measureMode() && !measureOrigin) setMeasurement(undefined); setNoteToggleHovered(false); updatePrototypeHover(undefined); }} onDblClick={handleCanvasDoubleClick} onContextMenu={onContextMenu} />
+            <canvas ref={canvas} class="drawing-canvas" role="application" aria-roledescription="drawing canvas" aria-label={canvasAccessibleLabel()} title={hoverTooltip()} style={{ cursor: isPanning() ? "grabbing" : spaceDown() || tool() === "pan" ? "grab" : boardLocked() && !readOnlyView() ? "not-allowed" : noteToggleHovered() ? "pointer" : tool() === "select" ? hoveredIndex() !== undefined ? "move" : "default" : tool() === "text" ? "text" : tool() === "eraser" ? "cell" : tool() === "bucket" ? "copy" : tool() === "crop" ? "crosshair" : "crosshair" }} onWheel={handleCanvasWheel} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerCancel} onLostPointerCapture={pointerLostCapture} onPointerLeave={() => { if (!moveOrigin && !resizeOrigin) setHoveredIndex(undefined); if (measureMode() && !measureOrigin) setMeasurement(undefined); setNoteToggleHovered(false); }} onDblClick={handleCanvasDoubleClick} onContextMenu={onContextMenu} />
             <Show when={presentationMode() && presentationTransition()}><div class="canvas-presentation-transition" classList={{ "canvas-presentation-transition-fade": presentationTransition() === "fade", "canvas-presentation-transition-slide": presentationTransition() === "slide" }} aria-hidden="true" /></Show>
             <CanvasInteractionOverlay state={canvasState()} measurement={measurement()} nodeHandles={pathNodeHandles()} disabled={boardLocked() || readOnlyView()} onPathNodePointerDown={beginPathNodeEdit} onPathNodePointerMove={moveEditedPathNode} onPathNodePointerUp={finishPathNodeEdit} onPathNodePointerCancel={cancelPathNodeEdit} />
             <Show when={activeWebPreview()}>{preview => <Show when={elements().find((item): item is ImageElement => item.type === "image" && item.id === preview().id)}>{item => {
@@ -8474,150 +5284,17 @@ function App() {
             <Show when={showMinimap()}><Suspense fallback={null}><CanvasMinimap elements={elements()} zoom={canvasState().zoom} panX={canvasState().panX} panY={canvasState().panY} viewportWidth={canvas.clientWidth} viewportHeight={canvas.clientHeight} onNavigate={center => setCanvasState(current => ({ ...current, panX: canvas.clientWidth / 2 - center.x * current.zoom, panY: canvas.clientHeight / 2 - center.y * current.zoom }))} onClose={() => { setShowMinimap(false); try { localStorage.setItem("sketchdraw-canvas-minimap", "false"); } catch { /* The current view still updates. */ } }} /></Suspense></Show>
             <Show when={presentationMode()}><div class="canvas-presentation-controls"><button title="Previous frame or page" aria-label="Previous frame or page" onClick={() => changePresentationPage(-1)}>‹</button><span>{presentationTarget() === "frames" && presentationFrameIndex() >= 0 ? (currentFrameElements()[presentationFrameIndex()]?.container?.name ?? "Frame") + " · " + (presentationFrameIndex() + 1) + "/" + currentFrameElements().length : currentPage()?.name ?? "Sketch"}</span><button title="Next frame or page" aria-label="Next frame or page" onClick={() => changePresentationPage(1)}>›</button><button class={presentationTarget() === "pages" ? "active" : ""} title="Present pages" onClick={() => setPresentationModeTarget("pages")}>Pages</button><button class={presentationTarget() === "frames" ? "active" : ""} disabled={!currentFrameElements().length} title="Present frames on this page" onClick={() => setPresentationModeTarget("frames")}>Frames</button><button title="Exit presentation mode" onClick={() => void togglePresentationMode(false)}>Exit</button></div></Show>
             <DesktopPageTabs pages={pages()} activePageId={activePageId()} boardLocked={boardLocked() || readOnlyView()} onSelectPage={switchPage} onAddPage={addPage} onRenamePage={() => openPageDialog("rename")} onDuplicatePage={duplicatePage} onReorderPage={direction => reorderPage(direction)} onDeletePage={() => openPageDialog("delete")} />
-            <WindowsToolBar open={toolBarOpen()} label={workspaceArea() === "design" ? "Design tools" : "Canvas tools"} onShow={() => setToolBarOpen(true)} onHide={() => setToolBarOpen(false)}>
-              <Show when={workspaceArea() === "design"} fallback={<>
-              <div class="tool-cluster tool-cluster-canvas " role="group" aria-label="Canvas view">
-              <CanvasOptionsMenu
-                open={canvasOptionsOpen()}
-                showGrid={showGrid()}
-                snapToGrid={snapToGrid()}
-                snapToObjects={snapToObjects()}
-                snapMovesToPixel={snapMovesToPixel()}
-                hasElements={elements().length > 0}
-                hasSelection={selectedIndices().length >= 2}
-                canGroup={groupActionEnabled()}
-                grouped={groupSelected()}
-                boardLocked={boardLocked()}
-                onToggle={() => { setCanvasOptionsOpen(value => !value); closeToolOptions(); setComponentLibraryOpen(false); }}
-                onCloseOtherTools={closeToolOptions}
-                onFitDrawing={() => { setCanvasOptionsOpen(false); fitDocumentToViewport(elements()); }}
-                onFitSelection={() => { setCanvasOptionsOpen(false); fitDocumentToViewport(selectedElements()); }}
-                onToggleGrid={() => setShowGrid(value => !value)}
-                onToggleSnapToGrid={() => setSnapToGrid(value => !value)}
-                onToggleSnapToObjects={() => setSnapToObjects(value => !value)}
-                onToggleSnapMovesToPixel={() => setSnapMovesToPixel(!snapMovesToPixel())}
-                onGroupSelection={() => { groupSelection(); setCanvasOptionsOpen(false); }}
-                onCreateFrame={() => { createFrameFromSelection(); setCanvasOptionsOpen(false); }}
-                guiDesign={{
-                  canCreateFrame: selectedIndices().some(index => !!elements()[index] && canMoveElement(elements()[index])) && !readOnlyView(),
-                  canCreateComponent: selectedIndices().length > 0 && !readOnlyView(),
-                  canArrange: selectedIndices().length > 1 && !!activePath() && !readOnlyView(),
-                  hasSelectedFrame: !!selectedFrameElement() && !readOnlyView(),
-                  hasFrames: currentFrameElements().length > 0,
-                  onOpenLibrary: openComponentLibrary,
-                  onCreateComponent: () => { setCanvasOptionsOpen(false); createComponentFromSelection(); },
-                  onArrangeSelection: () => { setCanvasOptionsOpen(false); void autoLayoutDiagram("RIGHT", "default", layoutAlgorithm(), "selection"); },
-                  onPresentFrames: () => { setCanvasOptionsOpen(false); setPresentationTarget("frames"); void togglePresentationMode(true); },
-                  onExportFrame: () => { setCanvasOptionsOpen(false); setPdfPageSet("current"); setExportScope("frame"); openExportOptions("png"); },
-                }}
-                onSelectConnected={() => { selectConnectedObjects(); setCanvasOptionsOpen(false); }}
-                onSelectSimilar={() => { selectSimilarObjects(); setCanvasOptionsOpen(false); }}
-                onOrthogonalizeSelected={() => { orthogonalizeSelectedConnectors(); setCanvasOptionsOpen(false); }}
-                structureSelectionDisabled={!selectedIndices().length || readOnlyView()}
-                orthogonalizeDisabled={!selectedConnectorCount() || readOnlyView()}
-                styleLibrary={{ onOpen: () => { setStyleLibraryOpen(true); setCanvasOptionsOpen(false); } }}
-                penInput={{
-                  pressureWidth: penPressure(),
-                  tiltShaping: penTilt(),
-                  stylusEraserEnd: penEraser(),
-                  disabled: boardLocked(),
-                  onPressureWidthChange: setPenPressure,
-                  onTiltShapingChange: setPenTilt,
-                  onStylusEraserEndChange: setPenEraser,
-                }}
-                canvasTools={{
-                  showMinimap: showMinimap(),
-                  orthogonalOnly: orthogonalConnectors(),
-                  onToggleOrthogonal: toggleOrthogonalConnectorPolicy,
-                  onReattachDangling: reattachNearbyConnectorEndpoints,
-                  reattachDisabled: !flatten(elements()).some(isConnector),
-                  autoLayoutDisabled: !activePath() || boardLocked() || readOnlyView() || elements().length < 2,
-                  layoutAlgorithm: layoutAlgorithm(),
-                  layoutSelectionOnly: layoutSelectionOnly(),
-                  layoutSpacing: layoutSpacing(),
-                  presentation: presentationMode(),
-                  onAutoLayout: () => { setCanvasOptionsOpen(false); void autoLayoutDiagram(); },
-                  onLayoutAlgorithmChange: value => { setLayoutAlgorithm(value); try { localStorage.setItem("sketchdraw-layout-algorithm", value); } catch { /* Current session still uses the selected algorithm. */ } },
-                  onLayoutSelectionOnlyChange: setLayoutSelectionOnly,
-                  onLayoutSpacingChange: value => setLayoutSpacing(Math.max(20, Math.min(120, Math.round(value)))),
-                  onValidateDiagram: runDiagramValidation,
-                  validationDisabled: !activePath() || !elements().length,
-                  onSearchObjects: openObjectSearch,
-                  onOpenLiveEditor: openLiveEditor,
-                  onCheckLinks: runLinkCheck,
-                  onInsertMetricsSummary: insertMetricsSummary,
-                  onOpenLinkedData: () => { setDataPanelOpen(true); setCanvasOptionsOpen(false); },
-                  onPlaySequence: openSequencePlayback,
-                  onRenumberSequenceMessages: renumberSelectedSequenceMessages,
-                  sequenceNumberingDisabled: selectedConnectorCount() < 2 || readOnlyView(),
-                  onTogglePresentation: () => void togglePresentationMode(),
-                  fullscreen: windowsFullscreenMode(),
-                  onToggleFullscreen: () => void toggleWindowsFullscreen(),
-                  onToggleMinimap: () => { const value = !showMinimap(); setShowMinimap(value); try { localStorage.setItem("sketchdraw-canvas-minimap", String(value)); } catch { /* Current session still uses this setting. */ } },
-                }}
-              />
-              <button class="tool-icon-button  fullscreen-entry" aria-label={windowsFullscreenMode() ? "Exit full screen focus mode" : "Enter full screen focus mode"} title={windowsFullscreenMode() ? "Exit full screen focus mode" : "Full screen focus mode"} onClick={() => void toggleWindowsFullscreen()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg></button>
+            <WindowsToolBar open={toolBarOpen()} label="Canvas tools" onShow={() => setToolBarOpen(true)} onHide={() => setToolBarOpen(false)}>
+              <div class="canvas-toolbar" role="toolbar" aria-label="Canvas tools">
+                <For each={orderedToolbarEntries()}>{entry => <div class={`toolbar-group toolbar-group-${entry.id}`} role="group" aria-label={entry.label}>
+                  <For each={entry.tools}>{renderToolbarItem}</For>
+                </div>}</For>
+                {renderMoreToolsFamily()}
+                <Show when={historyActionsVisible()}><div class="toolbar-history-controls" role="group" aria-label="History">
+                  <button type="button" title="Undo" aria-label="Undo" disabled={!canUndo() || boardLocked() || readOnlyView()} onClick={undo}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 6 3.5 9.5 7 13M4 9.5h7a5.5 5.5 0 0 1 5.5 5.5" /></svg></button>
+                  <button type="button" title="Redo" aria-label="Redo" disabled={!canRedo() || boardLocked() || readOnlyView()} onClick={redo}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m13 6 3.5 3.5L13 13m3.5-3.5h-7A5.5 5.5 0 0 0 4 15" /></svg></button>
+                </div></Show>
               </div>
-              <Show when={isWindowsPlatform()}><button type="button" class={`tool-icon-button canvas-utility-button ${whiteboardMode() ? "selected" : ""}`} aria-pressed={whiteboardMode()} title={whiteboardMode() ? "Show all canvas tools" : "Switch to whiteboard tools"} aria-label={whiteboardMode() ? "Show all canvas tools" : "Switch to whiteboard tools"} onClick={toggleWhiteboardMode}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4.5" width="16" height="15" rx="2"/><path d="M7.5 8.5h7m-7 3.5h4"/><path d="m13.5 16.5 4.6-4.6 1.8 1.8-4.6 4.6-2.5.7z"/></svg></button></Show>
-              {orderedToolbarEntries().map(entry => <div class={`tool-cluster tool-cluster-${entry.id}`} role="group" aria-label={entry.label}>{entry.tools.map(renderToolbarItem)}</div>)}
-
-              {renderMoreToolsFamily()}
-              <div class="tool-cluster tool-cluster-history " role="group" aria-label="History, selection, and canvas state">
-                <button class={layerPanelOpen() ? "tool-icon-button canvas-utility-button selected" : "tool-icon-button canvas-utility-button"} title="Layers" aria-label="Open layers panel" aria-pressed={layerPanelOpen()} onClick={() => setLayerPanelOpen(value => !value)}><svg viewBox="0 0 24 24"><path d="m4 7 8-4 8 4-8 4-8-4Zm0 5 8 4 8-4M4 17l8 4 8-4"/></svg></button>
-                <button type="button" class="tool-icon-button canvas-utility-button " classList={{ selected: designWorkbenchOpen() }} title="Open design workbench" aria-label="Open design workbench" aria-pressed={designWorkbenchOpen()} disabled={!activePath() || workspaceArea() !== "design" || canvasRunMode()} onClick={() => setDesignWorkbenchOpen(value => !value)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v7H4zM13 5h7v4h-7zM13 11h7v8h-7zM4 14h7v5H4z"/><path d="M7.5 7.5h.01M16.5 7h.01M16.5 15h.01M7.5 16.5h.01"/></svg></button>
-                <button type="button" class="tool-icon-button canvas-utility-button canvas-run-toggle " classList={{ selected: canvasRunMode() }} aria-pressed={canvasRunMode()} disabled={readOnlyView()} title={canvasRunMode() ? "Exit prototype run mode" : "Run prototype"} aria-label={canvasRunMode() ? "Stop prototype" : "Run prototype"} onClick={toggleCanvasRunMode}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={canvasRunMode() ? "M7 7h10v10H7z" : "M8 5v14l11-7-11-7z"}/></svg></button>
-                <Show when={deletableSelectionCount() > 0}><button class="tool-icon-button  selection-delete" disabled={boardLocked()} title={`Erase ${deletableSelectionCount()} selected element${deletableSelectionCount() === 1 ? "" : "s"}`} aria-label={`Erase ${deletableSelectionCount()} selected element${deletableSelectionCount() === 1 ? "" : "s"}`} onClick={deleteSelected}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v6m4-6v6" /></svg><small class="selection-count">{deletableSelectionCount()}</small></button></Show>
-                <Show when={historyActionsVisible()}>
-                  <button class="tool-icon-button canvas-utility-button " disabled={!canUndo() || boardLocked()} title={`Undo (${formatShortcutBindings(shortcuts().undo)})`} aria-label="Undo" onClick={undo}><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M5 12h8a6 6 0 0 1 6 6"/></svg><kbd>{displayShortcut(shortcuts().undo.find(Boolean) || "Ctrl+Z")}</kbd></button>
-                  <button class="tool-icon-button canvas-utility-button " disabled={!canRedo() || boardLocked()} title={`Redo (${formatShortcutBindings(shortcuts().redo)})`} aria-label="Redo" onClick={redo}><svg viewBox="0 0 24 24"><path d="m15 7 5 5-5 5m4-5h-8a6 6 0 0 0-6 6"/></svg><kbd>{displayShortcut(shortcuts().redo.find(Boolean) || "Ctrl+Y")}</kbd></button>
-                </Show>
-                <button class={`tool-icon-button canvas-utility-button  ${boardLocked() ? "selected" : ""}`} title={`Canvas ${boardLocked() ? "locked" : "unlocked"} (K)`} aria-label={boardLocked() ? "Unlock canvas" : "Lock canvas"} aria-pressed={boardLocked()} onClick={() => setBoardLocked(value => !value)}><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d={boardLocked() ? "M8 10V7a4 4 0 1 1 8 0v3" : "M8 10V7a4 4 0 0 1 8 0"}/></svg><kbd>K</kbd></button>
-              </div>
-              </>}>
-                <div class="design-toolbar" classList={{ "canvas-options-open": canvasOptionsOpen() }} role="toolbar" aria-label="Design text formatting">
-                  <div class="design-toolbar-group design-canvas-options" role="group" aria-label="Canvas view">
-                    <CanvasOptionsMenu
-                      open={canvasOptionsOpen()}
-                      showGrid={showGrid()}
-                      snapToGrid={snapToGrid()}
-                      snapToObjects={snapToObjects()}
-                      snapMovesToPixel={snapMovesToPixel()}
-                      hasElements={elements().length > 0}
-                      hasSelection={selectedIndices().length > 0}
-                      canGroup={groupActionEnabled()}
-                      grouped={groupSelected()}
-                      boardLocked={boardLocked() || readOnlyView()}
-                      onToggle={() => { setCanvasOptionsOpen(value => !value); closeToolOptions(); setComponentLibraryOpen(false); }}
-                      onCloseOtherTools={closeToolOptions}
-                      onFitDrawing={() => { setCanvasOptionsOpen(false); fitDocumentToViewport(elements()); }}
-                      onFitSelection={() => { setCanvasOptionsOpen(false); fitDocumentToViewport(selectedElements()); }}
-                      onToggleGrid={() => setShowGrid(value => !value)}
-                      onToggleSnapToGrid={() => setSnapToGrid(value => !value)}
-                      onToggleSnapToObjects={() => setSnapToObjects(value => !value)}
-                      onToggleSnapMovesToPixel={() => setSnapMovesToPixel(!snapMovesToPixel())}
-                      onGroupSelection={() => { groupSelection(); setCanvasOptionsOpen(false); }}
-                    />
-                  </div>
-                  <div class="design-toolbar-group design-text-tools" role="group" aria-label="Text formatting" onPointerDown={event => event.stopPropagation()}>
-                    <label class="design-text-size" title="Font size"><span>Size</span><input aria-label="Font size" type="number" min="8" max="160" step="1" value={selectedText()?.fontSize ?? defaultFontSize()} disabled={boardLocked() || readOnlyView() || !!focusedElement()?.locked || !designTextStyleAvailable()} onChange={event => setTextFormat("fontSize", Number(event.currentTarget.value))} /></label>
-                    <label class="design-text-choice design-text-family-choice" title="Font family"><span>Font</span><select class="design-text-family" aria-label="Font family" value={selectedText()?.fontFamily ?? defaultFontFamily()} disabled={boardLocked() || readOnlyView() || !!focusedElement()?.locked || !designTextStyleAvailable()} onChange={event => setTextFormat("fontFamily", event.currentTarget.value)}>
-                      <option value="sans">Sans</option><option value="hand">Handwritten</option><option value="serif">Serif</option><option value="mono">Monospace</option><option value="rounded">Rounded</option><option value="display">Display</option>
-                    </select></label>
-                    <label class="design-text-choice design-text-alignment-choice" title="Text alignment"><span>Align</span><select class="design-text-alignment" aria-label="Text alignment" value={selectedText()?.textAlign ?? defaultTextAlign()} disabled={boardLocked() || readOnlyView() || !!focusedElement()?.locked || !designTextStyleAvailable()} onChange={event => setTextFormat("textAlign", event.currentTarget.value)}>
-                      <option value="left">Left</option><option value="center">Center</option><option value="right">Right</option><option value="justify">Justify</option>
-                    </select></label>
-                    <label class="design-text-choice design-text-paragraph-choice" title="Paragraph style"><span>List</span><select class="design-text-paragraph" aria-label="Paragraph style" value={selectedText()?.listType ?? defaultListType()} disabled={boardLocked() || readOnlyView() || !!focusedElement()?.locked || !designParagraphStyleAvailable()} onChange={event => setTextFormat("listType", event.currentTarget.value)}>
-                      <option value="none">Paragraph</option><option value="bullet">Bullets</option><option value="number">Numbered</option>
-                    </select></label>
-                    <div class="design-text-emphasis" role="group" aria-label="Font style">
-                      <button type="button" class={(selectedText()?.bold ?? defaultBold()) ? "active" : ""} aria-label="Bold" title="Bold" disabled={boardLocked() || readOnlyView() || !!focusedElement()?.locked || !designTextStyleAvailable()} onClick={() => setTextFormat("bold", !(selectedText()?.bold ?? defaultBold()))}><b>B</b></button>
-                      <button type="button" class={(selectedText()?.italic ?? defaultItalic()) ? "active" : ""} aria-label="Italic" title="Italic" disabled={boardLocked() || readOnlyView() || !!focusedElement()?.locked || !designTextStyleAvailable()} onClick={() => setTextFormat("italic", !(selectedText()?.italic ?? defaultItalic()))}><i>I</i></button>
-                      <button type="button" class={(selectedText()?.underline ?? defaultUnderline()) ? "active" : ""} aria-label="Underline" title="Underline" disabled={boardLocked() || readOnlyView() || !!focusedElement()?.locked || !designTextStyleAvailable()} onClick={() => setTextFormat("underline", !(selectedText()?.underline ?? defaultUnderline()))}><u>U</u></button>
-                    </div>
-                    <label class="design-text-color" title="Font color"><span>Color</span><input aria-label="Font color" type="color" value={selectedText()?.color ?? selectedLabel()?.color ?? color()} disabled={boardLocked() || readOnlyView() || !!focusedElement()?.locked || !designTextStyleAvailable()} onInput={event => setTextFormat("color", event.currentTarget.value)} /></label>
-                  </div>
-                </div>
-              </Show>
             </WindowsToolBar>
             <Show when={layerPanelOpen()}>
               <aside class="floating-layer-panel" aria-label="Canvas layers">
@@ -8662,392 +5339,25 @@ function App() {
                 <button class="quiet-button layer-create-button" type="button" disabled={boardLocked() || !selectedIndices().length} onClick={createLayerFromSelection}>Create layer from selection</button>
               </aside>
             </Show>
-            <Show when={sidebarVisible()}><aside class="style-pane" style={selectedSchemaTable() ? `--schema-editor-width: ${schemaEditorWidth()}px;` : undefined} classList={{ "quick-style-mode": workspaceArea() !== "design" && styleMenuMode() === "quick", "full-style-mode": workspaceArea() !== "design" && styleMenuMode() === "full", "schema-editor-active": !!selectedSchemaTable(), "schema-editor-collapsed": !!selectedSchemaTable() && workspaceArea() !== "design" && schemaEditorCollapsed(), "design-palette-active": workspaceArea() === "design" && !selectedSchemaTable(), "design-panel-collapsed": workspaceArea() === "design" && designPanelCollapsed(), "quick-style-idle-hidden": workspaceArea() !== "design" && styleMenuMode() === "quick" && !selectedIndices().length && (tool() === "select" || tool() === "pan" || tool() === "crop") }} aria-label={workspaceArea() === "design" ? selectedSchemaTable() ? "Schema editor" : "Design shape library" : selectedSchemaTable() ? "Schema editor" : "Properties"}>
-              <Show when={workspaceArea() === "design" && !selectedSchemaTable()}>
-                <DesignShapePalette collapsed={designPanelCollapsed()} disabled={!activePath() || readOnlyView() || boardLocked()} stencils={customStencils()} masters={activeComponentMasters()} onToggle={toggleDesignPanel} onInsert={insertDesignPaletteItem} />
-              </Show>
-              <Show when={selectedSchemaTable()}>{table => <div class="quick-style-panel schema-editor-panel">
-                <header class="schema-editor-heading"><div><span>DATABASE SCHEMA VISUALIZER</span><strong>{table().name}</strong></div><small>LIVE</small><Show when={workspaceArea() === "design"}><button type="button" class="design-library-back" onClick={() => setSelectedIndices([])}>Library</button></Show><button type="button" class="design-panel-toggle" aria-label={schemaEditorPanelCollapsed() ? "Expand schema editor" : "Collapse schema editor"} title={schemaEditorPanelCollapsed() ? "Expand schema editor" : "Collapse schema editor"} aria-expanded={!schemaEditorPanelCollapsed()} onClick={toggleSchemaEditorPanel}><svg viewBox="0 0 20 20" aria-hidden="true"><path d={schemaEditorPanelCollapsed() ? "M4 10h12m-5-5 5 5-5 5" : "M16 10H4m5-5-5 5 5 5"} /></svg></button></header>
-                <div class="schema-editor-actions"><button class="quiet-button" type="button" title="Changes redraw the linked cards on the canvas." aria-label="Load SQL or JSON schema file" disabled={boardLocked() || readOnlyView()} onClick={() => void loadSchemaSourceFile(true)}>Load file</button><button class="quiet-button schema-editor-wrap-toggle" classList={{ active: schemaPanelTextWrap() }} type="button" title={schemaPanelTextWrap() ? "Disable text wrapping" : "Enable text wrapping"} aria-label="Toggle schema text wrapping" aria-pressed={schemaPanelTextWrap()} onClick={() => setSchemaPanelTextWrap(value => !value)}>Text wrap: {schemaPanelTextWrap() ? "On" : "Off"}</button></div>
-                <SchemaCodeEditor className="schema-side-input" wrap={schemaPanelTextWrap()} label="Edit selected schema source" invalid={!!schemaError()} disabled={boardLocked() || readOnlyView()} value={schemaInput()} onTextarea={element => { schemaPanelTextarea = element; }} onInput={scheduleSchemaVisualUpdate} onBlur={flushSchemaVisualUpdate} onKeyDown={event => { if (event.key === "Tab") indentTextarea(event, scheduleSchemaVisualUpdate); }} />
-                <Show when={schemaError()}><small class="schema-editor-error" role="alert">{schemaError()}</small></Show>
-                <label class="schema-editor-font">Card font size<input type="number" min="8" max="48" step="1" value={table().fontSize ?? 12} disabled={boardLocked() || !!table().locked} onChange={event => updateProperty("fontSize", Math.round(Number(event.currentTarget.value)))} /></label>
-                <Show when={!schemaEditorPanelCollapsed()}><div class="component-editor-resize-handle component-editor-resize-right" role="separator" aria-orientation="vertical" aria-label="Resize editor panel" aria-valuemin="220" aria-valuemax={Math.max(220, Math.min(720, Math.floor(window.innerWidth / interfaceScale() - 32)))} aria-valuenow={Math.round(schemaEditorWidth())} aria-valuetext={`${Math.round(schemaEditorWidth())} pixels`} tabindex="0" title="Drag to resize; use Left and Right arrow keys for fine adjustments" onPointerDown={beginSchemaEditorResize} onPointerMove={moveSchemaEditorResize} onPointerUp={finishSchemaEditorResize} onPointerCancel={finishSchemaEditorResize} onKeyDown={keySchemaEditorResize} /></Show>
-              </div>}</Show>
-              <Show when={!selectedSchemaTable() && workspaceArea() !== "design"}>
-              <div class="quick-style-panel">
-                <div class="quick-style-heading"><button onClick={toggleQuickProperties} title={styleMenuMode() === "full" ? "Close properties" : "Open properties"} aria-label={styleMenuMode() === "full" ? "Close properties" : "Open properties"} aria-expanded={styleMenuMode() === "full"}><QuickPropertiesIcon /></button></div>
-                <Show when={sidebarTab() === "properties"}>
-                  <div class="quick-style-controls">
-                    <Show when={tool() === "bucket"}>
-                      <button class="quick-style-icon" onClick={() => setQuickStylePopover(quickStylePopover() === "fill" ? undefined : "fill")} aria-label="Bucket fill color" title="Fill color" aria-expanded={quickStylePopover() === "fill"}><i class="quick-color-mark" style={{ background: fillColor() }} /></button>
-                    </Show>
-                <Show when={tool() !== "bucket" && showStrokeControls()}>
-                      <button class="quick-style-icon" onClick={() => setQuickStylePopover(quickStylePopover() === "color" ? undefined : "color")} aria-label={styleContainerSelection() ? "Group border color" : quickElementType() === "text" ? "Text color" : "Stroke color"} title={styleContainerSelection() ? "Group border color" : quickElementType() === "text" ? "Text color" : "Stroke color"} aria-expanded={quickStylePopover() === "color"}><i class="quick-color-mark" style={{ background: themeInk(selectedColor(), theme()) }} /></button>
-                    </Show>
-                    <Show when={tool() !== "bucket" && showThicknessControls()}>
-                      <button class="quick-style-icon quick-width-icon" onClick={() => setQuickStylePopover(quickStylePopover() === "thickness" ? undefined : "thickness")} aria-label={styleContainerSelection() ? "Group border thickness" : tool() === "eraser" ? "Eraser size" : "Stroke width"} title={styleContainerSelection() ? `Group border thickness ${selectedThickness()}px` : tool() === "eraser" ? "Eraser size" : `Stroke width ${selectedThickness()}px`} aria-expanded={quickStylePopover() === "thickness"}><i style={{ height: `${Math.max(1, selectedThickness())}px`, background: themeInk(selectedColor(), theme()) }} /><small>{selectedThickness()}</small></button>
-                    </Show>
-                    <Show when={styleContainerSelection()}>{container => <>
-                      <button type="button" class={`quick-style-icon ${container().container?.showBorder !== false ? "active" : ""}`} aria-label={container().container?.showBorder !== false ? "Hide group border" : "Show group border"} aria-pressed={container().container?.showBorder !== false} title={container().container?.showBorder !== false ? "Hide group border" : "Show group border"} disabled={boardLocked() || isElementLocked(container())} onClick={() => updateSelectedContainer(metadata => ({ ...metadata, showBorder: metadata.showBorder === false }))}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1" /></svg></button>
-                      <button type="button" class={`quick-style-icon ${container().container?.showLabel !== false ? "active" : ""}`} aria-label={container().container?.showLabel !== false ? "Hide group label" : "Show group label"} aria-pressed={container().container?.showLabel !== false} title={container().container?.showLabel !== false ? "Hide group label" : "Show group label"} disabled={boardLocked() || isElementLocked(container())} onClick={() => updateSelectedContainer(metadata => ({ ...metadata, showLabel: metadata.showLabel === false }))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M5 18l5-12 5 12m-8-4h6m2-2h5m-5 4h5" /></svg></button>
-                    </>}</Show>
-                    <Show when={tool() === "laser"}><button class={`quick-style-icon ${quickStylePopover() === "laser" ? "active" : ""}`} onClick={() => setQuickStylePopover(quickStylePopover() === "laser" ? undefined : "laser")} aria-label="Laser pointer settings" title="Laser pointer settings" aria-expanded={quickStylePopover() === "laser"}><svg viewBox="0 0 24 24"><path d="M4 20 16 8m-5-1 6 6M15 3v2m6 4h-2M20 3l-1 1M8 3l1 1M4 9H2"/><circle cx="17" cy="7" r="2"/></svg></button></Show>
-                    <Show when={quickHasShapeFill()}>
-                      <button class={`quick-style-icon ${fillEnabled() || !!selectedFillColor() ? "active" : ""}`} onClick={() => setQuickStylePopover(quickStylePopover() === "fill" ? undefined : "fill")} aria-label="Shape fill" title="Shape fill" aria-expanded={quickStylePopover() === "fill"}><svg class="quick-fill-preview-icon" viewBox="0 0 24 24"><path d="M4 4h16v16H4z" style={{ fill: selectedFillColor() ?? (fillEnabled() ? fillColor() : "#ffffff") }} /><path d="M4 4h16v16H4z" /></svg></button>
-                    </Show>
-                    <Show when={quickIsConnector() || quickHasShapeFill() || styleContainerSelection()}>
-                      <button class="quick-style-icon" onClick={() => setQuickStylePopover(quickStylePopover() === "lineStyle" ? undefined : "lineStyle")} aria-label={styleContainerSelection() ? "Group border style" : "Line style"} title={styleContainerSelection() ? "Group border style" : "Line style"} aria-expanded={quickStylePopover() === "lineStyle"}><svg class={`line-preview ${quickCurrentLineStyle()}`} viewBox="0 0 24 24"><path d={quickCurrentLineStyle() === "double" ? "M3 9h18M3 15h18" : "M3 12h18"} /></svg></button>
-                    </Show>
-                    <Show when={quickIsConnector()}>
-                      <Show when={!quickShapeSelection()?.straightOnly}><button class="quick-style-icon" onClick={() => setQuickStylePopover(quickStylePopover() === "route" ? undefined : "route")} aria-label="Connector route" title="Connector route" aria-expanded={quickStylePopover() === "route"}><svg viewBox="0 0 24 24"><path d={(quickRouteChoices().find(route => route.value === quickCurrentRoute()) ?? quickRouteChoices()[0]).path} /></svg></button></Show>
-                    </Show>
-                    <Show when={quickIsConnector()}>
-                      <button class="quick-style-icon" onClick={() => setQuickStylePopover(quickStylePopover() === "heads" ? undefined : "heads")} aria-label="Connector arrowheads" title="Connector arrowheads" aria-expanded={quickStylePopover() === "heads"}><ArrowHeadIcon kind={quickArrowHead("end")} /></button>
-                    </Show>
-                    <Show when={quickHasText()}>
-                      <div class="quick-text-size" role="group" aria-label="Font size"><button type="button" aria-label="Decrease font size" title="Decrease font size" disabled={quickTextControlsDisabled()} onClick={() => adjustQuickFont(-1)}>−</button><output aria-label="Font size">{quickCardFontSize()}</output><button type="button" aria-label="Increase font size" title="Increase font size" disabled={quickTextControlsDisabled()} onClick={() => adjustQuickFont(1)}>+</button></div>
-                    </Show>
-                    <Show when={quickSupportsTextFormatting()}>
-                      <div class="quick-text-format"><button type="button" class={`quick-text-style-trigger ${quickStylePopover() === "text" ? "active" : ""}`} aria-label={`Text style, ${FONT_FAMILY_CHOICES.find(choice => choice.value === quickTextFontFamily())?.label ?? "Sans"} font`} title="Text style and font family" aria-expanded={quickStylePopover() === "text"} disabled={quickTextControlsDisabled()} style={{ "font-family": fontCss(quickTextFontFamily()) }} onClick={() => setQuickStylePopover(quickStylePopover() === "text" ? undefined : "text")}>Aa</button></div>
-                    </Show>
-                    <Show when={quickStylePopover() === "text" && quickSupportsTextFormatting()}>
-                      <div class="quick-style-popover quick-text-format-popover" role="group" aria-label="Text style">
-                        <div class="quick-text-style-actions" role="group" aria-label="Text formatting">
-                          <button type="button" class={(selectedText()?.bold ?? defaultBold()) ? "active" : ""} aria-label="Bold" aria-pressed={selectedText()?.bold ?? defaultBold()} title="Bold" disabled={quickTextControlsDisabled()} onClick={() => setTextFormat("bold", !(selectedText()?.bold ?? defaultBold()))}><b>B</b></button>
-                          <button type="button" class={(selectedText()?.italic ?? defaultItalic()) ? "active" : ""} aria-label="Italic" aria-pressed={selectedText()?.italic ?? defaultItalic()} title="Italic" disabled={quickTextControlsDisabled()} onClick={() => setTextFormat("italic", !(selectedText()?.italic ?? defaultItalic()))}><i>I</i></button>
-                          <button type="button" class={(selectedText()?.underline ?? defaultUnderline()) ? "active" : ""} aria-label="Underline" aria-pressed={selectedText()?.underline ?? defaultUnderline()} title="Underline" disabled={quickTextControlsDisabled()} onClick={() => setTextFormat("underline", !(selectedText()?.underline ?? defaultUnderline()))}><u>U</u></button>
-                        </div>
-                        <div class="quick-font-family-choices" role="group" aria-label="Font family">
-                          <For each={FONT_FAMILY_CHOICES}>{choice => <button type="button" class={quickTextFontFamily() === choice.value ? "active" : ""} aria-pressed={quickTextFontFamily() === choice.value} aria-label={`${choice.label} font`} title={choice.label} disabled={quickTextControlsDisabled()} onClick={() => setTextFormat("fontFamily", choice.value)}><span style={{ "font-family": fontCss(choice.value) }}>Aa</span><small>{choice.label}</small></button>}</For>
-                        </div>
-                      </div>
-                    </Show>
-                    <Show when={quickStylePopover() === "color" || quickStylePopover() === "fill"}>
-                      <div class="quick-style-popover quick-color-popover" aria-label={quickStylePopover() === "fill" ? "Fill colors" : "Stroke colors"}>
-                        <div class="quick-style-swatches">{swatches().map((swatch) => <button class={`color-swatch ${((quickStylePopover() === "fill" ? (quickHasShapeFill() ? selectedFillColor() ?? (fillEnabled() ? fillColor() : "") : fillColor()) : selectedColor()) === swatch) ? "active" : ""}`} style={{ background: swatch }} aria-label={`Choose ${swatch}`} title={swatch} onClick={() => { if (quickStylePopover() === "fill" && tool() === "bucket") setFillColor(swatch); else if (quickStylePopover() === "fill") { setFillColor(swatch); setFillEnabled(true); if (hasStyleSelection()) updateProperty("fillColor", swatch); } else updateStrokeColor(swatch); setQuickStylePopover(undefined); }} />)}
-                          <label class="custom-color-swatch" title="Custom color"><input aria-label="Custom color" type="color" value={quickStylePopover() === "fill" ? fillColor() : selectedColor()} onInput={(event) => { const value = event.currentTarget.value; if (quickStylePopover() === "fill" && tool() === "bucket") setFillColor(value); else if (quickStylePopover() === "fill") { setFillColor(value); setFillEnabled(true); if (hasStyleSelection()) updateProperty("fillColor", value); } else updateStrokeColor(value); }} /></label>
-                        </div>
-                        <Show when={quickStylePopover() === "fill" && quickHasShapeFill()}><button class="quick-fill-toggle" onClick={() => { const enabled = !fillEnabled() && !selectedFillColor(); setFillEnabled(enabled); if (hasStyleSelection()) updateProperty("fillColor", enabled ? fillColor() : undefined); }}>{fillEnabled() || !!selectedFillColor() ? "Remove fill" : "Enable fill"}</button></Show>
-                      </div>
-                    </Show>
-                    <Show when={quickStylePopover() === "brushes" && tool() === "pen"}>
-                      <div class="quick-style-popover quick-brush-picker" role="group" aria-label="Paint brushes">{paintBrushChoices.map(brush => <button class={tool() === "pen" && brushMode() === brush.value ? "active" : ""} aria-pressed={tool() === "pen" && brushMode() === brush.value} title={brush.label} onClick={() => { setBrushMode(brush.value); setTool("pen"); setQuickStylePopover(undefined); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={brush.path} /></svg><span>{brush.label}</span></button>)}</div>
-                    </Show>
-                    <Show when={quickStylePopover() === "thickness"}>
-                      <div class="quick-style-popover thickness-popover" aria-label={tool() === "eraser" ? "Eraser size" : "Stroke width"}>
-                        <Show when={isPenBrushThicknessTarget()} fallback={<>
-                          <Show when={tool() === "eraser"} fallback={<><div class="quick-thickness-presets">{THICKNESS_PRESETS.map(([value, label]) => <button class={selectedThickness() === value ? "active" : ""} aria-label={`${label} ${value} pixels`} title={`${label}, ${value}px`} onClick={() => { updateThickness(value); setQuickStylePopover(undefined); }}><i style={{ height: `${value}px` }} /></button>)}</div><input aria-label="Custom size" type="range" min="1" max="20" step="1" value={selectedThickness()} onInput={event => updateThickness(Number(event.currentTarget.value))} /></>}>
-                            <div class="quick-eraser-sizes" role="group" aria-label="Eraser size">{ERASER_SIZE_PRESETS.map(([value, label]) => <button type="button" class={selectedThickness() === value ? "active" : ""} aria-pressed={selectedThickness() === value} onClick={() => { updateThickness(value); setQuickStylePopover(undefined); }}>{label}</button>)}</div>
-                          </Show>
-                        </>}>
-                          <Show when={thicknessPickerMode() === "presets"}>
-                            <div class="quick-thickness-presets">{THICKNESS_PRESETS.map(([value, label]) => <button class={selectedThickness() === value ? "active" : ""} aria-label={`${label} ${value} pixels`} title={`${label}, ${value}px`} onClick={() => updateThickness(value)}><i style={{ height: `${value}px` }} /><small>{value}</small></button>)}</div>
-                          </Show>
-                          <Show when={thicknessPickerMode() === "stepper"}>
-                            <ThicknessTuner value={selectedThickness()} color={themeInk(selectedColor(), theme())} onChange={updateThickness} />
-                          </Show>
-                        </Show>
-                      </div>
-                    </Show>
-                    <Show when={quickStylePopover() === "laser" && tool() === "laser"}><div class="quick-style-popover laser-settings-popover" aria-label="Laser pointer settings"><strong>Laser pointer</strong><label>Thickness <output>{laserThickness()} px</output><input aria-label="Laser pointer thickness" type="range" min="1" max="24" value={laserThickness()} onInput={event => setLaserPreference("thickness", event.currentTarget.value)} /></label><label>Fade duration <output>{(laserFadeDuration() / 1000).toFixed(1)} s</output><input aria-label="Laser pointer fade duration" type="range" min="250" max="5000" step="250" value={laserFadeDuration()} onInput={event => setLaserPreference("fade", event.currentTarget.value)} /></label><div class="laser-colors" aria-label="Laser pointer colors">{["#ff3265", "#ff8a32", "#ffd52e", "#29c66f", "#28b9ef", "#8c63ff"].map(value => <button class={`color-swatch ${laserColor() === value && !laserRainbow() ? "active" : ""}`} style={{ background: value }} title={value} aria-label={`Laser color ${value}`} onClick={() => { setLaserPreference("rainbow", "false"); setLaserPreference("color", value); }} />)}<label class="custom-color-swatch" title="Custom laser color"><input type="color" aria-label="Custom laser color" value={laserColor()} onInput={event => { setLaserPreference("rainbow", "false"); setLaserPreference("color", event.currentTarget.value); }} /></label></div><label class="laser-rainbow"><input type="checkbox" checked={laserRainbow()} onChange={event => setLaserPreference("rainbow", String(event.currentTarget.checked))} /> Rainbow color</label></div></Show>
-                    <Show when={quickStylePopover() === "lineStyle"}>
-                      <div class="quick-style-popover quick-line-styles">{(["solid", "dashed", "dotted", "double"] as const).map(value => <button class={quickCurrentLineStyle() === value ? "active" : ""} aria-label={`${value} ${styleContainerSelection() ? "border" : "line"}`} title={`${value} ${styleContainerSelection() ? "border" : "line"}`} onClick={() => { updateQuickLineStyle(value); setQuickStylePopover(undefined); }}><svg viewBox="0 0 24 24" class={`line-preview ${value}`}><path d={value === "double" ? "M3 9h18M3 15h18" : "M3 12h18"} /></svg></button>)}</div>
-                    </Show>
-                    <Show when={quickStylePopover() === "route" && !quickShapeSelection()?.straightOnly}>
-                      <div class="quick-style-popover quick-routes">{quickRouteChoices().map(route => <button class={quickCurrentRoute() === route.value ? "active" : ""} aria-label={route.label} title={route.label} onClick={() => { if (quickElementType() === "arrow") { if (styleTargetElement()?.type === "arrow") updateProperty("arrowRoute", route.value); else setArrowRoute(route.value as ArrowRoute); } else { if (styleTargetElement()?.type === "line") updateProperty("lineRoute", route.value); else setLineRoute(route.value as LineRoute); } setQuickStylePopover(undefined); }}><svg viewBox="0 0 24 24"><path d={route.path} /></svg></button>)}
-                        <Show when={quickCurrentRoute() === "curve" && styleTargetElement() && isConnector(styleTargetElement()!)}>
-                          <div class="quick-curve-point-count" role="group" aria-label="Curve control points">
-                            <span>Points</span><button type="button" aria-label="Remove curve point" title="Remove a curve point" disabled={quickCurvePointCount() <= 1 || boardLocked()} onClick={() => setCurvePointCount(-1)}>-</button><output>{quickCurvePointCount()}</output><button type="button" aria-label="Add curve point" title="Add a curve point" disabled={quickCurvePointCount() >= 12 || boardLocked()} onClick={() => setCurvePointCount(1)}>+</button>
-                          </div>
-                        </Show>
-                      </div>
-                    </Show>
-                    <Show when={quickStylePopover() === "heads" && quickIsConnector()}>
-                      <div class="quick-style-popover quick-arrow-heads" aria-label="Connector arrowhead styles">{(["start", "end"] as const).map(end => <div><span>{end}</span><div>{ARROW_HEADS.map(({ value, label }) => <button class={quickArrowHead(end) === value ? "active" : ""} title={`${label} ${end} head`} aria-label={`${label} ${end} arrowhead`} onClick={() => setConnectorHead(end, value)}><ArrowHeadIcon kind={value} /></button>)}</div></div>)}</div>
-                    </Show>
-                  </div>
-                </Show>
+            <Show when={sidebarVisible()}><aside class="style-pane full-style-mode" classList={{ "inspector-collapsed": inspectorCollapsed() }} data-active-tab={sidebarTab()} data-style-mode={styleMenuMode()} data-quick-style={quickStylePopover() ?? "closed"} aria-label="Drawing properties">
+              <div class="full-inspector">
+                <header class="full-inspector-header">
+                  <div class="full-inspector-heading"><strong>{selectedIndices().length ? "Selection" : "Tool settings"}</strong><Show when={selectedLabel()?.text}><small>{selectedLabel()!.text}</small></Show></div>
+                  <button class="full-inspector-toggle" type="button" aria-label={inspectorCollapsed() ? "Expand drawing properties" : "Collapse drawing properties"} aria-expanded={!inspectorCollapsed()} title={inspectorCollapsed() ? "Expand properties" : "Collapse properties"} onClick={() => { const collapsed = !inspectorCollapsed(); setInspectorCollapsed(collapsed); try { localStorage.setItem("sketchdraw-inspector-collapsed", String(collapsed)); } catch { /* Keep the panel state for this session. */ } }}>
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.5 4.5-5 5 5 5" /></svg>
+                  </button>
+                </header>
+                <Show when={showStrokeControls()}><section class="pane-section">{inspectorColorControl("Stroke", selectedColor, updateStrokeColor)}</section></Show>
+                <Show when={showThicknessControls()}><section class="pane-section"><label class="property-label"><span>{isPenBrushThicknessTarget() ? "Brush width" : tool() === "eraser" ? "Eraser size" : "Line width"}</span><input type="range" min="1" max="24" value={selectedThickness()} disabled={boardLocked() || readOnlyView()} onInput={event => updateThickness(Number(event.currentTarget.value))} /><output>{selectedThickness()} px</output></label></section></Show>
+                <Show when={tool() === "laser"}><section class="pane-section inspector-laser-settings"><h3 class="inspector-section-heading">Laser pointer</h3><label class="property-label"><span>Color</span><input type="color" value={laserColor()} onInput={event => { const value = event.currentTarget.value; setLaserColor(value); try { localStorage.setItem("sketchdraw-laser-color", value); } catch { /* Keep the color for this session. */ } }} /></label><label class="property-label"><span>Width · {laserThickness()} px</span><input type="range" min="1" max="24" value={laserThickness()} onInput={event => { const value = Number(event.currentTarget.value); setLaserThickness(value); try { localStorage.setItem("sketchdraw-laser-thickness", String(value)); } catch { /* Keep the width for this session. */ } }} /></label><label class="property-label"><span>Trail duration · {laserFadeDuration()} ms</span><input type="range" min="250" max="5000" step="250" value={laserFadeDuration()} onInput={event => { const value = Number(event.currentTarget.value); setLaserFadeDuration(value); try { localStorage.setItem("sketchdraw-laser-fade", String(value)); } catch { /* Keep the duration for this session. */ } }} /></label><label class="property-label property-checkbox"><input type="checkbox" checked={laserRainbow()} onChange={event => { const value = event.currentTarget.checked; setLaserRainbow(value); try { localStorage.setItem("sketchdraw-laser-rainbow", String(value)); } catch { /* Keep the mode for this session. */ } }} /><span>Rainbow trail</span></label></section></Show>
+                <Show when={quickHasShapeFill()}><section class="pane-section"><h3 class="inspector-section-heading">Fill</h3><label class="property-label property-checkbox"><input type="checkbox" checked={!!selectedFillColor() || (!hasStyleSelection() && fillEnabled())} disabled={boardLocked() || readOnlyView()} onChange={event => { const enabled = event.currentTarget.checked; if (hasStyleSelection()) updateProperty("fillColor", enabled ? selectedFillColor() ?? fillColor() : undefined); else setFillEnabled(enabled); }} /><span>Use fill</span></label><Show when={!!selectedFillColor() || (!hasStyleSelection() && fillEnabled())}><label class="property-label"><span>Fill color</span><input type="color" value={selectedFillColor() ?? fillColor()} disabled={boardLocked() || readOnlyView()} onInput={event => hasStyleSelection() ? updateProperty("fillColor", event.currentTarget.value) : setFillColor(event.currentTarget.value)} /></label><label class="property-label"><span>Fill opacity</span><input type="range" min="0" max="100" value={Math.round(selectedFillOpacity() * 100)} disabled={boardLocked() || readOnlyView()} onInput={event => hasStyleSelection() ? updateProperty("fillOpacity", Number(event.currentTarget.value) / 100) : setFillOpacity(Number(event.currentTarget.value) / 100)} /><output>{Math.round(selectedFillOpacity() * 100)}%</output></label></Show></section></Show>
+                <Show when={quickSupportsTextFormatting() && quickHasText()}><section class="pane-section"><h3 class="inspector-section-heading">Text</h3><label class="property-label"><span>Size</span><input type="number" min="8" max="160" value={selectedText()?.fontSize ?? defaultFontSize()} disabled={quickTextControlsDisabled()} onChange={event => setTextFormat("fontSize", Number(event.currentTarget.value))} /></label><label class="property-label"><span>Font</span><select value={quickTextFontFamily()} disabled={quickTextControlsDisabled()} onChange={event => setTextFormat("fontFamily", event.currentTarget.value)}>{FONT_FAMILY_CHOICES.map(choice => <option value={choice.value}>{choice.label}</option>)}</select></label><div class="style-pane-inline-controls"><button type="button" classList={{ active: selectedText()?.bold ?? defaultBold() }} aria-pressed={selectedText()?.bold ?? defaultBold()} disabled={quickTextControlsDisabled()} onClick={() => setTextFormat("bold", !(selectedText()?.bold ?? defaultBold()))}>Bold</button><button type="button" classList={{ active: selectedText()?.italic ?? defaultItalic() }} aria-pressed={selectedText()?.italic ?? defaultItalic()} disabled={quickTextControlsDisabled()} onClick={() => setTextFormat("italic", !(selectedText()?.italic ?? defaultItalic()))}>Italic</button><button type="button" classList={{ active: selectedText()?.underline ?? defaultUnderline() }} aria-pressed={selectedText()?.underline ?? defaultUnderline()} disabled={quickTextControlsDisabled()} onClick={() => setTextFormat("underline", !(selectedText()?.underline ?? defaultUnderline()))}>Underline</button></div></section></Show>
+                <Show when={quickIsConnector()}><section class="pane-section"><h3 class="inspector-section-heading">Connector</h3><label class="property-label"><span>Route</span><select value={quickCurrentRoute()} disabled={boardLocked() || readOnlyView() || orthogonalConnectors()} onChange={event => quickElementType() === "arrow" ? hasStyleSelection() ? updateProperty("arrowRoute", event.currentTarget.value) : setArrowRoute(event.currentTarget.value as ArrowRoute) : hasStyleSelection() ? updateProperty("lineRoute", event.currentTarget.value) : setLineRoute(event.currentTarget.value as LineRoute)}>{quickRouteChoices().map(route => <option value={route.value}>{route.label}</option>)}</select></label><label class="property-label"><span>Line style</span><select value={quickCurrentLineStyle()} disabled={boardLocked() || readOnlyView()} onChange={event => updateQuickLineStyle(event.currentTarget.value as StrokeStyle)}><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option><option value="double">Double</option></select></label><label class="property-label"><span>Start head</span><select value={quickArrowHead("start")} disabled={boardLocked() || readOnlyView()} onChange={event => hasStyleSelection() ? updateProperty("startHead", event.currentTarget.value as ArrowHead) : tool() === "line" ? setDefaultLineStartHead(event.currentTarget.value as ArrowHead) : setDefaultStartHead(event.currentTarget.value as ArrowHead)}>{["none", "open", "solid", "hollow", "thick", "dot", "diamond", "open-diamond", "bar", "crow"].map(value => <option value={value}>{value}</option>)}</select></label><label class="property-label"><span>End head</span><select value={quickArrowHead("end")} disabled={boardLocked() || readOnlyView()} onChange={event => hasStyleSelection() ? updateProperty("endHead", event.currentTarget.value as ArrowHead) : tool() === "line" ? setDefaultLineEndHead(event.currentTarget.value as ArrowHead) : setDefaultEndHead(event.currentTarget.value as ArrowHead)}>{["none", "open", "solid", "hollow", "thick", "dot", "diamond", "open-diamond", "bar", "crow"].map(value => <option value={value}>{value}</option>)}</select></label></section></Show>
               </div>
-              </Show>
-              {/* Full mode replaces the quick-style rail; its controls live in this inspector. */}
-              <Show when={workspaceArea() !== "design"}>
-              <div class="full-inspector" classList={{ "connector-properties": selectedIndices().length === 1 && !!focusedElement() && isConnector(focusedElement()!) }}>
-                <header class="full-inspector-header"><strong>Properties</strong><button type="button" class="full-inspector-close" onClick={toggleQuickProperties} aria-label="Close properties panel" title="Close properties panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></header>
-
-                <Show when={sidebarTab() === "properties"}>
-                  <div class="inspector-properties-content" id="inspector-properties-content">
-                  <Show when={showStrokeControls() || showThicknessControls() || quickHasShapeFill() || tool() === "bucket" || tool() === "pen" || tool() === "laser" || !!styleContainerSelection()}>
-                    <section class="pane-section tool-properties" aria-label={tool() === "select" && selectedIndices().length ? "Appearance" : "Tool properties"}>
-                      <Show when={tool() === "bucket"}>
-                        <label class="property-label">Bucket fill color<input type="color" value={fillColor()} disabled={boardLocked()} onInput={event => setFillColor(event.currentTarget.value)} /></label>
-                        <div class="fill-palette">{["#ffffff", "#dbeafe", "#dcfce7", "#fef3c7", "#fee2e2", "#e9d5ff"].map(swatch => <button class={`color-swatch ${fillColor() === swatch ? "active" : ""}`} type="button" style={{ background: swatch }} aria-label={`Bucket color ${swatch}`} title={`Use ${swatch}`} disabled={boardLocked()} onClick={() => setFillColor(swatch)} />)}</div>
-                      </Show>
-                      <Show when={tool() === "laser"}>
-                        <label class="property-label">Laser color<input type="color" value={laserColor()} disabled={boardLocked()} onInput={event => { setLaserPreference("rainbow", "false"); setLaserPreference("color", event.currentTarget.value); }} /></label>
-                        <div class="fill-palette laser-color-options" aria-label="Laser colors">{["#ff3265", "#ff8a32", "#ffd52e", "#29c66f", "#28b9ef", "#8c63ff"].map(value => <button class={`color-swatch ${laserColor() === value && !laserRainbow() ? "active" : ""}`} type="button" style={{ background: value }} aria-label={`Laser color ${value}`} title={`Use ${value}`} disabled={boardLocked()} onClick={() => { setLaserPreference("rainbow", "false"); setLaserPreference("color", value); }} />)}</div>
-                        <label class="property-label">Thickness<input type="range" min="1" max="24" step="1" value={laserThickness()} disabled={boardLocked()} onInput={event => setLaserPreference("thickness", event.currentTarget.value)} /><span>{laserThickness()} px</span></label>
-                        <label class="property-label">Fade duration<input type="range" min="250" max="5000" step="250" value={laserFadeDuration()} disabled={boardLocked()} onInput={event => setLaserPreference("fade", event.currentTarget.value)} /><span>{(laserFadeDuration() / 1000).toFixed(1)} s</span></label>
-                        <label class="component-state-control"><input type="checkbox" checked={laserRainbow()} disabled={boardLocked()} onChange={event => setLaserPreference("rainbow", String(event.currentTarget.checked))} /><span class="component-switch" aria-hidden="true" /><strong>Rainbow color</strong></label>
-                      </Show>
-                      <Show when={tool() !== "bucket" && showStrokeControls()}>
-                        {inspectorColorControl("Stroke and text color", selectedColor, updateStrokeColor)}
-                      </Show>
-                      <Show when={tool() !== "bucket" && showThicknessControls()}>
-                        <Show when={isPenBrushThicknessTarget()} fallback={<label class="property-label">{tool() === "eraser" ? "Eraser size" : "Stroke width"}<input type="range" min="1" max="20" step="1" value={selectedThickness()} disabled={boardLocked()} onInput={event => updateThickness(Number(event.currentTarget.value))} /><span>{selectedThickness()} px</span></label>}>
-                          <div class="property-label full-inspector-thickness-control"><span>Stroke width</span>
-                            <Show when={thicknessPickerMode() === "presets"}>
-                              <div class="quick-thickness-presets">{THICKNESS_PRESETS.map(([value, label]) => <button type="button" class={selectedThickness() === value ? "active" : ""} aria-label={`${label} ${value} pixels`} aria-pressed={selectedThickness() === value} title={`${label}, ${value}px`} disabled={boardLocked() || !!focusedElement()?.locked} onClick={() => updateThickness(value)}><i style={{ height: `${value}px` }} /><small>{value}</small></button>)}</div>
-                            </Show>
-                            <Show when={thicknessPickerMode() === "stepper"}>
-                              <ThicknessTuner value={selectedThickness()} color={themeInk(selectedColor(), theme())} disabled={boardLocked() || !!focusedElement()?.locked} onChange={updateThickness} />
-                            </Show>
-                          </div>
-                        </Show>
-                      </Show>
-                      <Show when={quickIsConnector() || quickHasShapeFill()}>
-                        <div class="property-label">Line style<div class="choice-deck line-choices">
-                          {(["solid", "dashed", "dotted", "double"] as const).map(style => <button type="button" class={quickCurrentLineStyle() === style ? "active" : ""} aria-pressed={quickCurrentLineStyle() === style} title={`${style} line`} disabled={boardLocked()} onClick={() => updateQuickLineStyle(style)}><svg viewBox="0 0 24 24" class={`${style}-icon`}><path d={style === "double" ? "M3 9h18M3 15h18" : "M3 12h18"} /></svg><small>{style === "dashed" ? "Dash" : style === "dotted" ? "Dot" : style === "double" ? "Double" : "Solid"}</small></button>)}
-                        </div></div>
-                      </Show>
-                      <Show when={quickHasShapeFill()}>
-                        <div class="inspector-fill-properties" role="group" aria-label="Fill properties">
-                          <div class="property-label">Fill<div class="fill-options"><button type="button" class={!fillEnabled() && !selectedFillColor() ? "active" : ""} disabled={boardLocked()} onClick={() => { setFillEnabled(false); if (hasStyleSelection()) updateProperty("fillColor", undefined); }}>None</button><button type="button" class={fillEnabled() || !!selectedFillColor() ? "active" : ""} disabled={boardLocked()} onClick={() => { setFillEnabled(true); if (hasStyleSelection()) updateProperty("fillColor", fillColor()); }}>Solid</button></div></div>
-                          {inspectorColorControl("Fill color", () => selectedFillColor() ?? fillColor(), value => { setFillColor(value); setFillEnabled(true); if (hasStyleSelection()) updateProperty("fillColor", value); })}
-                          <label class="property-label inspector-fill-opacity">Fill opacity<input aria-label="Fill opacity" type="range" min="5" max="100" value={Math.round(selectedFillOpacity() * 100)} disabled={boardLocked()} onInput={event => { const value = Number(event.currentTarget.value) / 100; setFillOpacity(value); if (selectedIndices().length) updateProperty("fillOpacity", value); }} /><span>{Math.round(selectedFillOpacity() * 100)}%</span></label>
-                        </div>
-                      </Show>
-                      <Show when={quickHasShapeFill()}>
-                        <VisualEffectsInspector
-                          element={() => styleTargetElement() as any}
-                          disabled={boardLocked()}
-                          onGradientChange={g => updateVisualEffect("gradientFill", g)}
-                          onPatternChange={p => updateVisualEffect("patternFill", p)}
-                          onShadowChange={s => updateVisualEffect("dropShadow", s)}
-                          onBlendModeChange={m => updateVisualEffect("blendMode", m)}
-                        />
-                      </Show>
-                      <Show when={quickIsConnector() && !quickShapeSelection()?.straightOnly}>
-                        <label class="property-label">Connector route<select aria-label="Connector route" value={quickCurrentRoute()} disabled={boardLocked()} onChange={event => { const route = event.currentTarget.value; if (quickElementType() === "arrow") { if (styleTargetElement()?.type === "arrow") updateProperty("arrowRoute", route); else setArrowRoute(route as ArrowRoute); } else if (styleTargetElement()?.type === "line") updateProperty("lineRoute", route); else setLineRoute(route as LineRoute); }}>
-                          {quickRouteChoices().map(route => <option value={route.value}>{route.label}</option>)}
-                        </select></label>
-                      </Show>
-                      <Show when={quickIsConnector()}>
-                        <div class="inspector-arrow-heads">{(["start", "end"] as const).map(end => <div class="property-label"><span>{end === "start" ? "Start head" : "End head"}</span><div class="choice-deck arrow-head-choices">{ARROW_HEADS.map(({ value, label }) => <button type="button" class={quickArrowHead(end) === value ? "active" : ""} aria-pressed={quickArrowHead(end) === value} title={`${label} ${end} head`} aria-label={`${label} ${end} arrowhead`} disabled={boardLocked()} onClick={() => setConnectorHead(end, value)}><ArrowHeadIcon kind={value} /></button>)}</div></div>)}</div>
-                      </Show>
-                      <Show when={styleContainerSelection()}>{container => <>
-                        <button type="button" class="quiet-button" disabled={boardLocked() || readOnlyView() || isElementLocked(container())} onClick={toggleSelectedContainerCollapsed}>{container().container?.collapsed ? "Expand group" : "Collapse group"}</button>
-                        <div class="property-label">Border visibility<div class="choice-deck compact border-visibility-choices">
-                          <button type="button" class={container().container?.showBorder !== false ? "active" : ""} aria-label="Show container border" aria-pressed={container().container?.showBorder !== false} title="Show border" disabled={boardLocked() || isElementLocked(container())} onClick={() => updateSelectedContainer(value => ({ ...value, showBorder: true }))}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1" /></svg><small>Show</small></button>
-                          <button type="button" class={container().container?.showBorder === false ? "active" : ""} aria-label="Hide container border" aria-pressed={container().container?.showBorder === false} title="Hide border" disabled={boardLocked() || isElementLocked(container())} onClick={() => updateSelectedContainer(value => ({ ...value, showBorder: false }))}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1" /><path d="m5 19 14-14" /></svg><small>Hide</small></button>
-                        </div></div>
-                        <label class="component-state-control"><input type="checkbox" checked={container().container?.showLabel !== false} disabled={boardLocked() || isElementLocked(container())} onChange={event => updateSelectedContainer(value => ({ ...value, showLabel: event.currentTarget.checked }))} /><span class="component-switch" aria-hidden="true" /><strong>Show label</strong></label>
-                        <div class="property-label">Border style<div class="choice-deck line-choices border-style-choices">
-                          {(["solid", "dashed", "dotted", "double"] as const).map(style => <button type="button" class={(container().container?.borderStyle ?? (container().container?.kind === "frame" ? "dashed" : "solid")) === style ? "active" : ""} aria-pressed={(container().container?.borderStyle ?? (container().container?.kind === "frame" ? "dashed" : "solid")) === style} title={`${style} border`} disabled={boardLocked() || isElementLocked(container())} onClick={() => updateSelectedContainer(value => ({ ...value, borderStyle: style }))}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1" stroke-dasharray={style === "dashed" ? "4 2" : style === "dotted" ? "1 2" : undefined} />{style === "double" ? <rect x="7" y="8" width="10" height="8" rx="1" /> : null}</svg><small>{style === "dashed" ? "Dash" : style === "dotted" ? "Dot" : style === "double" ? "Double" : "Solid"}</small></button>)}
-                        </div></div>
-                      </>}</Show>
-                    </section>
-                  </Show>
-                  <Show when={tool() === "rectangle" || focusedElement()?.type === "rectangle"}><section class="pane-section"><div class="inspector-section-heading">Corners</div><div class="choice-deck compact"><button class={((focusedElement() as ShapeElement | undefined)?.edgeStyle ?? edgeStyle()) === "sharp" ? "active" : ""} title="Square corners" aria-label="Square corners" onClick={() => focusedElement()?.type === "rectangle" ? updateProperty("edgeStyle", "sharp") : setEdgeStyle("sharp")}><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14"/></svg></button><button class={((focusedElement() as ShapeElement | undefined)?.edgeStyle ?? edgeStyle()) === "rounded" ? "active" : ""} title="Rounded corners" aria-label="Rounded corners" onClick={() => focusedElement()?.type === "rectangle" ? updateProperty("edgeStyle", "rounded") : setEdgeStyle("rounded")}><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="4"/></svg></button><button class={((focusedElement() as ShapeElement | undefined)?.edgeStyle ?? edgeStyle()) === "pill" ? "active" : ""} title="Pill corners" aria-label="Pill corners" onClick={() => focusedElement()?.type === "rectangle" ? updateProperty("edgeStyle", "pill") : setEdgeStyle("pill")}><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="8" rx="4"/></svg></button><button class={((focusedElement() as ShapeElement | undefined)?.edgeStyle ?? edgeStyle()) === "cut" ? "active" : ""} title="Cut corners" aria-label="Cut corners" onClick={() => focusedElement()?.type === "rectangle" ? updateProperty("edgeStyle", "cut") : setEdgeStyle("cut")}><svg viewBox="0 0 24 24"><path d="m8 4h8l4 4v8l-4 4H8l-4-4V8z"/></svg></button></div><Show when={((focusedElement() as ShapeElement | undefined)?.edgeStyle ?? edgeStyle()) === "rounded" || ((focusedElement() as ShapeElement | undefined)?.edgeStyle ?? edgeStyle()) === "cut"}><label class="property-label">{((focusedElement() as ShapeElement | undefined)?.edgeStyle ?? edgeStyle()) === "cut" ? "Corner cut" : "Corner radius"}<input type="range" min="0" max="64" value={focusedElement()?.type === "rectangle" ? (focusedElement() as ShapeElement).cornerRadius ?? 12 : cornerRadius()} onInput={event => { const radius = Number(event.currentTarget.value); setCornerRadius(radius); if (focusedElement()?.type === "rectangle") updateProperty("cornerRadius", radius); }} /><span>{focusedElement()?.type === "rectangle" ? (focusedElement() as ShapeElement).cornerRadius ?? 12 : cornerRadius()} px</span></label></Show></section></Show><Show when={focusedElement() && isConnector(focusedElement()!) && !(focusedElement() as ShapeElement | undefined)?.straightOnly}><section class="pane-section"><div class="inspector-section-heading">Connector routing</div><label class="auto-route-toggle"><input type="checkbox" checked={!!(focusedElement() as ShapeElement).autoRoute} disabled={boardLocked() || !!focusedElement()?.locked || orthogonalConnectors()} onChange={event => setSelectedAutoRoute(event.currentTarget.checked)} /><span><strong>Route around shapes</strong></span></label><button class="quiet-button" disabled={boardLocked()} onClick={() => void optimizeAllConnectorRoutes()}>Optimize all connector routes</button></section></Show>
-                <Show when={(tool() === "arrow" || focusedElement()?.type === "arrow") && (focusedElement()?.type === "arrow" ? (focusedElement() as ShapeElement).arrowRoute : arrowRoute()) === "forked"}><section class="pane-section"><div class="inspector-section-heading">Fork branch heads</div><div class="fork-head-config"><span>Upper branch</span><div class="choice-deck arrow-head-choices">{ARROW_HEADS.map(({ value, label }) => <button class={((focusedElement()?.type === "arrow" ? (focusedElement() as ShapeElement).forkUpper?.endHead : undefined) ?? defaultForkUpperHead()) === value ? "active" : ""} title={`${label} upper branch head`} aria-label={`${label} upper branch head`} onClick={() => focusedElement()?.type === "arrow" ? updateProperty("forkUpperHead", value) : setDefaultForkUpperHead(value)}><ArrowHeadIcon kind={value} /></button>)}</div><span>Lower branch</span><div class="choice-deck arrow-head-choices">{ARROW_HEADS.map(({ value, label }) => <button class={((focusedElement()?.type === "arrow" ? (focusedElement() as ShapeElement).forkLower?.endHead : undefined) ?? defaultForkLowerHead()) === value ? "active" : ""} title={`${label} lower branch head`} aria-label={`${label} lower branch head`} onClick={() => focusedElement()?.type === "arrow" ? updateProperty("forkLowerHead", value) : setDefaultForkLowerHead(value)}><ArrowHeadIcon kind={value} /></button>)}</div></div></section></Show>
-            <Show when={focusedElement()?.type === "text"}><section class="pane-section"><div class="inspector-section-heading">Text</div><button class="quiet-button" disabled={boardLocked() || focusedElement()?.locked} onClick={convertSelectedTextToMarkdown}>Convert to Markdown card</button></section></Show>
-      <Show when={focusedElement()?.type === "schemaTable"}><section class="pane-section"><div class="inspector-section-heading">Table schema</div><label class="property-label">Font size<input type="number" min="8" max="48" step="1" value={(focusedElement() as SchemaTableElement | undefined)?.fontSize ?? 12} onChange={event => updateProperty("fontSize", Math.round(Number(event.currentTarget.value)))} /></label></section></Show>
-                <Show when={tool() === "text" || !!textDraft()?.shapeLabel || !!textDraft()?.value.trim() || !!selectedTextValue().trim() || !!selectedLabel()?.text.trim()}><section class="pane-section"><div class="inspector-section-heading">Text formatting</div><div class="format-row"><button class={(selectedText()?.bold ?? defaultBold()) ? "active" : ""} aria-label="Bold" title="Bold" onClick={() => setTextFormat("bold", !(selectedText()?.bold ?? defaultBold()))}><b>B</b></button><button class={(selectedText()?.italic ?? defaultItalic()) ? "active" : ""} aria-label="Italic" title="Italic" onClick={() => setTextFormat("italic", !(selectedText()?.italic ?? defaultItalic()))}><i>I</i></button><button class={(selectedText()?.underline ?? defaultUnderline()) ? "active" : ""} aria-label="Underline" title="Underline" onClick={() => setTextFormat("underline", !(selectedText()?.underline ?? defaultUnderline()))}><u>U</u></button></div><label class="property-label">Font size<input type="number" min="8" max="160" step="1" value={selectedText()?.fontSize ?? defaultFontSize()} onInput={(event) => setTextFormat("fontSize", Math.round(Number(event.currentTarget.value)))} /></label><div class="property-label">Font family<div class="choice-deck font-choice-deck"><button class={(selectedText()?.fontFamily ?? defaultFontFamily()) === "sans" ? "active" : ""} title="Modern sans-serif" aria-label="Modern sans-serif font" onClick={() => setTextFormat("fontFamily", "sans")}><span class="font-sans-icon">Aa</span><small>Sans</small></button><button class={(selectedText()?.fontFamily ?? defaultFontFamily()) === "hand" ? "active" : ""} title="Handwritten" aria-label="Handwritten font" onClick={() => setTextFormat("fontFamily", "hand")}><span class="font-hand-icon">Aa</span><small>Hand</small></button><button class={(selectedText()?.fontFamily ?? defaultFontFamily()) === "serif" ? "active" : ""} title="Serif" aria-label="Serif font" onClick={() => setTextFormat("fontFamily", "serif")}><span style={{ "font-family": "Georgia,serif" }}>Aa</span><small>Serif</small></button><button class={(selectedText()?.fontFamily ?? defaultFontFamily()) === "mono" ? "active" : ""} title="Monospaced" aria-label="Monospaced font" onClick={() => setTextFormat("fontFamily", "mono")}><span style={{ "font-family": "monospace" }}>Aa</span><small>Mono</small></button><button class={(selectedText()?.fontFamily ?? defaultFontFamily()) === "rounded" ? "active" : ""} title="Rounded" aria-label="Rounded font" onClick={() => setTextFormat("fontFamily", "rounded")}><span style={{ "font-family": "'Arial Rounded MT Bold','Trebuchet MS',sans-serif" }}>Aa</span><small>Round</small></button><button class={(selectedText()?.fontFamily ?? defaultFontFamily()) === "display" ? "active" : ""} title="Display" aria-label="Display font" onClick={() => setTextFormat("fontFamily", "display")}><span style={{ "font-family": "'Arial Black',Impact,sans-serif" }}>Aa</span><small>Display</small></button></div></div><div class="property-label">Alignment<div class="choice-deck compact"><button class={(selectedText()?.textAlign ?? defaultTextAlign()) === "left" ? "active" : ""} title="Align left" aria-label="Align left" onClick={() => setTextFormat("textAlign", "left")}><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h11M4 15h16M4 20h11"/></svg></button><button class={(selectedText()?.textAlign ?? defaultTextAlign()) === "center" ? "active" : ""} title="Align center" aria-label="Align center" onClick={() => setTextFormat("textAlign", "center")}><svg viewBox="0 0 24 24"><path d="M4 5h16M7 10h10M4 15h16M7 20h10"/></svg></button><button class={(selectedText()?.textAlign ?? defaultTextAlign()) === "right" ? "active" : ""} title="Align right" aria-label="Align right" onClick={() => setTextFormat("textAlign", "right")}><svg viewBox="0 0 24 24"><path d="M4 5h16M9 10h11M4 15h16M9 20h11"/></svg></button></div></div><div class="property-label">Paragraphs<div class="choice-deck compact"><button class={(selectedText()?.listType ?? defaultListType()) === "none" ? "active" : ""} title="Plain paragraphs" aria-label="Plain paragraphs" onClick={() => setTextFormat("listType", "none")}><svg viewBox="0 0 24 24"><path d="M5 6h15M5 12h15M5 18h15"/></svg></button><button class={(selectedText()?.listType ?? defaultListType()) === "bullet" ? "active" : ""} title="Bulleted list" aria-label="Bulleted list" onClick={() => setTextFormat("listType", "bullet")}><svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="18" r="1"/><path d="M9 6h11M9 12h11M9 18h11"/></svg></button><button class={(selectedText()?.listType ?? defaultListType()) === "number" ? "active" : ""} title="Numbered list" aria-label="Numbered list" onClick={() => setTextFormat("listType", "number")}><svg viewBox="0 0 24 24"><path d="M4 5h2v3M4 8h3M4 12h3l-3 3h3M10 6h10M10 12h10M10 18h10"/></svg></button></div></div></section></Show>
-                <Show when={focusedElement() && (isLabelShape(focusedElement()!) || isConnector(focusedElement()!))}><section class="pane-section"><div class="inspector-section-heading">Shape label</div>
-                  <button class="quiet-button" disabled={boardLocked() || focusedElement()?.locked} onClick={() => { const index = primarySelection(); if (index !== undefined) editShapeLabel(index, textDraft()?.shapeLabelIndex ?? 0); }}>Edit label</button>
-                  <Show when={isConnector(focusedElement()!)}><button class="quiet-button" disabled={boardLocked() || focusedElement()?.locked} onClick={addConnectorLabel}>Add connector label</button></Show>
-                  {inspectorColorControl("Font color", () => textDraft()?.shapeLabel ? textDraft()!.color : selectedLabel()?.color ?? color(), value => updateLabel("color", value))}
-                  <div class="property-label">Vertical alignment<div class="choice-deck">{(["top", "middle", "bottom"] as const).map((alignment, index) => <button title={`Align ${alignment}`} aria-label={`Align ${alignment}`} class={(textDraft()?.verticalAlign ?? selectedLabel()?.verticalAlign ?? "middle") === alignment ? "active" : ""} onClick={() => updateLabel("verticalAlign", alignment)}><svg viewBox="0 0 24 24"><path d={`M3 ${index === 0 ? 4 : index === 1 ? 12 : 20}h18M8 ${6 + index * 2}v6m8-6v6`}/></svg><small>{alignment}</small></button>)}</div></div>
-                  <button class={`quiet-button ${selectedText()?.textAlign === "justify" ? "active" : ""}`} onClick={() => setTextFormat("textAlign", "justify")}>Justify text</button>
-                </section></Show>
-                <Show when={focusedElement()?.type === "svgPath"}><section class="pane-section svg-path-editor"><div class="inspector-section-heading">SVG path</div><label class="property-label">Path data<textarea rows="5" maxlength="500000" spellcheck="false" value={(focusedElement() as ShapeElement).pathData ?? ""} disabled={boardLocked() || !!focusedElement()?.locked} onChange={event => updateProperty("pathData", event.currentTarget.value)} /></label><label class="auto-route-toggle"><input type="checkbox" checked={(focusedElement() as ShapeElement).svgNonScalingStroke === true} disabled={boardLocked() || !!focusedElement()?.locked} onChange={event => updateProperty("svgNonScalingStroke", event.currentTarget.checked)} /><span><strong>Keep stroke width while zooming</strong><small>Useful for imported icon paths.</small></span></label><label class="property-label">Fill rule<select value={(focusedElement() as ShapeElement).fillRule ?? "nonzero"} disabled={boardLocked() || !!focusedElement()?.locked} onChange={event => updateProperty("fillRule", event.currentTarget.value)}><option value="nonzero">Nonzero</option><option value="evenodd">Even odd</option></select></label></section></Show><Show when={selectedIndices().length > 1}><section class="pane-section"><div class="inspector-section-heading">Align & distribute</div><div class="alignment-grid">{(["left", "center", "right", "top", "middle", "bottom", "horizontal", "vertical", "flow"] as const).map(command => <button disabled={boardLocked() || ((command === "horizontal" || command === "vertical") && selectedIndices().length < 3)} title={command === "horizontal" || command === "vertical" ? `Distribute ${command} gaps` : command === "flow" ? "Align by connector flow" : `Align ${command}`} onClick={() => alignSelection(command)}>{command === "flow" ? "Flow" : command}</button>)}</div></section></Show>
-
-                <Show when={selectedIndices().length > 1 && !groupSelected()}><div class="multi-selection-actions"><button class="pane-group-button" onClick={groupSelection}>Group {selectedIndices().length} elements <kbd>Ctrl+G</kbd></button><button class="pane-group-button" disabled={boardLocked() || readOnlyView()} onClick={createFrameFromSelection}>Create frame</button></div></Show>
-                <Show when={focusedElement()?.type === "freehand" && recognizeStroke(focusedElement() as FreehandElement)}>{recognized => <section class="pane-section stroke-cleanup-tools"><div class="inspector-section-heading">Stroke cleanup</div><button class="quiet-button" type="button" disabled={boardLocked() || !!(focusedElement() as FreehandElement | undefined)?.locked} onClick={convertSelectedStrokeToRectangle}>Convert to {recognized().type === "circle" ? "ellipse" : recognized().type}</button></section>}</Show>
-                <Show when={focusedElement()?.type === "freehand" || focusedElement()?.type === "svgPath"}><section class="pane-section path-node-tools"><div class="inspector-section-heading">Path editing</div><button class={`quiet-button ${pathNodeEditMode() ? "active" : ""}`} type="button" aria-pressed={pathNodeEditMode()} disabled={boardLocked() || !!focusedElement()?.locked || focusedElement()?.type === "svgPath" && !parseEditablePath((focusedElement() as ShapeElement | undefined)?.pathData)} onClick={() => { setPathNodeEditMode(value => !value); setSelectedPathNodeIndex(undefined); }}>{pathNodeEditMode() ? "Done editing nodes" : focusedElement()?.type === "freehand" ? "Edit stroke points" : "Edit path nodes"}</button><Show when={pathNodeEditMode() && selectedPathNodeIndex() !== undefined}><button class="quiet-button" type="button" disabled={boardLocked()} onClick={deleteSelectedPathNode}>Delete selected node</button></Show><Show when={focusedElement()?.type === "svgPath" && !parseEditablePath((focusedElement() as ShapeElement | undefined)?.pathData)}><small>Node editing supports simple paths made from move, line, and close commands.</small></Show></section></Show>
-                <Show when={connectorTouchesBpmn(focusedElement())}><section class="pane-section bpmn-flow-properties"><div class="inspector-section-heading">BPMN sequence flow</div><label class="property-label">Condition<input maxlength="500" placeholder="e.g. approved = true" value={(focusedElement() as ShapeElement).sequenceCondition ?? ""} disabled={boardLocked() || !!focusedElement()?.locked || (focusedElement() as ShapeElement).sequenceDefault} onChange={event => updateBpmnSequenceField("sequenceCondition", event.currentTarget.value)} /></label><label class="component-state-control"><input type="checkbox" checked={!!(focusedElement() as ShapeElement).sequenceDefault} disabled={boardLocked() || !!focusedElement()?.locked} onChange={event => updateBpmnSequenceField("sequenceDefault", event.currentTarget.checked)} /><span class="component-switch" aria-hidden="true" /><strong>Default path</strong></label><small>Use one default path when an exclusive gateway has multiple outgoing flows.</small></section></Show>
-                  </div>
-                </Show>
-
-              </div></Show>
             </aside></Show>
-            <Show when={noteEditor() || selectedNoteCard() || libraryComponentDraft() || selectedLibraryComponent() || selectedClassComponentId() || classCardDraft() || primarySelection() !== undefined}>
-              <aside class="component-editor-dock" classList={{ collapsed: componentEditorCollapsed(), "note-editor-dock": !!(noteEditor() || selectedNoteCard()) }} style={`--component-editor-width: ${componentEditorWidth()}px;`} aria-label={noteEditor() || selectedNoteCard() ? "Note editor" : primarySelection() !== undefined && !selectedLibraryComponent() && !selectedClassComponentId() && !libraryComponentDraft() && !classCardDraft() ? "Object details" : "Component editor"} data-collapsed={componentEditorCollapsed() ? "true" : "false"}>
-                <Show when={componentEditorCollapsed()} fallback={<>
-                  <div class="component-editor-resize-handle" role="separator" aria-orientation="vertical" aria-label="Resize editor panel" aria-valuemin="190" aria-valuemax="640" aria-valuenow={Math.round(componentEditorWidth())} aria-valuetext={`${Math.round(componentEditorWidth())} pixels`} tabindex="0" onPointerDown={beginComponentEditorResize} onPointerMove={moveComponentEditorResize} onPointerUp={finishComponentEditorResize} onPointerCancel={finishComponentEditorResize} onKeyDown={keyComponentEditorResize} />
-                  <header class="component-editor-heading" classList={{ "note-editor-heading": !!(noteEditor() || selectedNoteCard()) }}>
-                    <strong>{noteEditor() || selectedNoteCard() ? notePanelTitle() : componentEditorTitle()}</strong>
-                    <Show when={noteEditor()}><button type="button" class="note-editor-action" title="Discard note" aria-label="Discard note" onClick={() => setNoteEditor(undefined)}>&times;</button></Show>
-                    <Show when={noteEditor()}><button type="button" class="note-editor-action" title="Add to canvas" aria-label="Add to canvas" onClick={saveNoteEditor}>Add</button></Show>
-                    <Show when={!noteEditor() && !standaloneMarkdownTableRows(selectedNoteCard()?.note?.content ?? "") && selectedNoteCard()}>{card => <button type="button" class="note-editor-action" title={card().note?.collapsed ? "Expand card" : "Collapse card"} aria-label={card().note?.collapsed ? "Expand card" : "Collapse card"} disabled={boardLocked() || card().locked} onClick={() => { const index = primarySelection(); if (index !== undefined) toggleNoteCollapsed(index); }}><svg viewBox="0 0 16 16" aria-hidden="true"><path d={card().note?.collapsed ? "m3 6 5 5 5-5" : "m3 10 5-5 5 5"} /></svg></button>}</Show>
-                    <button type="button" class="note-editor-action dock-collapse-action" aria-label="Collapse editor panel" title="Collapse panel" aria-expanded="true" onClick={() => setComponentEditorCollapsed(true)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4-6 6 6 6" /></svg></button>
-                  </header>
-                  <div class="component-editor-scroll" id="component-editor-scroll">
-
-                <Show when={selectedGeometryBounds() || selectedIndices().length === 1 && !!focusedElement() && isConnector(focusedElement()!)}>
-                  <details class="pane-section geometry-properties" open={componentDisclosureOpen("geometry-properties", true)} onToggle={componentDisclosureToggle("geometry-properties", true)}>
-                    <summary class="inspector-disclosure-summary">Position &amp; size</summary>
-                    <Show when={selectedGeometryBounds()}>{bounds => <div class="geometry-property-grid">
-                      <label>X<input aria-label="Position X" type="number" step="0.1" value={Math.round(bounds().x * 10) / 10} disabled={boardLocked() || !!selectedGeometryElement()?.locked} onChange={event => precision("x", Number(event.currentTarget.value))} /></label>
-                      <label>Y<input aria-label="Position Y" type="number" step="0.1" value={Math.round(bounds().y * 10) / 10} disabled={boardLocked() || !!selectedGeometryElement()?.locked} onChange={event => precision("y", Number(event.currentTarget.value))} /></label>
-                      <Show when={selectedGeometryCanResize()}><label>Width<input aria-label="Object width" type="number" min={selectedGeometryMin("w")} max="4000" step="0.1" value={Math.round(bounds().w * 10) / 10} disabled={boardLocked() || !!selectedGeometryElement()?.locked} onChange={event => precision("w", Number(event.currentTarget.value))} /></label><label>Height<input aria-label="Object height" type="number" min={selectedGeometryMin("h")} max="4000" step="0.1" value={Math.round(bounds().h * 10) / 10} disabled={boardLocked() || !!selectedGeometryElement()?.locked} onChange={event => precision("h", Number(event.currentTarget.value))} /></label></Show>
-                      <Show when={selectedLifelineGroup()}>{lifeline => <label>Length<input aria-label="Lifeline length" type="number" min="24" max="4000" step="1" value={libraryLifelineLength(lifeline())} disabled={boardLocked() || !!lifeline().locked} onChange={event => changeSelected(item => item.type === "group" ? setLibraryLifelineLength(item, Number(event.currentTarget.value)) : item)} /></label>}</Show>
-                      <Show when={selectedGeometryCanRotate()}><label>Rotation<input aria-label="Rotation degrees" type="number" step="1" value={Math.round((selectedGeometryElement()?.rotation ?? 0) * 10) / 10} disabled={boardLocked() || !!selectedGeometryElement()?.locked} onChange={event => precision("rotation", Number(event.currentTarget.value))} /></label></Show>
-                    </div>}</Show>
-                    <Show when={focusedElement() && isConnector(focusedElement()!)}>
-                      <div class="geometry-property-grid connector-position-grid">
-                        <label>X<input aria-label="Connector position X" type="number" step="0.1" value={Math.round(Math.min((focusedElement() as ShapeElement).x, (focusedElement() as ShapeElement).x + (focusedElement() as ShapeElement).w) * 10) / 10} disabled={boardLocked() || !!focusedElement()?.locked} onChange={event => setConnectorBoundsPosition("x", Number(event.currentTarget.value))} /></label>
-                        <label>Y<input aria-label="Connector position Y" type="number" step="0.1" value={Math.round(Math.min((focusedElement() as ShapeElement).y, (focusedElement() as ShapeElement).y + (focusedElement() as ShapeElement).h) * 10) / 10} disabled={boardLocked() || !!focusedElement()?.locked} onChange={event => setConnectorBoundsPosition("y", Number(event.currentTarget.value))} /></label>
-                      </div>
-                      <Show when={connectorIsStraight(focusedElement())}>
-                        <div class="geometry-property-grid connector-dimension-grid">
-                          <label>Width<input aria-label="Connector width" type="number" min="0" max="1000000" step="0.1" value={Math.round(Math.abs((focusedElement() as ShapeElement).w) * 10) / 10} disabled={boardLocked() || !!focusedElement()?.locked} onChange={event => { const item = focusedElement() as ShapeElement; const width = Number(event.currentTarget.value); setEndpoint("end", "x", item.x + Math.sign(item.w || 1) * width); }} /></label>
-                          <label>Height<input aria-label="Connector height" type="number" min="0" max="1000000" step="0.1" value={Math.round(Math.abs((focusedElement() as ShapeElement).h) * 10) / 10} disabled={boardLocked() || !!focusedElement()?.locked} onChange={event => { const item = focusedElement() as ShapeElement; const height = Number(event.currentTarget.value); setEndpoint("end", "y", item.y + Math.sign(item.h || 1) * height); }} /></label>
-                          <label>Length<input aria-label="Connector length" type="number" min="25" max="1000000" step="0.1" value={Math.round(Math.hypot((focusedElement() as ShapeElement).w, (focusedElement() as ShapeElement).h) * 10) / 10} disabled={boardLocked() || !!focusedElement()?.locked} onChange={event => setStraightConnectorLength(Number(event.currentTarget.value))} /></label>
-                        </div>
-                      </Show>
-                      <div class="geometry-property-grid">{(["start", "end"] as const).flatMap(end => (["x", "y"] as const).map(axis => <label>{end} {axis.toUpperCase()}<input type="number" step="0.1" disabled={boardLocked() || focusedElement()?.locked} value={Math.round(((focusedElement() as ShapeElement)[axis] + (end === "end" ? (focusedElement() as ShapeElement)[axis === "x" ? "w" : "h"] : 0)) * 10) / 10} onChange={event => setEndpoint(end, axis, Number(event.currentTarget.value))} /></label>))}</div>
-                      <Show when={focusedElement()?.type === "arrow" && (focusedElement() as ShapeElement).arrowRoute === "forked"}><div class="geometry-property-grid">{(["upper", "lower"] as const).flatMap(branch => (["x", "y"] as const).map(axis => <label>{branch} {axis.toUpperCase()}<input type="number" step="0.1" disabled={boardLocked() || focusedElement()?.locked} value={Math.round(forkGeometry(focusedElement() as ShapeElement)[branch][axis] * 10) / 10} onChange={event => setForkEndpoint(branch, axis, Number(event.currentTarget.value))} /></label>))}</div></Show>
-                      <button class="quiet-button" disabled={boardLocked() || !!focusedElement()?.locked} onClick={() => changeSelected(item => isConnector(item) ? { ...item, startBinding: undefined, endBinding: undefined, forkUpper: item.forkUpper ? { ...item.forkUpper, endBinding: undefined } : undefined, forkLower: item.forkLower ? { ...item.forkLower, endBinding: undefined } : undefined } : item)}>Detach endpoints</button>
-                      <Show when={!(focusedElement() as ShapeElement | undefined)?.straightOnly}><button class="quiet-button" disabled={boardLocked() || !!focusedElement()?.locked} onClick={() => changeSelected(item => isConnector(item) ? { ...item, routePoints: undefined, routeWaypoints: item.autoRoute ? [] : undefined, forkUpper: item.forkUpper ? { ...item.forkUpper, routePoints: undefined } : undefined, forkLower: item.forkLower ? { ...item.forkLower, routePoints: undefined } : undefined } : item)}>Reset route</button></Show>
-                    </Show>
-                  </details>
-                </Show>
-
-                <Show when={primarySelection() !== undefined}>
-                  <Show when={selectedAspectLockSupported() || selectedContainer()}><details class="pane-section geometry-behavior-panel" open={componentDisclosureOpen("geometry-behavior", true)} onToggle={componentDisclosureToggle("geometry-behavior", true)}><summary class="inspector-disclosure-summary">Sizing &amp; child behavior</summary><div class="geometry-behavior-controls">
-                    <Show when={selectedAspectLockSupported()}><label class="component-state-control geometry-behavior-toggle"><input type="checkbox" checked={!!selectedGeometryElement()?.aspectLocked} disabled={boardLocked() || !!selectedGeometryElement()?.locked} onChange={event => changeSelected(item => ({ ...item, aspectLocked: event.currentTarget.checked || undefined }))} /><span class="component-switch" aria-hidden="true" /><strong>Lock aspect ratio</strong></label></Show>
-                    <Show when={selectedContainer()}>{container => <>
-                      <label class="component-state-control geometry-behavior-toggle"><input type="checkbox" checked={container().container?.clipChildren === true} disabled={boardLocked() || isElementLocked(selectedRootElement()!)} onChange={event => updateSelectedContainer(current => ({ ...current, clipChildren: event.currentTarget.checked }))} /><span class="component-switch" aria-hidden="true" /><strong>Clip children</strong></label>
-                      <label class="component-state-control geometry-behavior-toggle"><input type="checkbox" checked={container().container?.autoResize === true && container().container?.lockedSize !== true} disabled={boardLocked() || isElementLocked(selectedRootElement()!)} onChange={event => updateSelectedContainer(current => ({ ...current, autoResize: event.currentTarget.checked, lockedSize: event.currentTarget.checked ? false : current.lockedSize }))} /><span class="component-switch" aria-hidden="true" /><strong>Auto-resize to children</strong></label>
-                      <label class="component-state-control geometry-behavior-toggle"><input type="checkbox" checked={container().container?.lockedSize === true} disabled={boardLocked() || isElementLocked(selectedRootElement()!)} onChange={event => updateSelectedContainer(current => ({ ...current, lockedSize: event.currentTarget.checked }))} /><span class="component-switch" aria-hidden="true" /><strong>Lock size</strong></label>
-                    </>}</Show>
-                  </div></details><Show when={(focusedElement() as ShapeElement).relationshipFields?.length}><div class="relationship-model-fields"><div class="pane-heading">Model details</div><Index each={(focusedElement() as ShapeElement).relationshipFields ?? []}>{field => <label class="property-label">{field().label}<textarea rows={2} maxLength={2000} placeholder={field().hint} value={field().value} disabled={boardLocked() || !!focusedElement()?.locked} onInput={event => updateConnectorRelationshipField(field().key, event.currentTarget.value)} /></label>}</Index></div></Show></Show>
-                  <Show when={selectedIndices().length > 0 && !selectedContainer()}><section class="component-editor-content structure-container-editor component-structure-actions"><div class="pane-heading">Structure</div><button class="quiet-button" type="button" disabled={boardLocked() || readOnlyView()} onClick={createFrameFromSelection}>Create frame from selection</button></section></Show>
-                <Show when={selectedContainer()}><section class="component-editor-content structure-container-editor container-properties"><div class="pane-heading">{selectedRootElement()?.type === "group" ? selectedContainer()?.container?.kind === "frame" ? "Frame" : "Container" : "Structure"}</div><label class="property-label">Name<input maxlength="120" value={selectedRootElement()?.type === "group" ? selectedContainer()?.container?.name ?? "" : ""} disabled={boardLocked() || isElementLocked(selectedRootElement()!)} onChange={event => updateSelectedContainer(container => ({ ...container, name: event.currentTarget.value.trim().slice(0, 120) || container.name }))} /></label><label class="property-label container-background-label">Background<div class="container-background-control"><input aria-label="Container background" type="color" value={selectedContainer()?.container?.background ?? "#ffffff"} disabled={boardLocked() || isElementLocked(selectedRootElement()!)} onInput={event => updateSelectedContainer(container => ({ ...container, background: event.currentTarget.value }))} /><button class="quiet-button" type="button" disabled={boardLocked() || !selectedContainer()?.container?.background} onClick={() => updateSelectedContainer(container => ({ ...container, background: undefined }))}>Clear</button></div></label><Show when={selectedContainer()?.libraryComponent?.kind === "diagram-swimlane"}><div class="auto-layout-controls swimlane-controls" role="group" aria-label="Swimlane controls"><label class="property-label">Lane count<input type="number" min="2" max="8" step="1" value={selectedContainer()?.libraryComponent?.laneCount ?? 3} disabled={boardLocked() || isElementLocked(selectedRootElement()!)} onChange={event => setSelectedSwimlaneCount(Number(event.currentTarget.value))} /></label><div class="swimlane-order-list">{Array.from({ length: selectedContainer()?.libraryComponent?.laneCount ?? 3 }, (_, lane) => <div class="container-structure-actions"><span>Lane {lane + 1}</span><div><button class="quiet-button" type="button" aria-label={`Move lane ${lane + 1} up`} title="Move lane up" disabled={boardLocked() || isElementLocked(selectedRootElement()!) || lane === 0} onClick={() => reorderSelectedSwimlaneLane(lane, -1)}>↑</button><button class="quiet-button" type="button" aria-label={`Move lane ${lane + 1} down`} title="Move lane down" disabled={boardLocked() || isElementLocked(selectedRootElement()!) || lane === (selectedContainer()?.libraryComponent?.laneCount ?? 3) - 1} onClick={() => reorderSelectedSwimlaneLane(lane, 1)}>↓</button></div></div>)}</div></div></Show><Show when={selectedRootElement()?.type === "group" && selectedContainer()?.container?.kind === "frame"}><div class="auto-layout-controls" role="group" aria-label="Auto layout">
-                    <label class="property-label">Auto layout<select aria-label="Auto layout direction" value={selectedContainer()?.container?.autoLayout?.direction ?? "off"} disabled={boardLocked() || isElementLocked(selectedRootElement()!)} onChange={event => updateSelectedFrameLayout(event.currentTarget.value === "off" ? "off" : { direction: event.currentTarget.value as AutoLayoutConfig["direction"] })}><option value="off">Off</option><option value="vertical">Vertical stack</option><option value="horizontal">Horizontal stack</option><option value="grid">Grid</option></select></label>
-                    <Show when={selectedContainer()?.container?.autoLayout}>{layout => <>
-                      <div class="precision-grid"><label>Gap<input aria-label="Auto layout gap" type="number" min="0" max="500" value={layout().gap} disabled={boardLocked()} onChange={event => updateSelectedFrameLayout({ gap: Number(event.currentTarget.value) })} /></label><label>Padding<input aria-label="Auto layout padding" type="number" min="0" max="500" value={layout().padding} disabled={boardLocked()} onChange={event => updateSelectedFrameLayout({ padding: Number(event.currentTarget.value) })} /></label></div>
-                      <Show when={layout().direction === "grid"}><label class="property-label">Grid columns<input type="number" min="1" max="12" value={layout().columns ?? 3} disabled={boardLocked()} onChange={event => updateSelectedFrameLayout({ columns: Math.max(1, Math.min(12, Number(event.currentTarget.value) || 1)) })} /></label></Show>
-                      <Show when={layout().direction !== "grid"}><label class="property-label inline-check"><input type="checkbox" checked={!!layout().wrap} disabled={boardLocked()} onChange={event => updateSelectedFrameLayout({ wrap: event.currentTarget.checked })} /> Wrap to next row or column</label></Show>
-                      <label class="property-label">Align children<select aria-label="Auto layout alignment" value={layout().align} disabled={boardLocked()} onChange={event => updateSelectedFrameLayout({ align: event.currentTarget.value as AutoLayoutConfig["align"] })}><option value="start">Start</option><option value="center">Center</option><option value="end">End</option><option value="stretch">Stretch to fill</option></select></label>
-                      <Show when={selectedContainer()?.type === "group" && !(selectedContainer()?.container?.autoResize && !selectedContainer()?.container?.lockedSize)}><fieldset class="auto-layout-fill"><legend>Fill remaining space</legend>
-                        <For each={(selectedContainer()?.type === "group" ? selectedContainer()!.elements : []).filter(child => !child.hidden && child.type !== "line" && child.type !== "arrow")}>{child => <label class="inline-check"><input type="checkbox" checked={!!child.layoutFill} disabled={boardLocked()} onChange={event => setSelectedFrameChildFill(child.id, event.currentTarget.checked)} /> {describeElement(child).slice(0, 48)}</label>}</For>
-                      </fieldset></Show>
-                    </>}</Show>
-                  </div><div class="container-structure-actions"><button class="quiet-button" type="button" disabled={boardLocked() || isElementLocked(selectedRootElement()!)} onClick={fitSelectedContainer}>Fit to content</button><button class="quiet-button" type="button" disabled={boardLocked()} onClick={() => reorderSelectedFrame(-1)}>Move frame backward</button><button class="quiet-button" type="button" disabled={boardLocked()} onClick={() => reorderSelectedFrame(1)}>Move frame forward</button></div></Show><div class="container-structure-actions"><Show when={selectedIndices().length > 1}><button class="quiet-button" type="button" disabled={boardLocked()} onClick={moveSelectionIntoSelectedContainer}>Move selection into container</button></Show><button class="quiet-button" type="button" disabled={boardLocked()} onClick={removeSelectedContainer}>Remove container</button></div></section></Show>
-                  <Show when={selectedParameterizedStencil()}>{stencil => <section class="component-editor-content stencil-parameter-editor"><div class="pane-heading">Stencil fields</div>{stencil().stencilParameters?.parameters.map(parameter => <label class="property-label">{parameter}<input maxlength="500" value={stencil().stencilParameters?.values[parameter.toLowerCase()] ?? ""} disabled={boardLocked() || !!stencil().locked} onChange={event => editSelectedStencilParameter(parameter, event.currentTarget.value)} /></label>)}</section>}</Show>
-                  <Show when={selectedComponentMaster()}>{master => { const instance = () => selectedMasterInstance(); const overrides = () => instance()?.componentOverrides ?? {}; const variants = () => Object.keys(master().variants ?? {}); const instanceCount = () => componentMasterInstanceCount(master().id); const chartDefaults = () => flatten(master().template).find((item): item is GroupElement => item.type === "group" && !!item.libraryComponent?.chartData)?.libraryComponent?.chartData; const uiDefaults = () => flatten(master().template).find((item): item is GroupElement => item.type === "group" && !!item.libraryComponent?.uiComponent)?.libraryComponent?.uiComponent?.properties; return <details class="pane-section component-navigation-details inspector-advanced-section" open={componentDisclosureOpen("component-master")} onToggle={componentDisclosureToggle("component-master")}><summary><span>Component master and instance</span><small>{instanceCount()} instance{instanceCount() === 1 ? "" : "s"}</small></summary><section class="component-editor-content component-master-editor"><label class="property-label">Master name<input maxlength="80" value={master().name} disabled={boardLocked()} onChange={event => updateComponentMaster(master().id, current => ({ ...current, name: event.currentTarget.value.trim().slice(0, 80) || current.name }))} /></label><label class="property-label">Default label<input maxlength="240" value={componentPrimaryLabel(master().template)} disabled={boardLocked()} onChange={event => updateMasterDefaultLabel(master().id, event.currentTarget.value)} /></label><div class="component-port-preview" role="img" aria-label={`${master().connectionPoints?.length ?? 0} component connection points`}>{master().connectionPoints?.map(port => <span title={port.name} style={{ left: `${port.anchor.x * 100}%`, top: `${port.anchor.y * 100}%` }} />)}</div><label class="component-state-control"><input type="checkbox" checked={overrides().label !== undefined} disabled={boardLocked()} onChange={event => updateInstanceOverride("label", event.currentTarget.checked ? componentPrimaryLabel(master().template) : undefined)} /><span class="component-switch" aria-hidden="true"/><strong>Override this instance label</strong></label><Show when={overrides().label !== undefined}><label class="property-label">Instance label<input maxlength="240" value={overrides().label ?? ""} disabled={boardLocked()} onChange={event => updateInstanceOverride("label", event.currentTarget.value)} /></label></Show><label class="property-label">Instance color override<input type="color" value={overrides().color ?? "#566579"} disabled={boardLocked()} onInput={event => updateInstanceOverride("color", event.currentTarget.value)} /></label><button class="quiet-button" type="button" disabled={boardLocked() || !overrides().color} onClick={() => updateInstanceOverride("color", undefined)}>Clear color override</button><label class="property-label">Instance fill override<input type="color" value={overrides().fillColor ?? "#ffffff"} disabled={boardLocked()} onInput={event => updateInstanceOverride("fillColor", event.currentTarget.value)} /></label><button class="quiet-button" type="button" disabled={boardLocked() || overrides().fillColor === undefined} onClick={() => updateInstanceOverride("fillColor", undefined)}>Clear fill override</button><Show when={chartDefaults()}><label class="property-label">Chart data override<textarea rows="5" spellcheck="false" value={JSON.stringify(overrides().chartData ?? chartDefaults(), null, 2)} disabled={boardLocked()} onChange={event => { try { const parsed = JSON.parse(event.currentTarget.value) as ComponentOverrides["chartData"]; if (parsed && Array.isArray(parsed.labels) && Array.isArray(parsed.values)) updateInstanceOverride("chartData", parsed); } catch { setError("Chart data override must be valid JSON with labels and values arrays."); } }} /></label><button class="quiet-button" type="button" disabled={boardLocked() || !overrides().chartData} onClick={() => updateInstanceOverride("chartData", undefined)}>Clear chart data override</button></Show><Show when={uiDefaults()}><label class="property-label">UI properties override<textarea rows="6" spellcheck="false" value={JSON.stringify(overrides().uiProperties ?? uiDefaults(), null, 2)} disabled={boardLocked()} onChange={event => { try { const parsed = JSON.parse(event.currentTarget.value) as ComponentOverrides["uiProperties"]; if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) updateInstanceOverride("uiProperties", parsed); else setError("UI properties override must be a JSON object."); } catch { setError("UI properties override must be valid JSON."); } }} /></label><button class="quiet-button" type="button" disabled={boardLocked() || !overrides().uiProperties} onClick={() => updateInstanceOverride("uiProperties", undefined)}>Clear UI properties override</button></Show><Show when={master().connectionPoints?.length}><div class="pane-heading">Port label overrides</div>{master().connectionPoints?.map(port => <label class="property-label">{port.name}<input value={overrides().portLabels?.[port.id] ?? port.name} disabled={boardLocked()} onChange={event => updateInstanceOverride("portLabels", { ...overrides().portLabels, [port.id]: event.currentTarget.value.slice(0, 80) })} /></label>)}</Show><Show when={variants().length > 0}><label class="property-label">Variant<select value={instance()?.variantKey ?? "default"} disabled={boardLocked()} onChange={event => switchSelectedMasterVariant(event.currentTarget.value === "default" ? "" : event.currentTarget.value)}><option value="default">Default</option>{variants().map(key => <option value={key}>{key}</option>)}</select></label></Show><div class="container-structure-actions"><button class="quiet-button" type="button" disabled={boardLocked()} onClick={saveSelectedMasterVariant}>Save current as variant…</button><button class="quiet-button" type="button" disabled={boardLocked()} onClick={updateSelectedMasterFromInstance}>Use this instance as the master default</button><button class="quiet-button" type="button" disabled={boardLocked()} onClick={detachSelectedMasterInstance}>Detach instance</button></div></section></details>; }}</Show>
-                  <Show when={focusedElement() && isConnector(focusedElement()!)}><details class="pane-section relationship-properties" open={componentDisclosureOpen("relationship-properties")} onToggle={componentDisclosureToggle("relationship-properties")}><summary class="inspector-disclosure-summary">Connection</summary><div class="property-label">Relationship type<div class="choice-deck relationship-type-choices">{RELATIONSHIP_TYPES.map(type => <button type="button" class={(focusedElement() as ShapeElement).relationshipType === type.value ? "active" : ""} aria-pressed={(focusedElement() as ShapeElement).relationshipType === type.value} disabled={boardLocked() || !!focusedElement()?.locked} onClick={() => updateConnectorMetadata("relationshipType", type.value)}>{type.label}</button>)}</div></div><label class="property-label">Cardinality<input maxlength="24" placeholder="1, 0..*, etc." value={(focusedElement() as ShapeElement).cardinality ?? ""} disabled={boardLocked() || !!focusedElement()?.locked} onChange={event => updateConnectorMetadata("cardinality", event.currentTarget.value)} /></label><div class="property-label">Direction<div class="choice-deck compact">{([{ value: "forward", label: "Forward" }, { value: "both", label: "Both" }, { value: "none", label: "None" }] as const).map(direction => <button type="button" class={(focusedElement() as ShapeElement).relationshipDirection === direction.value || !(focusedElement() as ShapeElement).relationshipDirection && direction.value === "forward" ? "active" : ""} aria-pressed={(focusedElement() as ShapeElement).relationshipDirection === direction.value} disabled={boardLocked() || !!focusedElement()?.locked} onClick={() => updateConnectorMetadata("relationshipDirection", direction.value)}>{direction.label}</button>)}</div></div><label class="property-label">Protocol<input maxlength="48" placeholder="HTTPS, gRPC, SQL" value={(focusedElement() as ShapeElement).protocol ?? ""} disabled={boardLocked() || !!focusedElement()?.locked} onChange={event => updateConnectorMetadata("protocol", event.currentTarget.value)} /></label><label class="property-label">Port number<input type="number" min="1" max="65535" placeholder="443" value={(focusedElement() as ShapeElement).portNumber ?? ""} disabled={boardLocked() || !!focusedElement()?.locked} onChange={event => updateConnectorContract("portNumber", event.currentTarget.value)} /></label><div class="property-label">Transport security<div class="choice-deck compact">{([{ value: "unknown", label: "Unknown" }, { value: "encrypted", label: "Encrypted" }, { value: "unencrypted", label: "Unencrypted" }] as const).map(option => <button type="button" class={(focusedElement() as ShapeElement).transportSecurity === option.value || !(focusedElement() as ShapeElement).transportSecurity && option.value === "unknown" ? "active" : ""} aria-pressed={(focusedElement() as ShapeElement).transportSecurity === option.value} disabled={boardLocked() || !!focusedElement()?.locked} onClick={() => updateConnectorMetadata("transportSecurity", option.value)}>{option.label}</button>)}</div></div><label class="property-label">API contract<input maxlength="2000" placeholder="Endpoint or operation" value={(focusedElement() as ShapeElement).apiContract ?? ""} disabled={boardLocked() || !!focusedElement()?.locked} onChange={event => updateConnectorContract("apiContract", event.currentTarget.value)} /></label><label class="property-label">Data contract<input maxlength="2000" placeholder="Schema, topic, or payload" value={(focusedElement() as ShapeElement).dataContract ?? ""} disabled={boardLocked() || !!focusedElement()?.locked} onChange={event => updateConnectorContract("dataContract", event.currentTarget.value)} /></label></details></Show>
-                </Show>
-                    <Show when={noteEditor()}>{draft => {
-                      const tableBlock = () => draft().kind === "note" ? findMarkdownTableBlock(draft().content) : undefined;
-                      return <section class="note-editor-fields" aria-label={notePanelTitle()} onPointerDown={event => event.stopPropagation()}>
-                        <Show when={tableBlock()}>{table => <MarkdownTableEditor value={table().text} onChange={value => setNoteEditor(current => current ? { ...current, content: replaceMarkdownTableBlock(current.content, table(), value) } : current)} />}</Show>
-                        <Show when={!tableBlock()}>
-                          <label class="note-editor-label">Title<input ref={element => { noteEditorTitleInput = element; }} aria-label="Card title" maxlength="120" value={draft().title} onChange={event => setNoteEditor(current => current ? { ...current, title: event.currentTarget.value } : current)} /></label>
-                          <div class="note-editor-formatting" role="toolbar" aria-label="Text formatting"><For each={noteFormatActions}>{action => <button type="button" class="note-editor-inline-action" aria-label={action.name} title={`${action.name}${action.name === "Bold" ? " (Ctrl/⌘+B)" : action.name === "Italic" ? " (Ctrl/⌘+I)" : action.name === "Underline" ? " (Ctrl/⌘+U)" : ""}`} onMouseDown={event => event.preventDefault()} onClick={() => draft().kind === "checklist" ? applyChecklistInlineFormat(noteEditorChecklistTextarea, action.open, action.close, content => { if (noteEditorChecklistTextarea) noteEditorChecklistTextarea.value = content; setNoteEditor(current => current ? { ...current, checklistText: content } : current); }) : applyNoteInlineFormat(noteEditorTextarea, action.open, action.close, content => setNoteEditor(current => current ? { ...current, content } : current))}>{action.label}</button>}</For><Show when={draft().kind === "note"}><button type="button" class="note-editor-inline-action" onMouseDown={event => event.preventDefault()} onClick={insertMarkdownTable}>Insert table</button></Show></div>
-                          <Show when={draft().kind !== "checklist"}><label class="note-editor-label">Content<textarea ref={element => { noteEditorTextarea = element; }} aria-label={draft().kind === "sticky" ? "Sticky note text" : "Markdown text and code"} maxlength="50000" value={draft().content} placeholder={draft().kind === "sticky" ? "Write a short note" : "Write Markdown or fenced code"} onBlur={event => setNoteEditor(current => current ? { ...current, content: event.currentTarget.value } : current)} onKeyDown={event => { event.stopPropagation(); if (applyNoteFormatShortcut(event, noteEditorTextarea, content => setNoteEditor(current => current ? { ...current, content } : current))) return; if (event.key === "Tab") { indentTextarea(event, value => setNoteEditor(current => current ? { ...current, content: value } : current)); return; } if ((event.key === "Enter" && (event.ctrlKey || event.metaKey)) || event.key === "Escape") { event.preventDefault(); saveNoteEditor(); } }} /></label></Show>
-                          <Show when={draft().kind === "checklist"}><label class="note-editor-label">Items<textarea ref={element => { noteEditorChecklistTextarea = element; element.value = draft().checklistText ?? checklistToText(draft().checklistItems ?? []); }} aria-label="Checklist items" maxlength="50000" placeholder={"# Section\n- [ ] First task\n- [x] Completed task"} onInput={event => setNoteEditor(current => current ? { ...current, checklistText: event.currentTarget.value } : current)} onKeyDown={event => { event.stopPropagation(); if (applyNoteFormatShortcut(event, noteEditorChecklistTextarea, content => { if (noteEditorChecklistTextarea) noteEditorChecklistTextarea.value = content; setNoteEditor(current => current ? { ...current, checklistText: content } : current); }, true)) return; if ((event.key === "Enter" && (event.ctrlKey || event.metaKey)) || event.key === "Escape") { event.preventDefault(); saveNoteEditor(); } }} /></label></Show>
-                        </Show>
-                        <Show when={!tableBlock()}><label class="note-editor-size">Text size<input aria-label="Note text size" type="number" min="8" max="32" step="1" value={draft().fontSize} onChange={event => { const size = Math.max(8, Math.min(32, Math.round(Number(event.currentTarget.value) || 12))); rememberFontSize(size); setNoteEditor(current => current ? { ...current, fontSize: size } : current); }} /></label></Show>
-                      </section>;
-                    }}</Show>
-                    <Show when={!noteEditor() && selectedNoteCard()}>{card => {
-                      const note = () => card().note!;
-                      const tableBlock = () => note().kind === "note" ? findMarkdownTableBlock(note().content) : undefined;
-                      return <section class="note-editor-fields" aria-label={notePanelTitle()} onPointerDown={event => event.stopPropagation()}>
-                        <Show when={tableBlock()}>{table => <MarkdownTableEditor value={table().text} disabled={boardLocked() || card().locked} onChange={value => updateSelectedNoteCard({ content: replaceMarkdownTableBlock(note().content, table(), value) })} />}</Show>
-                        <Show when={!tableBlock()}>
-                          <label class="note-editor-label">Title<input aria-label="Card title" maxlength="120" value={note().title ?? defaultNoteTitle(note().kind)} disabled={boardLocked() || card().locked} onBlur={finishSelectedNoteCardEdit} onChange={event => updateSelectedNoteCard({ title: event.currentTarget.value })} /></label>
-                          <div class="note-editor-formatting" role="toolbar" aria-label="Text formatting"><For each={noteFormatActions}>{action => <button type="button" class="note-editor-inline-action" aria-label={action.name} title={`${action.name}${action.name === "Bold" ? " (Ctrl/⌘+B)" : action.name === "Italic" ? " (Ctrl/⌘+I)" : action.name === "Underline" ? " (Ctrl/⌘+U)" : ""}`} disabled={boardLocked() || card().locked} onMouseDown={event => event.preventDefault()} onClick={() => note().kind === "checklist" ? applyChecklistInlineFormat(selectedNoteChecklistTextarea, action.open, action.close, content => { if (selectedNoteChecklistTextarea) selectedNoteChecklistTextarea.value = content; }) : applyNoteInlineFormat(selectedNoteTextarea, action.open, action.close, content => updateSelectedNoteCard({ content }))}>{action.label}</button>}</For></div>
-                          <Show when={note().kind !== "checklist"}><label class="note-editor-label">{note().kind === "sticky" ? "Text" : "Content"}<textarea ref={element => { selectedNoteTextarea = element; }} aria-label={note().kind === "sticky" ? "Sticky note text" : "Markdown text and code"} value={note().content} placeholder={note().kind === "sticky" ? "Write a short note" : "Write Markdown or fenced code"} disabled={boardLocked() || card().locked} onBlur={finishSelectedNoteCardEdit} onChange={event => updateSelectedNoteCard({ content: event.currentTarget.value })} onKeyDown={event => { event.stopPropagation(); if (applyNoteFormatShortcut(event, selectedNoteTextarea, content => updateSelectedNoteCard({ content }))) return; if (event.key === "Tab") indentTextarea(event, value => updateSelectedNoteCard({ content: value })); }} /></label></Show>
-                          <Show when={note().kind === "checklist"}><label class="note-editor-label">Items<textarea ref={element => { selectedNoteChecklistTextarea = element; }} aria-label="Checklist items" maxlength="50000" value={checklistToText(note().checklist?.items ?? [])} placeholder={"# Section\n- [ ] First task\n- [x] Completed task"} disabled={boardLocked() || card().locked} onBlur={event => { const currentItems = note().checklist?.items ?? []; const nextItems = parseChecklistText(event.currentTarget.value, currentItems); if (JSON.stringify(nextItems) !== JSON.stringify(currentItems)) updateSelectedNoteCard({ checklistItems: nextItems }); finishSelectedNoteCardEdit(); }} onKeyDown={event => { event.stopPropagation(); if (applyNoteFormatShortcut(event, selectedNoteChecklistTextarea, content => { if (selectedNoteChecklistTextarea) selectedNoteChecklistTextarea.value = content; }, true)) return; }} /></label></Show>
-                        </Show>
-                        <Show when={!tableBlock()}><label class="note-editor-size">Text size<input aria-label="Note text size" type="number" min="8" max="32" step="1" value={note().fontSize ?? 12} disabled={boardLocked() || card().locked} onChange={event => setSelectedNoteFontSize(Number(event.currentTarget.value))} /></label></Show>
-                        <Show when={note().kind === "note" && !tableBlock()}><button type="button" class="note-editor-inline-action note-editor-convert" disabled={boardLocked() || card().locked} onClick={convertSelectedMarkdownToText}>Convert to plain text</button></Show>
-                      </section>;
-                    }}</Show>
-                    <Show when={libraryComponentDraft()}>{draft => <Suspense fallback={null}><LibraryComponentEditor group={() => libraryComponentDraft() ?? draft()} isDraft boardLocked={boardLocked} onChangeGroup={operation => setLibraryComponentDraft(current => current ? operation(current) : current)} onCommitTextEdit={finishLibraryTextEdit} onRememberFontSize={rememberFontSize} onCancelDraft={() => setLibraryComponentDraft(undefined)} onCommitDraft={commitLibraryComponentDraft} disclosureOpen={componentDisclosureOpen} onDisclosureToggle={componentDisclosureToggle} /></Suspense>}</Show>
-                    <Show when={!libraryComponentDraft() && selectedLibraryComponent()}>{component => <Suspense fallback={null}><LibraryComponentEditor group={() => selectedLibraryComponent() ?? component()} isDraft={false} boardLocked={boardLocked} onChangeGroup={updateSelectedLibraryComponent} onCommitTextEdit={finishLibraryTextEdit} onRememberFontSize={rememberFontSize} onCancelDraft={() => setLibraryComponentDraft(undefined)} onCommitDraft={commitLibraryComponentDraft} disclosureOpen={componentDisclosureOpen} onDisclosureToggle={componentDisclosureToggle} /></Suspense>}</Show>
-                    <Show when={selectedClassComponentId() && !selectedLibraryComponent() && !classCardDraft() ? selectedClassComponentId() : undefined}>{componentId => <section class="component-editor-content class-component-properties"><label class="property-label">Font<input aria-label="Component font size" type="number" min="8" max="48" step="1" value={quickCardFontSize()} disabled={boardLocked()} onChange={event => resizeClassCardFont(componentId(), Number(event.currentTarget.value))} /></label></section>}</Show>
-                    <Show when={classCardDraft()}>{draft => <div class="component-editor-content class-card-editor"><label class="property-label">Class name<input value={draft().name} disabled={boardLocked()} onInput={event => setClassCardDraft(value => value ? { ...value, name: event.currentTarget.value } : value)} /></label><label class="property-label">Attributes<textarea rows="5" value={draft().attributes} disabled={boardLocked()} onInput={event => setClassCardDraft(value => value ? { ...value, attributes: event.currentTarget.value } : value)} onKeyDown={event => { if (event.key === "Tab") indentTextarea(event, value => setClassCardDraft(current => current ? { ...current, attributes: value } : current)); }} /></label><label class="property-label">Methods<textarea rows="5" value={draft().methods} disabled={boardLocked()} onInput={event => setClassCardDraft(value => value ? { ...value, methods: event.currentTarget.value } : value)} onKeyDown={event => { if (event.key === "Tab") indentTextarea(event, value => setClassCardDraft(current => current ? { ...current, methods: value } : current)); }} /></label><div class="precision-grid component-size-grid"><label>Width<input type="number" min="180" max="900" value={Math.round(classCardSize(draft()).width)} disabled={boardLocked()} onChange={event => setClassCardDraft(current => current ? { ...current, width: Math.round(Number(event.currentTarget.value)) } : current)} /></label><label>Height<input type="number" min="110" max="1800" value={Math.round(classCardSize(draft()).height)} disabled={boardLocked()} onChange={event => setClassCardDraft(current => current ? { ...current, height: Math.round(Number(event.currentTarget.value)) } : current)} /></label><label>Font<input aria-label="Component font size" type="number" min="8" max="48" step="1" value={draft().fontSize} disabled={boardLocked()} onChange={event => updateClassCardDraftFont(Number(event.currentTarget.value))} /></label></div><div class="component-draft-actions"><button type="button" class="quiet-button" onClick={() => setClassCardDraft(undefined)}>Cancel</button><button type="button" class="save-button" disabled={boardLocked()} onClick={insertClassCard}>{draft().componentId ? "Update card" : "Add to canvas"}</button></div></div>}</Show>
-                  <Show when={connectionTargetSupported()}><details class="pane-section component-navigation-details inspector-advanced-section" open={componentDisclosureOpen("connection-points")} onToggle={componentDisclosureToggle("connection-points")}><summary><span>Connection points</span><small>{connectionPointsFor(focusedElement()).length}/32</small></summary><section class="pane-section connection-point-editor"><For each={connectionPointsFor(focusedElement()).map((_, index) => index)}>{index => { const point = () => connectionPointsFor(focusedElement())[index]; return <div class="connection-point-row"><input aria-label={`Connection point ${index + 1} name`} maxlength="80" value={point()?.name ?? ""} disabled={boardLocked() || !!focusedElement()?.locked} onInput={event => updateFocusedConnectionPoints(points => points.map((item, current) => current === index ? { ...item, name: event.currentTarget.value } : item))} /><label>X<input aria-label={`Connection point ${index + 1} horizontal position`} type="number" min="0" max="1" step="0.05" value={point()?.anchor.x ?? 0.5} disabled={boardLocked() || !!focusedElement()?.locked} onChange={event => updateFocusedConnectionPoints(points => points.map((item, current) => current === index ? { ...item, anchor: { ...item.anchor, x: Number(event.currentTarget.value) } } : item))} /></label><label>Y<input aria-label={`Connection point ${index + 1} vertical position`} type="number" min="0" max="1" step="0.05" value={point()?.anchor.y ?? 0.5} disabled={boardLocked() || !!focusedElement()?.locked} onChange={event => updateFocusedConnectionPoints(points => points.map((item, current) => current === index ? { ...item, anchor: { ...item.anchor, y: Number(event.currentTarget.value) } } : item))} /></label><button type="button" aria-label={`Remove connection point ${index + 1}`} disabled={boardLocked() || !!focusedElement()?.locked} onClick={() => updateFocusedConnectionPoints(points => points.filter((_, current) => current !== index))}>×</button></div>; }}</For><button class="quiet-button" type="button" disabled={boardLocked() || !!focusedElement()?.locked || connectionPointsFor(focusedElement()).length >= 32} onClick={() => updateFocusedConnectionPoints(points => [...points, { id: crypto.randomUUID(), name: `Port ${points.length + 1}`, anchor: { x: 0.5, y: 0.5 } }])}>Add connection point</button></section></details></Show>
-                  <Show when={connectionTargetSupported() && connectionPointsFor(focusedElement()).length > 0}><details class="pane-section component-navigation-details inspector-advanced-section" open={componentDisclosureOpen("port-connection-rules")} onToggle={componentDisclosureToggle("port-connection-rules")}><summary><span>Port connection rules</span></summary><For each={connectionPointsFor(focusedElement())}>{point => <div class="connection-rule-editor"><strong>{point.name || "Connection point"}</strong><div class="connection-point-rules"><button type="button" class={!point.accepts?.length ? "active" : ""} aria-pressed={!point.accepts?.length} disabled={boardLocked() || !!focusedElement()?.locked} onClick={() => updateFocusedConnectionPoints(points => points.map(item => item.id === point.id ? { ...item, accepts: undefined } : item))}>Any</button><For each={RELATIONSHIP_TYPES}>{type => <button type="button" class={point.accepts?.includes(type.value) ? "active" : ""} aria-pressed={point.accepts?.includes(type.value) ?? false} disabled={boardLocked() || !!focusedElement()?.locked} onClick={() => updateFocusedConnectionPoints(points => points.map(item => { if (item.id !== point.id) return item; const accepts = item.accepts ?? []; const next = accepts.includes(type.value) ? accepts.filter(value => value !== type.value) : [...accepts, type.value]; return { ...item, accepts: next.length ? next : undefined }; }))}>{type.label}</button>}</For></div></div>}</For></details></Show>
-                  <Show when={primarySelection() !== undefined && !readOnlyView()}>
-                    <details class="pane-section component-navigation-details" open={componentDisclosureOpen("accessibility-styles")} onToggle={componentDisclosureToggle("accessibility-styles")}>
-                      <summary><span>Accessibility and styles</span></summary>
-                      <section class="pane-section">
-                        <label class="property-label">Alt text<textarea aria-label="Alt text for the selected object" rows="2" maxlength={ALT_TEXT_MAX_LENGTH} placeholder="Describe this object for people who cannot see it" value={selectedRootElement()?.altText ?? ""} disabled={boardLocked() || !!selectedRootElement()?.locked} onChange={event => setSelectedAltText(event.currentTarget.value)} /></label>
-                        <label class="property-label">Link (web or email)<input aria-label="Link for the selected object" type="url" maxlength="2000" placeholder="https://example.com" value={selectedRootElement()?.href ?? ""} disabled={boardLocked() || !!selectedRootElement()?.locked} onChange={event => setSelectedLink(event.currentTarget.value)} /></label>
-                        <div class="precision-grid"><label>Monthly cost ($)<input aria-label="Monthly cost" type="number" min="0" step="any" value={selectedRootElement()?.metrics?.cost ?? ""} disabled={boardLocked() || !!selectedRootElement()?.locked} onChange={event => setSelectedMetric("cost", event.currentTarget.value)} /></label><label>Capacity<input aria-label="Capacity" type="number" min="0" step="any" value={selectedRootElement()?.metrics?.capacity ?? ""} disabled={boardLocked() || !!selectedRootElement()?.locked} onChange={event => setSelectedMetric("capacity", event.currentTarget.value)} /></label><label>Unit<input aria-label="Capacity unit" maxlength="24" placeholder="req/s" value={selectedRootElement()?.metrics?.unit ?? ""} disabled={boardLocked() || !!selectedRootElement()?.locked} onChange={event => setSelectedMetric("unit", event.currentTarget.value)} /></label></div>
-                        <label class="property-label">Tooltip<input aria-label="Tooltip for the selected object" maxlength="300" placeholder="Shown on hover and in exports" value={selectedRootElement()?.tooltip ?? ""} disabled={boardLocked() || !!selectedRootElement()?.locked} onChange={event => setSelectedTooltip(event.currentTarget.value)} /></label>
-                        <Show when={styleSelectionInfo()}>{info => <>
-                          <For each={info().slots}>{item => {
-                            const tokens = () => { const library = activeStyleLibrary(); return item.slot === "textStyle" ? library.textStyles : item.slot === "strokeStyle" ? library.strokeStyles : library.colors; };
-                            return <label class="property-label">{STYLE_SLOT_LABELS[item.slot]}{item.state === "detached" ? " (edited)" : ""}<select aria-label={`${STYLE_SLOT_LABELS[item.slot]} style`} value={item.state === "unbound" ? "" : item.tokenId ?? ""} disabled={boardLocked() || !!selectedRootElement()?.locked} onChange={event => event.currentTarget.value ? applyStyleToSelection(item.slot, event.currentTarget.value) : detachStyleFromSelection(item.slot)}><option value="">No style</option>{tokens().map(token => <option value={token.id}>{token.name}</option>)}</select></label>;
-                          }}</For>
-                        </>}</Show>
-                        <button type="button" class="quiet-button" onClick={() => setStyleLibraryOpen(true)}>Open style library</button>
-                      </section>
-                    </details>
-                  </Show>
-                  <details class="pane-section component-navigation-details" open={componentDisclosureOpen("page-links")} onToggle={componentDisclosureToggle("page-links")}>
-                    <summary><span>Page links and nested diagrams</span></summary>
-                    <Show when={primarySelection() !== undefined}>
-                      <section class="pane-section page-link-properties">
-                        <div class="pane-heading">Prototype links</div>
-                        <label class="property-label">Navigate to an object on this page<select aria-label="Link selected object to another object on this page" value={selectedRootElement()?.prototypeTargetId ?? ""} disabled={boardLocked() || !!selectedRootElement()?.locked} onChange={event => setSelectedPrototypeTarget(event.currentTarget.value || undefined)}><option value="">No object link</option>{elements().map((item, index) => ({ item, index })).filter(({ item }) => !!item.id && item.id !== selectedRootElement()?.id && !item.hidden).map(({ item, index }) => <option value={item.id}>{elementNavigationLabel(item)} · {index + 1}</option>)}</select></label>
-                        <Show when={pages().length > 1}>
-                          <label class="property-label">Or navigate to a page<select aria-label="Link selected object to page" value={selectedRootElement()?.pageLinkId ?? ""} disabled={boardLocked() || !!selectedRootElement()?.locked} onChange={event => setSelectedPageLink(event.currentTarget.value || undefined)}><option value="">No page link</option>{pages().filter(page => page.id !== activePageId()).map(page => <option value={page.id}>{page.name}</option>)}</select></label>
-                          <Show when={selectedRootElement()?.pageLinkId}><div class="property-label">Page transition<div class="choice-deck compact">{([{ value: "instant", label: "Instant" }, { value: "fade", label: "Fade" }, { value: "slide", label: "Slide" }] as const).map(option => <button type="button" class={(!selectedRootElement()?.pageLinkTransition && option.value === "instant" || selectedRootElement()?.pageLinkTransition === option.value) ? "active" : ""} aria-pressed={!selectedRootElement()?.pageLinkTransition && option.value === "instant" || selectedRootElement()?.pageLinkTransition === option.value} disabled={boardLocked() || !!selectedRootElement()?.locked} onClick={() => setSelectedPageLinkTransition(option.value)}>{option.label}</button>)}</div></div></Show>
-                          <Show when={selectedRootElement()?.pageLinkId && pages().some(page => page.id === selectedRootElement()?.pageLinkId)}>
-                            <button type="button" class="quiet-button" onClick={() => openLinkedPage(selectedRootElement()?.pageLinkId)}>Open linked page</button>
-                          </Show>
-                        </Show>
-                        <Show when={pages().length === 1}><button type="button" class="quiet-button" disabled={boardLocked() || readOnlyView() || pages().length >= 100} onClick={createLinkedPageFromSelection}>Create a page link</button></Show>
-                        <For each={selectedLinkedPages()}>{target => <div class="nested-page-link"><span>{elementNavigationLabel(target.item)} → {target.page.name}</span><button type="button" class="quiet-button" onClick={() => openLinkedPage(target.page.id)}>Open</button></div>}</For>
-                      </section>
-                    </Show>
-                    <Show when={selectedLibraryComponent() || selectedNestedComponents().length > 0}>
-                      <section class="pane-section">
-                        <div class="pane-heading">Nested diagrams</div>
-                        <Show when={selectedLibraryComponent()}>
-                          <Show when={!selectedRootElement()?.pageLinkId || !pages().some(page => page.id === selectedRootElement()?.pageLinkId)}><button type="button" class="quiet-button" disabled={boardLocked() || pages().length >= 100} onClick={() => createComponentDrilldown()}>Create drill-down page</button></Show>
-                        </Show>
-                        <For each={selectedNestedComponents()}>{component => {
-                          const linkedPage = () => component.pageLinkId ? pages().find(page => page.id === component.pageLinkId) : undefined;
-                          return <div class="nested-page-link"><span>{elementNavigationLabel(component)}</span>{linkedPage() ? <button type="button" class="quiet-button" onClick={() => openLinkedPage(linkedPage()?.id)}>Open</button> : <button type="button" class="quiet-button" disabled={boardLocked() || component.locked || pages().length >= 100} onClick={() => createComponentDrilldown(component.id)}>Create page</button>}</div>;
-                        }}</For>
-                      </section>
-                    </Show>
-                  </details>
-
-                <Show when={selectedDiagramCodeGroup()}>{group => <details class="pane-section component-navigation-details inspector-advanced-section diagram-source-disclosure" open={componentDisclosureOpen("diagram-source")} onToggle={componentDisclosureToggle("diagram-source")}>
-                  <summary><span>Diagram as code</span></summary>
-                  <section class="component-editor-content diagram-source-editor">
-                  <small>{group().mermaid?.format === "plantuml" ? `${group().mermaid?.diagramType ?? "class/object/sequence"} PlantUML subset` : `${group().mermaid?.diagramType ?? (detectExtendedMermaidType(diagramSourceDraft()) ?? (/^\s*sequenceDiagram\b/im.test(diagramSourceDraft()) ? "sequence" : "flowchart"))} Mermaid diagram`}</small>
-                  <textarea aria-label="Diagram source" spellcheck="false" rows="9" value={diagramSourceDraft()} onInput={event => { setDiagramSourceDraft(event.currentTarget.value); setDiagramSourceMessage(""); }} />
-                  <div class="container-structure-actions">
-                    <button class="quiet-button" type="button" onClick={() => setDiagramSourcePreviewOpen(value => !value)}>{diagramSourcePreviewOpen() ? "Hide preview" : "Preview"}</button>
-                    <button class="quiet-button" type="button" disabled={boardLocked()} onClick={editSelectedDiagramSource}>Generate / Replace…</button>
-                    <button class="quiet-button" type="button" disabled={boardLocked()} onClick={updateSelectedDiagramSourceFromCanvas}>Update source from canvas</button>
-                    <button class="quiet-button" type="button" onClick={() => void copySelectedDiagramSource()}>Copy source</button>
-                  </div>
-                  <Show when={diagramSourcePreviewOpen()}>
-                    <Show when={group().mermaid?.format !== "plantuml"} fallback={<pre class="diagram-source-preview">{diagramSourceDraft()}</pre>}><MermaidPreview source={diagramSourceDraft()} /></Show>
-                  </Show>
-                  <Show when={diagramSourceMessage()}><small role="status">{diagramSourceMessage()}</small></Show>
-                  </section>
-                </details>}</Show>
-                  </div>
-                </>}>
-                  <button type="button" class="component-editor-expand" aria-label="Expand editor panel" title="Expand editor panel" aria-expanded="false" onClick={() => setComponentEditorCollapsed(false)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6" /></svg></button>
-                </Show>
-              </aside>
-            </Show>
+            
             <Show when={textDraft()}>{draft => <div class="text-editor-frame" style={{ left: `${textEditorViewportPosition(draft()).left}px`, top: `${textEditorViewportPosition(draft()).top}px`, width: `${editorWidth(draft()) * canvasState().zoom}px`, height: draft().height ? `${draft().height! * canvasState().zoom}px` : undefined, transform: `rotate(${(draft().rotation ?? 0) + groupEditTransforms().reduce((total, item) => total + item.rotation, 0)}deg)`, "justify-content": draft().verticalAlign === "bottom" ? "flex-end" : draft().verticalAlign === "middle" ? "center" : "flex-start", "font-size": `${draft().fontSize * canvasState().zoom}px`, "font-family": fontCss(draft().fontFamily), "font-weight": draft().bold ? 700 : 400, "font-style": draft().italic ? "italic" : "normal", "text-decoration": draft().underline ? "underline" : "none", "text-align": draft().textAlign, color: themeInk(draft().color, theme()), opacity: draft().opacity }}>
-              <div ref={element => { requestAnimationFrame(() => { if (element.isConnected && textDraft()) { element.innerText = draft().value; element.focus(); const range = document.createRange(); range.selectNodeContents(element); range.collapse(false); const selection = window.getSelection(); selection?.removeAllRanges(); selection?.addRange(range); } }); }} class="canvas-text-editor" contentEditable={true} role="textbox" aria-label="Canvas text" aria-multiline="true" data-placeholder="Type here…" onInput={event => updateTextDraft(event.currentTarget.innerText)} onBlur={event => { const next = event.relatedTarget; if (!(next instanceof HTMLElement && next.closest(".style-pane, .component-editor-dock, .design-toolbar"))) commitTextDraft(); }} onPointerDown={event => event.stopPropagation()} onPaste={event => { event.preventDefault(); const text = event.clipboardData?.getData("text/plain") ?? ""; const selection = window.getSelection(); if (selection?.rangeCount) { const range = selection.getRangeAt(0); range.deleteContents(); const node = document.createTextNode(text); range.insertNode(node); range.setStartAfter(node); range.collapse(true); selection.removeAllRanges(); selection.addRange(range); updateTextDraft(event.currentTarget.innerText); } }} onKeyDown={event => { event.stopPropagation(); if (event.key === "Escape" || (event.key === "Enter" && (event.ctrlKey || event.metaKey))) { event.preventDefault(); commitTextDraft(); if (event.key === "Escape") { setTool("select"); setStyleMenuMode("quick"); setSelectedIndices([]); setHoveredIndex(undefined); } } }} />
+              <div ref={element => { requestAnimationFrame(() => { if (element.isConnected && textDraft()) { element.innerText = draft().value; element.focus(); const range = document.createRange(); range.selectNodeContents(element); range.collapse(false); const selection = window.getSelection(); selection?.removeAllRanges(); selection?.addRange(range); } }); }} class="canvas-text-editor" contentEditable={true} role="textbox" aria-label="Canvas text" aria-multiline="true" data-placeholder="Type here…" onInput={event => updateTextDraft(event.currentTarget.innerText)} onBlur={event => { const next = event.relatedTarget; if (!(next instanceof HTMLElement && next.closest(".style-pane"))) commitTextDraft(); }} onPointerDown={event => event.stopPropagation()} onPaste={event => { event.preventDefault(); const text = event.clipboardData?.getData("text/plain") ?? ""; const selection = window.getSelection(); if (selection?.rangeCount) { const range = selection.getRangeAt(0); range.deleteContents(); const node = document.createTextNode(text); range.insertNode(node); range.setStartAfter(node); range.collapse(true); selection.removeAllRanges(); selection.addRange(range); updateTextDraft(event.currentTarget.innerText); } }} onKeyDown={event => { event.stopPropagation(); if (event.key === "Escape" || (event.key === "Enter" && (event.ctrlKey || event.metaKey))) { event.preventDefault(); commitTextDraft(); if (event.key === "Escape") { setTool("select"); setStyleMenuMode("quick"); setSelectedIndices([]); setHoveredIndex(undefined); } } }} />
             </div>}</Show>
             <div class="canvas-help">Wheel to zoom <span>|</span> Hold Space or select the hand tool to pan <span>|</span> V to select and drag to move</div>
           </section>
@@ -9092,20 +5402,18 @@ function App() {
           onColor={updateStrokeColor} onClose={() => setRadialMenu(null)}
         />;
       }}</Show>
-      <Show when={showPressureCurve() && activePath() && isCanvasWorkspace()}><PressureCurveEditor onClose={() => setShowPressureCurve(false)} /></Show>
-      <Show when={dataPanelOpen() && activePath() && isCanvasWorkspace()}><Suspense fallback={null}><DataLinkPanel sources={activeDataSources()} canEdit={!boardLocked() && !readOnlyView()} selection={dataPanelSelection()} message={dataMessage()}
-        onAddFile={() => void loadDataFile()} onRefresh={id => void refreshDataSource(id)} onRemove={removeDataSource} onLink={linkSelectedObject} onUnlink={unlinkSelectedObject} onClose={() => setDataPanelOpen(false)} /></Suspense></Show>
-      <Show when={playback() && activePath() && isCanvasWorkspace()}><Suspense fallback={null}><SequencePlaybackPanel steps={playback()!.steps} index={playback()!.index} playing={playback()!.playing}
-        onPrevious={() => stepPlayback(-1)} onNext={() => stepPlayback(1)} onTogglePlay={togglePlayback} onReset={() => { stopPlaybackTimer(); setPlayback({ ...playback()!, index: -1, playing: false }); setSelectedIndices([]); }} onClose={closePlayback} /></Suspense></Show>
-      <Show when={liveEditor() && activePath() && isCanvasWorkspace()}><Suspense fallback={null}><LiveDiagramPanel format={liveEditor()!.format} source={liveEditor()!.source} canEdit={!boardLocked() && !readOnlyView()} status={liveStatus()} linkedLine={liveLinkedLine()}
+      <Show when={showPressureCurve() && activePath()}><PressureCurveEditor onClose={() => setShowPressureCurve(false)} /></Show>
+      
+      
+      <Show when={liveEditor() && activePath()}><Suspense fallback={null}><LiveDiagramPanel format={liveEditor()!.format} source={liveEditor()!.source} canEdit={!boardLocked() && !readOnlyView()} status={liveStatus()} linkedLine={liveLinkedLine()}
         onFormat={changeLiveFormat} onSource={updateLiveSource} onCaretLine={linkLiveLine} onTextarea={element => { liveTextarea = element; }}
         onExample={() => { const session = liveEditor(); if (session) { setLiveEditor({ ...session, source: LIVE_DIAGRAM_FORMATS.find(item => item.id === session.format)!.example }); scheduleLiveApply(0); } }} onClose={closeLiveEditor} /></Suspense></Show>
-      <Show when={navigatorOpen() && activePath() && isCanvasWorkspace()}><Suspense fallback={null}><FrameNavigatorPanel pages={navigatorPages()} selectedFrameId={selectedFrameId()} canEdit={!readOnlyView()}
+      <Show when={navigatorOpen() && activePath()}><Suspense fallback={null}><FrameNavigatorPanel pages={navigatorPages()} selectedFrameId={selectedFrameId()} canEdit={!readOnlyView()}
         onSelectPage={switchPage} onSelectFrame={goToFrame} onAddBookmark={addBookmark} onJumpBookmark={jumpToBookmark}
         onRenameBookmark={(pageId, id, name) => updateBookmarks(pageId, items => items.map(item => item.id === id ? { ...item, name: name.trim().slice(0, 60) || item.name } : item))}
         onDeleteBookmark={(pageId, id) => updateBookmarks(pageId, items => items.filter(item => item.id !== id))} onClose={() => setNavigatorOpen(false)} /></Suspense></Show>
       <Show when={outlineOpen() && activePath()}><Suspense fallback={null}><DocumentOutlineDialog pageName={currentPage()?.name ?? "Page"} entries={documentOutline()} selectedRoots={selectedSet()} onSelect={selectOutlineEntry} onClose={() => setOutlineOpen(false)} /></Suspense></Show>
-      <Show when={styleLibraryOpen() && activePath() && isCanvasWorkspace()}><Suspense fallback={null}><StyleLibraryPanel
+      <Show when={styleLibraryOpen() && activePath()}><Suspense fallback={null}><StyleLibraryPanel
         library={activeStyleLibrary()} canEdit={!boardLocked() && !readOnlyView()} selection={styleSelectionInfo()} usage={styleTokenUsage} fontChoices={FONT_FAMILY_CHOICES}
         resolveColor={id => { const library = activeStyleLibrary(); const token = library.colors.find(item => item.id === id); return token ? resolveColorToken(library, token) : "#000000"; }}
         onEnableModes={enableStyleModes} onAddMode={addStyleMode} onRenameMode={renameStyleMode} onRemoveMode={removeStyleMode} onSetMode={setStyleMode}
@@ -9115,88 +5423,17 @@ function App() {
         onApply={applyStyleToSelection} onDetach={detachStyleFromSelection} onClose={() => setStyleLibraryOpen(false)} /></Suspense></Show>
       <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">{screenReaderMessage()}</div>
       <Show when={objectSearchOpen()}><ObjectSearchDialog query={objectSearchQuery()} replacement={objectReplaceText()} results={objectSearchMatches()} canReplace={!boardLocked() && !readOnlyView()} onQuery={setObjectSearchQuery} onReplacement={setObjectReplaceText} onSelect={selectObjectSearchResult} onReplace={replaceObjectSearchResult} onClose={() => setObjectSearchOpen(false)} /></Show>
-      <Show when={validationOpen()}><div class="confirm-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) setValidationOpen(false); }}><section class="confirm-dialog validation-dialog" role="dialog" aria-modal="true" aria-labelledby="validation-title"><header><div><span class="eyebrow">DIAGRAM CHECK</span><h2 id="validation-title">Diagram validation</h2></div><button class="help-close" aria-label="Close validation report" onClick={() => setValidationOpen(false)}>&times;</button></header><div class="validation-profile-options" role="group" aria-label="Diagram lint profile">{DIAGRAM_LINT_PROFILES.map(profile => <button type="button" class={validationProfile() === profile.id ? "active" : ""} aria-pressed={validationProfile() === profile.id} onClick={() => runProfileValidation(profile.id)}>{profile.label}</button>)}</div><div class="validation-optional-checks"><label><input type="checkbox" checked={validationIncludeOverlaps()} onChange={event => { setValidationIncludeOverlaps(event.currentTarget.checked); runProfileValidation(validationProfile()); }} />Check overlaps</label><label><input type="checkbox" checked={validationWarnEmptyLabels()} onChange={event => { setValidationWarnEmptyLabels(event.currentTarget.checked); runProfileValidation(validationProfile()); }} />Warn about empty labels</label></div><p>{visibleValidationIssues().length ? `${visibleValidationIssues().length} possible issue${visibleValidationIssues().length === 1 ? "" : "s"} found. Select an item to select and zoom to it on the canvas.` : `No ${validationProfile() === "all" ? "common diagram" : validationProfile().toUpperCase()} issues were found.`}</p><Show when={visibleValidationIssues().length > 0}><ul class="validation-issue-list">{visibleValidationIssues().map(issue => <li><button type="button" disabled={!issue.elementId} onClick={() => selectValidationIssue(issue)}><span class={`validation-severity ${issue.severity}`}>{issue.severity}</span><span>{issue.message}</span></button></li>)}</ul></Show><div><button class="save-button" onClick={() => setValidationOpen(false)}>Done</button></div></section></div></Show>
+      
       <Show when={namedSnapshotsOpen()}><div class="confirm-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) setNamedSnapshotsOpen(false); }}><section class="confirm-dialog named-snapshots-dialog" role="dialog" aria-modal="true" aria-labelledby="named-snapshots-title"><header><div><span class="eyebrow">DOCUMENT HISTORY</span><h2 id="named-snapshots-title">Named versions</h2></div><button class="help-close" aria-label="Close named versions" onClick={() => setNamedSnapshotsOpen(false)}>&times;</button></header><p>Save up to ten local versions of this sketch. You can compare each with the open document and restore it as an unsaved change.</p><div class="named-snapshot-create"><label>Version name<input maxlength="80" value={namedSnapshotTitle()} onInput={event => setNamedSnapshotTitle(event.currentTarget.value)} /></label><button class="save-button" disabled={readOnlyView() || boardLocked() || !namedSnapshotTitle().trim()} onClick={saveNamedSnapshot}>Save current version</button></div><div class="named-snapshot-portability"><button class="quiet-button" disabled={!namedSnapshots().length || nativeBusy()} onClick={() => void exportNamedSnapshots()}>Export portable versions</button><button class="quiet-button" disabled={readOnlyView() || boardLocked() || nativeBusy()} onClick={() => void importNamedSnapshots()}>Import versions</button></div><Show when={namedSnapshots().length} fallback={<p>No named versions saved for this file yet.</p>}><ul class="named-snapshot-list">{namedSnapshots().map(record => <li><div><strong>{record.name}</strong><small>{new Date(record.createdAt).toLocaleString()}</small></div><button class="quiet-button" onClick={() => compareNamedSnapshot(record)}>Compare</button><button class="quiet-button" disabled={readOnlyView() || boardLocked()} onClick={() => restoreNamedSnapshot(record)}>Restore</button><button class="quiet-button" onClick={() => deleteNamedSnapshot(record)}>Delete</button></li>)}</ul></Show><Show when={snapshotVisuals()}>{visuals => <section class="named-snapshot-visual-compare"><figure><figcaption>Saved version</figcaption><img src={visuals().before} alt="Canvas preview of the saved version" /></figure><figure><figcaption>Current sketch</figcaption><img src={visuals().current} alt="Canvas preview of the current sketch" /></figure></section>}</Show><Show when={snapshotComparison().length}><section class="named-snapshot-diff"><strong>Comparison with current document</strong><ul>{snapshotComparison().map(change => <li>{change}</li>)}</ul></section></Show><div><button class="quiet-button" onClick={() => setNamedSnapshotsOpen(false)}>Done</button></div></section></div></Show>
-      <Show when={bpmnSimulationOpen()}><div class="confirm-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) { stopBpmnSimulation(); setBpmnSimulationOpen(false); } }}><section class="confirm-dialog bpmn-simulation-dialog" role="dialog" aria-modal="true" aria-labelledby="bpmn-simulation-title"><header><div><span class="eyebrow">PROCESS MODEL</span><h2 id="bpmn-simulation-title">BPMN token simulation</h2></div><button class="help-close" aria-label="Close BPMN simulation" onClick={() => { stopBpmnSimulation(); setBpmnSimulationOpen(false); }}>&times;</button></header><p>Exclusive gateways evaluate simple conditions against the values below. Parallel gateways create concurrent branches and wait for every modeled incoming branch at joins. Task durations are estimates.</p><label class="property-label bpmn-context-editor">Condition values<textarea rows="2" placeholder="approved=true, amount=500" value={bpmnContextText()} onInput={event => updateBpmnSimulationContext(event.currentTarget.value)} /></label><Show when={bpmnSimulationSteps().length} fallback={<p>Add connected BPMN start, flow, and end components to simulate a path.</p>}><ol class="bpmn-simulation-steps">{bpmnSimulationSteps().map((step, index) => <li classList={{ active: bpmnSimulationIndex() === index }}><span>{step.kind === "flow" ? "→" : "●"}</span><strong>{step.label}</strong><small>Branch {step.branch ?? 1} ? {step.kind === "node" && step.durationMinutes ? `${step.durationMinutes} min` : `${step.elapsedMinutes} min elapsed`}</small></li>)}</ol><p>Total modeled process time: {Math.max(0, ...bpmnSimulationSteps().map(step => step.elapsedMinutes + (step.durationMinutes ?? 0)))} minutes</p></Show><div><button class="quiet-button" onClick={() => { stopBpmnSimulation(); setBpmnSimulationOpen(false); }}>Close</button><button class="save-button" disabled={!bpmnSimulationSteps().length} onClick={playBpmnSimulation}>{bpmnSimulationIndex() >= 0 ? "Restart simulation" : "Run simulation"}</button></div></section></div></Show>
-      <Show when={codeDataOpen()}><div class="confirm-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) setCodeDataOpen(false); }}><section class="confirm-dialog code-data-dialog" role="dialog" aria-modal="true" aria-labelledby="code-data-title">
-        <header><div><span class="eyebrow">TOOLS</span><h2 id="code-data-title">Code & data</h2></div><button class="help-close" aria-label="Close Code and data tools" onClick={() => setCodeDataOpen(false)}>&times;</button></header>
-        <div class="code-data-actions">
-          <h3>Create</h3>
-          <button type="button" onClick={() => { setCodeDataOpen(false); openMermaidDialog(); }}><i class="code-data-action-icon"><svg viewBox="0 0 24 24"><path d="m8 5-6 7 6 7m8-14 6 7-6 7M14 3l-4 18"/></svg></i><span><strong>Diagram as code</strong><small>Generate editable shapes from Mermaid</small></span></button>
-          <button type="button" onClick={() => { setCodeDataOpen(false); createUmlClassDiagram(); }}><i class="code-data-action-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M10 9v12m7-12v12"/></svg></i><span><strong>UML class diagram</strong><small>Create editable class cards and relationships from source</small></span></button>
-          <button type="button" onClick={() => { setCodeDataOpen(false); openMermaidDialog(undefined, "plantuml"); }}><i class="code-data-action-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M10 6h4a2 2 0 0 1 2 2v7M7 9v6a2 2 0 0 0 2 2h5"/></svg></i><span><strong>PlantUML source</strong><small>Generate editable UML diagrams</small></span></button>
-          <button type="button" onClick={() => { setCodeDataOpen(false); openCsvChartDialog(); }}><i class="code-data-action-icon"><svg viewBox="0 0 24 24"><path d="M4 20V11m5 9V5m5 15v-7m5 7V8"/><path d="M2 20h20"/></svg></i><span><strong>Chart from CSV</strong><small>Map columns to labels and data series</small></span></button>
-          <button type="button" onClick={() => { setCodeDataOpen(false); openSchemaDialog(); }}><i class="code-data-action-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 3v18m6-12v12"/></svg></i><span><strong>Database schema visualizer</strong><small>Generate linked cards from SQL or JSON</small></span></button>
-          <button type="button" onClick={() => { setCodeDataOpen(false); setBlueprintExportOpen(true); }}><i class="code-data-action-icon"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/><path d="m16 17 2 2 4-5"/></svg></i><span><strong>Export framework blueprint</strong><small>UML class stubs or a Prisma schema in a ZIP</small></span></button>
-          <h3>Files</h3>
-          <button type="button" onClick={() => { setCodeDataOpen(false); void importDiagramFile(); }}><i class="code-data-action-icon"><svg viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg></i><span><strong>Import code or data</strong><small>Open diagram code, SQL lineage, Airflow, GitHub Actions, or schema data</small></span></button>
-          <button type="button" onClick={() => { setCodeDataOpen(false); setDiagramCodeExportOpen(true); }}><i class="code-data-action-icon"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></i><span><strong>Export diagram code</strong><small>Write Mermaid, DOT, D2, CSV, PlantUML, SQL, or JSON Schema</small></span></button>
-          <Show when={selectedRootElement()?.type === "schemaTable" || selectedRootElement()?.type === "group" && (!!(selectedRootElement() as GroupElement).note || !!(selectedRootElement() as GroupElement).libraryComponent?.kind?.startsWith("viz-")) || !!selectedDiagramCodeGroup()}><h3>Selected content</h3></Show>
-          <Show when={selectedRootElement()?.type === "schemaTable" || selectedRootElement()?.type === "group" && !!(selectedRootElement() as GroupElement).note}><button type="button" disabled={boardLocked()} onClick={() => { setCodeDataOpen(false); createChartFromSelectedTable(); }}><i class="code-data-action-icon"><svg viewBox="0 0 24 24"><path d="M4 20V11m5 9V5m5 15v-7m5 7V8M2 20h20"/></svg></i><span><strong>Chart selected table</strong><small>Turn selected table data into an editable chart</small></span></button></Show>
-          <Show when={selectedRootElement()?.type === "group" && !!(selectedRootElement() as GroupElement).libraryComponent?.kind?.startsWith("viz-")}><button type="button" disabled={boardLocked()} onClick={() => { const chart = selectedRootElement(); if (chart?.type === "group" && chart.id) { setCodeDataOpen(false); openCsvChartDialog(chart.id); } }}><i class="code-data-action-icon"><svg viewBox="0 0 24 24"><path d="M4 20V11m5 9V5m5 15v-7m5 7V8M2 20h20"/><path d="M16 4h5v5"/></svg></i><span><strong>Edit selected chart data</strong><small>Update its CSV while keeping the chart object</small></span></button></Show>
-          <Show when={selectedDiagramCodeGroup()}><button type="button" disabled={boardLocked()} onClick={() => { const group = selectedDiagramCodeGroup(); if (group) { setCodeDataOpen(false); openMermaidDialog(group.id); } }}><i class="code-data-action-icon"><svg viewBox="0 0 24 24"><path d="m8 5-6 7 6 7m8-14 6 7-6 7M14 3l-4 18"/></svg></i><span><strong>Edit selected diagram source</strong><small>Reopen its saved Mermaid or PlantUML source</small></span></button></Show>
-      <Show when={selectedRootElement()?.type === "schemaTable"}><button type="button" onClick={() => { setCodeDataOpen(false); schemaPanelTextarea?.focus(); }}><i class="code-data-action-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 3v18m6-12v12"/></svg></i><span><strong>Focus schema editor</strong><small>Edit source in the left panel and see the canvas update</small></span></button></Show>
-        </div>
-      </section></div></Show>
-      <Show when={blueprintExportOpen()}><div class="confirm-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) setBlueprintExportOpen(false); }}><section class="confirm-dialog code-blueprint-dialog" role="dialog" aria-modal="true" aria-labelledby="blueprint-export-title"><header><div><span class="eyebrow">CODE BLUEPRINT</span><h2 id="blueprint-export-title">Export framework scaffold</h2></div><button class="help-close" aria-label="Close framework export" onClick={() => setBlueprintExportOpen(false)}>&times;</button></header><p class="code-blueprint-intro">Generate editable starter files from UML class cards, database schema cards, cloud components, API endpoints, or screen frames. The ZIP is built locally; nothing is deployed and no database is contacted.</p><div class="export-scope"><button class={diagramCodeScope() === "page" ? "active" : ""} onClick={() => setDiagramCodeScope("page")}>Current page</button><button class={diagramCodeScope() === "selection" ? "active" : ""} disabled={!selectedIndices().length} onClick={() => setDiagramCodeScope("selection")}>Selection</button></div><label class="code-blueprint-format">Blueprint<select value={blueprintFormat()} onChange={event => setBlueprintFormat(event.currentTarget.value as BlueprintFormat)}><option value="java">Java classes from UML cards</option><option value="python">Python classes from UML cards</option><option value="prisma">Prisma schema from database cards</option><option value="terraform">Terraform skeleton from AWS, Azure, and Google Cloud components</option><option value="openapi">OpenAPI stub from API endpoint components</option><option value="html">HTML and CSS from screen frames</option><option value="react">React app from screen frames</option></select></label><p class="diagram-code-limitations code-blueprint-note">Java and Python output one starter class per UML class card. Prisma targets PostgreSQL; inspect relations and provider-specific types before use.</p><div class="code-blueprint-actions"><button class="quiet-button" disabled={nativeBusy()} onClick={() => setBlueprintExportOpen(false)}>Cancel</button><button class="save-button" disabled={nativeBusy() || documentBusy() || !elements().length} onClick={() => void exportFrameworkBlueprint()}>{nativeBusy() ? "Building…" : "Export ZIP"}</button></div></section></div></Show>
-      <Show when={csvChartOpen()}><div class="confirm-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) closeCsvChartDialog(); }}><section class="confirm-dialog csv-chart-dialog data-to-visual-dialog" role="dialog" aria-modal="true" aria-labelledby="csv-chart-title">
-        <header><div><span class="eyebrow">DATA TO VISUAL</span><h2 id="csv-chart-title">{csvEditingChartId() ? "Edit chart from CSV" : "Create chart from CSV"}</h2></div><button class="help-close" aria-label="Close CSV chart wizard" onClick={closeCsvChartDialog}>&times;</button></header>
-        <p class="data-to-visual-intro">Paste or load a header row with up to 20 data rows. Choose one label column and up to eight numeric series.</p>
-        <button type="button" class="quiet-button code-data-load-file" onClick={() => void loadCsvChartSourceFile()}>Load CSV file…</button>
-        <label class="csv-chart-data-field">CSV data<textarea aria-label="CSV chart data" rows="9" spellcheck="false" value={csvChartInput()} onInput={event => updateCsvChartInput(event.currentTarget.value)} /></label>
-        <div class="csv-chart-mapping"><label>Labels<select value={csvChartLabelColumn()} onChange={event => { const label = Number(event.currentTarget.value); setCsvChartLabelColumn(label); setCsvChartSeriesColumns(values => values.filter(value => value !== label)); }}>{csvChartColumns().map((name, index) => <option value={index}>{name || `Column ${index + 1}`}</option>)}</select></label><fieldset><legend>Numeric series</legend><For each={csvChartColumns()}>{(name, index) => <label class="csv-chart-series"><input type="checkbox" checked={csvChartSeriesColumns().includes(index())} disabled={index() === csvChartLabelColumn()} onChange={event => setCsvChartSeriesColumns(values => event.currentTarget.checked ? [...values, index()] : values.filter(value => value !== index()))} />{name || `Column ${index() + 1}`}</label>}</For></fieldset></div>
-        <label class="csv-chart-type">Chart type<select value={csvChartKind()} disabled={!!csvEditingChart()?.masterId} onChange={event => setCsvChartKind(event.currentTarget.value as LibraryChartKind)}>{LIBRARY_COMPONENTS.filter(component => component.kind.startsWith("viz-")).map(component => <option value={component.kind}>{component.label}</option>)}</select></label>
-        <Show when={csvChartError()}><p class="mermaid-preview-error" role="alert">{csvChartError()}</p></Show>
-        <div class="data-to-visual-actions"><button class="quiet-button" onClick={closeCsvChartDialog}>Cancel</button><button class="save-button" disabled={boardLocked()} onClick={createChartFromCsv}>{csvEditingChartId() ? "Update chart" : "Create editable chart"}</button></div>
-      </section></div></Show>
-      <Show when={diagramCodeExportOpen()}><div class="confirm-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) setDiagramCodeExportOpen(false); }}><section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="diagram-code-export-title"><header><div><span class="eyebrow">DIAGRAM CODE</span><h2 id="diagram-code-export-title">Export editable diagram data</h2></div><button class="help-close" aria-label="Close code export" onClick={() => setDiagramCodeExportOpen(false)}>&times;</button></header><p>Mermaid, DOT, D2, CSV, PlantUML, BPMN 2.0, and Structurizr workspace JSON export supported model data. D2 preserves IDs, nested groups, tables, classes, simple sequences, supported styles, and layout hints. Structurizr workspace JSON retains supported C4/deployment model semantics and generates a system-landscape view. SQL exports database objects to the selected dialect; JSON Schema uses SketchDraw extensions to preserve SQL types and key metadata. Unsupported details are listed before export.</p><div class="export-scope"><button class={diagramCodeScope() === "page" ? "active" : ""} onClick={() => setDiagramCodeScope("page")}>Current page</button><button class={diagramCodeScope() === "selection" ? "active" : ""} disabled={!selectedIndices().length} onClick={() => setDiagramCodeScope("selection")}>Selection</button></div><label>Format<select value={diagramCodeFormat()} onChange={event => setDiagramCodeFormat(event.currentTarget.value as DiagramCodeFormat)}><option value="mmd">Mermaid diagram (.mmd)</option><option value="dot">Graphviz DOT (.dot)</option><option value="d2">D2 diagram (.d2)</option><option value="csv">Nodes and relationships (.csv)</option><option value="puml">PlantUML diagram (.puml)</option><option value="bpmn">BPMN 2.0 XML (.bpmn)</option><option value="structurizr-json">Structurizr workspace JSON (.structurizr.json)</option><option value="sql">SQL schema (.sql)</option><option value="json">JSON Schema (.json)</option></select></label><Show when={diagramCodeFormat() === "sql"}><label>SQL dialect<select value={sqlExportDialect()} onChange={event => setSqlExportDialect(event.currentTarget.value as SqlDialect)}><option value="postgresql">PostgreSQL</option><option value="mysql">MySQL</option><option value="mariadb">MariaDB</option><option value="sqlite">SQLite</option><option value="sqlserver">SQL Server</option></select></label></Show><p class="diagram-code-limitations">{diagramCodeLimitations()}</p><div><button class="quiet-button" disabled={nativeBusy()} onClick={() => setDiagramCodeExportOpen(false)}>Cancel</button><button class="save-button" disabled={nativeBusy() || documentBusy() || !elements().length} onClick={() => void exportDiagramAsCode()}>{nativeBusy() ? "Exporting…" : "Export file"}</button></div></section></div></Show>
+      
+      
+      
+      
+      
       <Show when={importSummary()}>{summary => <div class="confirm-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) setImportSummary(undefined); }}><section class="confirm-dialog import-fidelity-dialog" role="dialog" aria-modal="true" aria-labelledby="import-fidelity-title"><header><div><span class="eyebrow">{summary().format} IMPORT</span><h2 id="import-fidelity-title">Import compatibility</h2></div><button class="help-close" aria-label="Close import report" onClick={() => setImportSummary(undefined)}>&times;</button></header><p>{summary().fileName} was added as editable SketchDraw objects. The counts summarize imported content and any known conversion losses.</p><dl><div><dt>Kept</dt><dd>{summary().kept}</dd></div><div><dt>Simplified</dt><dd>{summary().simplified}</dd></div><div><dt>Skipped</dt><dd>{summary().skipped}</dd></div></dl><Show when={summary().details?.length}><ul class="import-fidelity-details"><For each={summary().details}>{detail => <li>{detail}</li>}</For></ul></Show><footer><button class="save-button" onClick={() => setImportSummary(undefined)}>Done</button></footer></section></div>}</Show>
-      <Show when={mermaidDialog()}>
-        <div class="confirm-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) closeMermaidDialog(); }}>
-          <section class="confirm-dialog schema-dialog mermaid-dialog" role="dialog" aria-modal="true" aria-labelledby="mermaid-title">
-            <header><div class="schema-dialog-title"><span class="eyebrow">DIAGRAM AS CODE</span><div class="schema-dialog-title-row"><h2 id="mermaid-title">{mermaidEditingDiagram() ? `Update editable ${mermaidFormat() === "plantuml" ? "PlantUML" : "Mermaid"} diagram` : `Generate an editable ${mermaidFormat() === "plantuml" ? "PlantUML" : "Mermaid"} diagram`}</h2><DialogInfoTip label={`${mermaidFormat() === "plantuml" ? "PlantUML" : "Mermaid"} diagram help`}>
-              {mermaidFormat() === "plantuml" ? <><p>Paste PlantUML class, object, sequence, or a supported PlantUML family. SketchDraw keeps the source with the sketch and turns the documented subset into editable shapes and connectors.</p><Show when={plantUmlCapabilitySummary(mermaidInput())}>{summary => <p><strong>{summary().family} subset.</strong> {summary().supported}<br /><strong>Known limits:</strong> {summary().knownLimits}</p>}</Show></> : <><p>Paste Mermaid flowchart, swimlane, Event Modeling, ZenUML, and sequence syntax, plus extended class, ER, state, use case, Ishikawa, TreeView, Cynefin, Wardley map, journey, Gantt, C4, mind map, timeline, Git graph, requirement, quadrant, Kanban, Sankey, block, pie, XY chart, packet, architecture, radar, treemap, and Venn subsets. The preview updates as you type. SketchDraw keeps the original source with the document and creates editable canvas shapes and connectors. Replacing a generated diagram asks before rebuilding its layout.</p><Show when={mermaidCapabilitySummary(mermaidInput())}>{summary => <p><strong>{summary().family} subset.</strong> {summary().supported} <br /><strong>Known limits:</strong> {summary().knownLimits}</p>}</Show></>}
-            </DialogInfoTip></div></div><button class="help-close" aria-label="Close diagram code editor" onClick={closeMermaidDialog}>&times;</button></header>
-            <button type="button" class="quiet-button code-data-load-file" onClick={() => void loadDiagramCodeSourceFile()}>Load source file…</button>
-            <div class="mermaid-editor-layout" classList={{ "plantuml-editor-layout": mermaidFormat() === "plantuml" }}>
-              <textarea autofocus class="mermaid-input" aria-label={mermaidFormat() === "plantuml" ? "PlantUML source" : "Mermaid diagram source"} value={mermaidInput()} placeholder={mermaidFormat() === "plantuml" ? "@startuml\nclass User {\n  id: UUID\n}\n@enduml" : "classDiagram\n  class User {\n    +String name\n  }\n  User --> Account"} onInput={event => { setMermaidInput(event.currentTarget.value); setMermaidError(""); }} onKeyDown={event => { if (event.key === "Tab") indentTextarea(event, setMermaidInput); }} />
-              <Show when={mermaidFormat() === "mermaid"} fallback={<div class="mermaid-preview-loading" role="note">PlantUML source is checked when you generate the diagram.</div>}><Suspense fallback={<div class="mermaid-preview-loading" role="status">Loading live preview…</div>}><MermaidPreview source={mermaidInput()} /></Suspense></Show>
-            </div>
-            <Show when={mermaidError()}><p class="schema-error" role="alert">{mermaidError()}</p></Show>
-            <div class="mermaid-dialog-footer"><span>{mermaidFormat() === "plantuml" ? "PlantUML syntax is imported by its documented editable subset; unsupported constructs report their source location." : "Supported families create editable canvas shapes; advanced directives may not be preserved."}</span><div><button class="quiet-button" onClick={closeMermaidDialog}>Cancel</button><button class="save-button" disabled={boardLocked()} onClick={insertMermaidDiagram}>{mermaidEditingDiagram() ? "Update diagram" : "Generate canvas diagram"}</button></div></div>
-          </section>
-        </div>
-      </Show>
-      <Show when={webEmbedDialog()}><div class="confirm-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) setWebEmbedDialog(false); }}><section class="confirm-dialog web-embed-dialog" role="dialog" aria-modal="true" aria-labelledby="web-embed-title"><header><div><span class="eyebrow">CANVAS CONTENT</span><h2 id="web-embed-title">Embed a web page</h2></div><button class="help-close" aria-label="Close web embed dialog" onClick={() => setWebEmbedDialog(false)}>&times;</button></header><p>Add a lightweight card to the canvas. Double-click it to load the live page. YouTube, Vimeo, Google Drive, Google Docs, and websites that allow embedded views can preview here; others can still open in your browser.</p><label>HTTPS address<input autofocus type="url" maxlength="2048" value={webEmbedInput()} placeholder="https://example.com" onInput={event => { setWebEmbedInput(event.currentTarget.value); setWebEmbedError(""); }} onKeyDown={event => { if (event.key === "Enter") insertWebEmbed(); }} /></label><Show when={webEmbedError()}><p class="schema-error" role="alert">{webEmbedError()}</p></Show><div><button class="quiet-button" onClick={() => setWebEmbedDialog(false)}>Cancel</button><button class="save-button" disabled={boardLocked() || !webEmbedInput().trim()} onClick={insertWebEmbed}>Add to canvas</button></div></section></div></Show>
-      <Show when={schemaDialog()}>
-        <div class="confirm-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) { setSchemaDialog(false); setSchemaEditingDiagram(undefined); } }}>
-          <section class="confirm-dialog schema-dialog database-schema-dialog" classList={{ "schema-error-present": !!schemaError() }} role="dialog" aria-modal="true" aria-labelledby="schema-title">
-            <header class="schema-dialog-header">
-              <div class="schema-dialog-heading">
-                <span class="eyebrow">DATABASE SCHEMA VISUALIZER</span>
-                <div class="schema-dialog-title-row">
-                  <h2 id="schema-title">{schemaEditingDiagram() ? "Update linked schema cards" : "Generate linked schema cards"}</h2>
-                  <DialogInfoTip label="Database schema visualizer help">
-                    <p>Paste PostgreSQL, MySQL/MariaDB, SQLite, or SQL Server table and view DDL. PostgreSQL enum types, JSON with a <code>tables</code> array, and Draft 2020-12 JSON Schema objects are also supported.</p>
-                    <p>Backtick, double-quoted, and bracketed identifiers are accepted. Qualified object names, declared SQL types, common keys, foreign-key actions, constraints, indexes, view queries, and enum values are retained where supported.</p>
-                    <p>New imports are arranged around their foreign-key relationships. Links attach to the matching fields; drag and resize the cards on the canvas to refine the layout.</p>
-                    <p>The visualizer reads schema definitions only; it does not connect to a database or execute vendor migration commands. Select a generated schema card to edit its source in the left panel.</p>
-                    <p>Press Tab to indent and Shift+Tab to outdent. Source files can contain up to {MAX_SCHEMA_SOURCE_CHARACTERS.toLocaleString()} characters; each import supports up to 50 schema objects.</p>
-                  </DialogInfoTip>
-                </div>
-              </div>
-              <button class="help-close" aria-label="Close schema visualizer" onClick={() => { setSchemaDialog(false); setSchemaEditingDiagram(undefined); }}>&times;</button>
-            </header>
-            <button type="button" class="quiet-button code-data-load-file" onClick={() => void loadSchemaSourceFile()}>Load SQL or JSON file…</button>
-            <SchemaCodeEditor className="schema-input" autofocus rows={16} disabled={schemaImporting()} label="SQL or JSON schema" invalid={!!schemaError()} value={schemaInput()} placeholder={'CREATE TABLE users (\n  id INTEGER PRIMARY KEY,\n  name VARCHAR(80) NOT NULL\n);\n\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  user_id INTEGER REFERENCES users(id)\n);'} onInput={value => { setSchemaInput(value); setSchemaError(""); }} onKeyDown={event => { if (event.key === "Tab") indentTextarea(event, setSchemaInput); }} />
-            <Show when={schemaError()}><p class="schema-error" role="alert">{schemaError()}</p></Show>
-            <div class="schema-dialog-footer">
-              <span>{schemaInput().length.toLocaleString()} / {MAX_SCHEMA_SOURCE_CHARACTERS.toLocaleString()} characters · up to 50 schema objects per import</span>
-              <div><button class="quiet-button" disabled={schemaImporting()} onClick={() => { setSchemaDialog(false); setSchemaEditingDiagram(undefined); }}>Cancel</button><button class="save-button" disabled={boardLocked() || schemaImporting()} onClick={() => void insertSchemaVisual()}>{schemaImporting() ? "Arranging tables…" : schemaEditingDiagram() ? "Update diagram" : "Add to canvas"}</button></div>
-            </div>
-          </section>
-        </div>
-      </Show>
+      
+      <Show when={webEmbedDialog()}><div class="confirm-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) setWebEmbedDialog(false); }}><section class="confirm-dialog web-embed-dialog" role="dialog" aria-modal="true" aria-labelledby="web-embed-title"><header><div><span class="eyebrow">CANVAS CONTENT</span><h2 id="web-embed-title">Embed a web page</h2></div><button class="help-close" aria-label="Close web embed dialog" onClick={() => setWebEmbedDialog(false)}>&times;</button></header><p>Add a lightweight card to the canvas. Double-click it to load the live page. YouTube, Vimeo, Google Drive, Google Docs, and websites that allow embedded views can preview here; others can still open in your browser.</p><label>HTTPS address<input autofocus type="url" maxlength="2048" value={webEmbedInput()} placeholder="https://example.com" onInput={event => { setWebEmbedInput(event.currentTarget.value); setWebEmbedError(""); }} onKeyDown={event => { if (event.key === "Enter") insertWebEmbed(); }} /></label><Show when={webEmbedError()}><p class="web-embed-error" role="alert">{webEmbedError()}</p></Show><div><button class="quiet-button" onClick={() => setWebEmbedDialog(false)}>Cancel</button><button class="save-button" disabled={boardLocked() || !webEmbedInput().trim()} onClick={insertWebEmbed}>Add to canvas</button></div></section></div></Show>
+      
       <Show when={pageDialog()}><div class="confirm-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) setPageDialog(undefined); }}><section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="page-dialog-title"><h2 id="page-dialog-title">{pageDialog() === "rename" ? "Rename page" : "Delete page?"}</h2><Show when={pageDialog() === "rename"} fallback={<p>Delete “{currentPage()?.name}” and its contents? This page deletion cannot be undone.</p>}><label>Page name<input autofocus maxlength="80" value={pageName()} onInput={event => setPageName(event.currentTarget.value)} onKeyDown={event => { if (event.key === "Enter" && pageName().trim()) confirmPageDialog(); }} /></label></Show><div><button class="quiet-button" onClick={() => setPageDialog(undefined)}>Cancel</button><button class={pageDialog() === "delete" ? "danger-button" : "save-button"} disabled={boardLocked() || (pageDialog() === "rename" && !pageName().trim())} onClick={confirmPageDialog}>{pageDialog() === "rename" ? "Rename" : "Delete page"}</button></div></section></div></Show>
       <Show when={renameFileOpen()}><div class="confirm-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) setRenameFileOpen(false); }}><section class="confirm-dialog rename-file-dialog" role="dialog" aria-modal="true" aria-labelledby="rename-file-title"><h2 id="rename-file-title">Rename sketch file</h2><p>Choose a new name for <strong>{displayNameForPath(activePath() ?? "")}</strong>. The <code>.sketch</code> extension is kept automatically.</p><Show when={renameFileError()}><p class="rename-file-error" role="alert">{renameFileError()}</p></Show><label>File name<input autofocus maxlength="180" value={renameFileName()} onInput={event => setRenameFileName(event.currentTarget.value)} onKeyDown={event => { if (event.key === "Enter" && renameFileName().trim()) void confirmRenameFile(); }} /></label><div><button class="quiet-button" disabled={nativeBusy()} onClick={() => setRenameFileOpen(false)}>Cancel</button><button class="save-button" disabled={!renameFileName().trim() || nativeBusy() || documentBusy()} onClick={() => void confirmRenameFile()}>{nativeBusy() ? "Renaming…" : "Rename file"}</button></div></section></div></Show>
       <Show when={exportOptionsOpen()}><div class="confirm-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) setExportOptionsOpen(false); }}><section class="confirm-dialog export-dialog" role="dialog" aria-modal="true" aria-labelledby="export-title">
@@ -9231,7 +5468,7 @@ function App() {
       <Show when={syncConflict()}>{(conflict) => <div class="confirm-backdrop"><section class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="conflict-title"><h2 id="conflict-title">File changed elsewhere</h2><p><strong>{displayPathName(conflict().path)}</strong> changed after you opened it, so SketchDraw paused this save to protect the newer copy. Your current work is still open. Save it as a separate file or load the disk version, which replaces your current work.</p><div class="conflict-actions"><button class="quiet-button" onClick={() => void saveAs()}>Save my version as…</button><button class="quiet-button" onClick={reloadConflictingFile}>Load disk version</button></div></section></div>}</Show>
       <Show when={showClearConfirm()}><div class="confirm-backdrop" role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget) setShowClearConfirm(false); }}><section class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="clear-title"><h2 id="clear-title">Clear this canvas?</h2><p>This will remove all {elements().length} items from the open sketch. You can undo this action.</p><div><button class="quiet-button" onClick={() => setShowClearConfirm(false)}>Cancel</button><button class="danger-button" onClick={() => { if (elements().length && !boardLocked()) { pushUndo(cloneElements(elements())); setElements([]); setSelectedIndices([]); setDirty(true); } setShowClearConfirm(false); }}>Clear canvas</button></div></section></div></Show>
       </Show>
-      <Show when={diagramGuidesOpen()}><Suspense fallback={null}><DiagramGuideGallery onClose={() => setDiagramGuidesOpen(false)} onInsert={insertGuideDiagram} /></Suspense></Show>
+      
       <Show when={isWindowsPlatform()}><Suspense fallback={null}><WindowsCommandPalette open={commandPaletteOpen()} commands={windowsCommands()} onClose={() => setCommandPaletteOpen(false)} /></Suspense></Show>
       <Show when={isWindowsPlatform() && shortcutDialogOpen()}><Suspense fallback={null}><WindowsKeyboardShortcutsDialog shortcuts={shortcuts()} referenceShortcuts={windowsShortcutReference} onChange={setWindowsShortcut} onReset={resetWindowsShortcuts} onClose={() => setShortcutDialogOpen(false)} /></Suspense></Show>
       <Show when={helpOpen()}><Suspense fallback={null}><HelpDialog open onClose={() => setHelpOpen(false)} /></Suspense></Show>

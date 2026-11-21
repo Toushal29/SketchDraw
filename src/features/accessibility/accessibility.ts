@@ -61,7 +61,7 @@ export function blendColors(top: string, bottom: string, alpha: number): string 
 
 const TYPE_NAMES: Partial<Record<Element["type"], string>> = {
   freehand: "Drawing", rectangle: "Rectangle", circle: "Ellipse", diamond: "Diamond", triangle: "Triangle", flowchart: "Flowchart shape",
-  line: "Line", arrow: "Arrow", svgPath: "Vector shape", text: "Text", image: "Image", schemaTable: "Database table", group: "Group",
+  line: "Line", arrow: "Arrow", svgPath: "Vector shape", text: "Text", image: "Image", group: "Group",
 };
 
 const clean = (value: string | undefined) => value?.replace(/\s+/g, " ").trim() ?? "";
@@ -69,13 +69,11 @@ const clean = (value: string | undefined) => value?.replace(/\s+/g, " ").trim() 
 function groupRole(group: GroupElement): string {
   if (group.note) return group.note.kind === "checklist" ? "Checklist" : group.note.kind === "sticky" ? "Sticky note" : "Note";
   if (group.container) return group.container.kind === "swimlane" ? "Swimlane" : group.container.kind === "frame" ? "Frame" : "Container";
-  if (group.libraryComponent) return "Component";
   return "Group";
 }
 
 function innerText(element: Element): string {
   if (element.type === "text") return clean(element.text);
-  if (element.type === "schemaTable") return clean(element.name);
   if (element.type === "group") return element.elements.map(innerText).filter(Boolean).join(" ");
   return "label" in element ? clean(element.label?.text) : "";
 }
@@ -92,7 +90,7 @@ export function elementAccessibleName(element: Element): string {
   const alt = clean(element.altText);
   if (alt) return alt;
   if (element.type === "group") {
-    const name = clean(element.container?.name) || clean(element.note?.title) || clean(element.libraryComponent?.label) || innerText(element);
+    const name = clean(element.container?.name) || clean(element.note?.title) || innerText(element);
     return name.slice(0, 120);
   }
   return innerText(element).slice(0, 120);
@@ -115,7 +113,7 @@ export function buildDocumentOutline(elements: Element[], maxEntries = 500): Out
     for (const { element, index } of order) {
       if (entries.length >= maxEntries) return;
       const indices = [...parent, index];
-      const structural = element.type === "group" && !element.note && !element.libraryComponent && !element.container;
+      const structural = element.type === "group" && !element.note && !element.container;
       entries.push({ depth, indices, element, role: elementRole(element), name: elementAccessibleName(element), hasAltText: !!clean(element.altText) });
       if (element.type === "group" && (structural || element.container)) visit(element.elements, depth + 1, indices);
     }
@@ -132,7 +130,7 @@ function boundsOf(element: Element): { x: number; y: number; w: number; h: numbe
     return { x: left, y: top, w: right - left, h: bottom - top };
   }
   if (element.type === "group") {
-    if (element.componentBounds) return element.componentBounds;
+    if (element.bounds) return element.bounds;
     const boxes = element.elements.map(boundsOf);
     if (!boxes.length) return { x: 0, y: 0, w: 0, h: 0 };
     const left = Math.min(...boxes.map(box => box.x)); const top = Math.min(...boxes.map(box => box.y));

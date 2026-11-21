@@ -532,13 +532,6 @@
 .import-fidelity-details { display: grid; gap: 5px; max-height: 210px; overflow: auto; margin: 10px 0 16px; padding-left: 18px; color: var(--theme-text-secondary); font-size: var(--type-caption); line-height: 1.45; overflow-wrap: anywhere; }
 .import-fidelity-dialog footer { display: flex; justify-content: flex-end; }
 
-/* ── BPMN simulation ── */
-
-.bpmn-simulation-steps { display: grid; gap: 3px; max-height: 300px; overflow: auto; margin: 10px 0; padding: 0; list-style: none; }
-.bpmn-simulation-steps li { display: grid; grid-template-columns: 20px 1fr auto; align-items: center; gap: 7px; padding: 5px 7px; border-radius: var(--ui-radius-control); }
-.bpmn-simulation-steps li.active { background: color-mix(in srgb, var(--theme-warning) 16%, transparent); }
-.bpmn-simulation-steps small { opacity: .6; }
-
 /* ── Layer controls ── */
 
 .layer-create-button { margin: 7px; }
@@ -552,15 +545,4 @@
     .named-snapshot-create { align-items: stretch; flex-direction: column; }
 }
 
-/* ── Diagram source/code editor ── */
-
-.diagram-source-editor > small { color: var(--theme-text-secondary); font-size: var(--type-micro); }
-.diagram-source-editor textarea,
-.csv-chart-dialog textarea { width: 100%; min-height: 120px; resize: vertical; padding: 9px; border: 1px solid var(--theme-border); border-radius: var(--ui-radius-control); background: var(--theme-surface-input); color: var(--theme-text-primary); font: var(--type-caption)/var(--leading-normal) var(--font-mono); }
-.diagram-source-editor .mermaid-preview-panel { max-height: 240px; overflow: hidden; }
-.diagram-source-preview { max-height: 210px; overflow: auto; margin: 4px 0; padding: 9px; border: 1px solid var(--theme-border); border-radius: 5px; background: var(--theme-surface); color: var(--theme-text-secondary); white-space: pre-wrap; overflow-wrap: anywhere; font: var(--type-micro)/var(--leading-normal) var(--font-mono); }
-.diagram-code-limitations { color: var(--theme-text-secondary); font-size: var(--type-caption); line-height: var(--leading-normal); }
-.csv-chart-dialog { width: min(600px, calc(100vw - 30px)); max-height: min(88vh, 800px); overflow: auto; }
-.csv-chart-mapping { display: grid; grid-template-columns: minmax(120px, .8fr) minmax(180px, 1.2fr); gap: 9px; align-items: start; }
-.csv-chart-mapping fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 4px; min-width: 0; margin: 0; padding: 9px; border: 1px solid var(--theme-border); border-radius: 5px; }
-.csv-chart-series { display: flex; align-items: center; gap: 4px; font-size: var(--type-caption); }
+.web-embed-error { margin: 0; color: var(--theme-error); font-size: var(--type-control); }

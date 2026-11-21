@@ -1,35 +1,3 @@
-/* View settings entry point in the canvas toolbar. */
-.canvas-options-family {
-    position: relative;
-    z-index: 30;
-    flex: 0 0 auto;
-}
-
-.canvas-options-trigger {
-    position: relative;
-    display: grid;
-    width: 42px;
-    height: 42px;
-    place-items: center;
-    padding: 4px;
-    border: 1px solid var(--theme-border);
-    border-radius: 10px;
-    color: var(--theme-text-secondary);
-    background: var(--theme-surface);
-}
-
-.canvas-options-trigger:hover,
-.canvas-options-trigger.active {
-    border-color: var(--ui-accent-border);
-    color: var(--ui-accent-ink);
-    background: var(--ui-accent-soft);
-}
-
-.canvas-options-trigger svg {
-    width: 18px;
-    height: 18px;
-}
-
 .paint-brush-options {
     width: 196px;
     flex-wrap: wrap;

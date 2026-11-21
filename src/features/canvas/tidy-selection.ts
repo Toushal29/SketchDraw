@@ -2,7 +2,7 @@ import type { Bounds, Element, Point, ShapeElement, ShapeLabel } from "../../mod
 import { flatten, isConnector, resolveBindings } from "../../operations";
 import { elementBounds, unionBounds } from "./bounds";
 import { translateElement } from "./translate";
-import { autoRouteConnectorSet } from "../diagrams/connector-routing";
+
 
 export type TidyMove = { id: string; label: string; from: Point; to: Point; width: number; height: number };
 export type TidyConnectorPreview = { id: string; before: Point[]; after: Point[] };
@@ -89,17 +89,17 @@ export function previewTidySelection(items: Element[], selectedIndices: number[]
     if (Math.abs(dx) < .01 && Math.abs(dy) < .01) continue;
     next[node.index] = translateElement(node.element, dx, dy);
     const element = node.element;
-    const label = element.type === "group" ? element.note?.title ?? element.libraryComponent?.label ?? "Group" : element.type === "schemaTable" ? element.name : element.type === "text" ? element.text.slice(0, 36) : "label" in element ? ((element as unknown as ShapeElement).label as ShapeLabel | undefined)?.text || element.type : element.type;
+    const label = element.type === "group" ? element.note?.title ?? "Group" : element.type === "text" ? element.text.slice(0, 36) : "label" in element ? ((element as unknown as ShapeElement).label as ShapeLabel | undefined)?.text || element.type : element.type;
     moves.push({ id: element.id!, label, from: { x: node.bounds.x, y: node.bounds.y }, to: target, width: node.bounds.w, height: node.bounds.h });
   }
   if (!moves.length) return { sourceElements: items, sourceSelection: selected, elements: items, moves, connectors: [], bounds };
   const movedIds = new Set(moves.map(move => move.id));
   const routeIds = new Set(flatten(items).filter(isTidyConnector).filter(item => movedIds.has(item.startBinding?.elementId ?? "") || movedIds.has(item.endBinding?.elementId ?? "")).flatMap(item => item.id ? [item.id] : []));
-  const routed = autoRouteConnectorSet(resolveBindings(next), item => !!item.hidden, item => !!item.locked || isTidyConnector(item) && !routeIds.has(item.id ?? ""));
+  const resolved = resolveBindings(next);
   const beforeById = new Map(flatten(items).filter(isTidyConnector).flatMap(item => item.id ? [[item.id, item] as const] : []));
-  const connectors = flatten(routed).filter(isTidyConnector).flatMap(item => {
+  const connectors = flatten(resolved).filter(isTidyConnector).flatMap(item => {
     const before = item.id ? beforeById.get(item.id) : undefined;
     return before && routeIds.has(item.id!) ? [{ id: item.id!, before: connectorPoints(before), after: connectorPoints(item) }] : [];
   });
-  return { sourceElements: items, sourceSelection: selected, elements: routed, moves, connectors, bounds };
+  return { sourceElements: items, sourceSelection: selected, elements: resolved, moves, connectors, bounds };
 }

@@ -60,24 +60,6 @@
         "description": "SketchDraw drawing document",
         "role": "Editor",
         "mimeType": "application/vnd.sketch+json"
-      },
-      {
-        "ext": [
-          "sdplan"
-        ],
-        "name": "SketchDraw Planning file",
-        "description": "SketchDraw project planning document",
-        "role": "Editor",
-        "mimeType": "application/vnd.sketchdraw.planning+json"
-      },
-      {
-        "ext": [
-          "sdui"
-        ],
-        "name": "SketchDraw UI Design file",
-        "description": "SketchDraw user interface design document",
-        "role": "Editor",
-        "mimeType": "application/vnd.sketchdraw.ui+json"
       }
     ],
     "icon": [

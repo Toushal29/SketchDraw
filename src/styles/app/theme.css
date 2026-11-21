@@ -235,8 +235,6 @@
     .tool-options,
     .floating-layer-panel,
     .app-settings-popover,
-    .workspace-view-panel,
-    .component-library-panel,
     .canvas-context-menu
 ) {
     box-shadow: var(--theme-elevation-popover);

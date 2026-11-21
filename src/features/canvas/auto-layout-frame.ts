@@ -8,11 +8,6 @@ export const DEFAULT_AUTO_LAYOUT: AutoLayoutConfig = { direction: "vertical", ga
 const EPSILON = .01;
 const MIN_FILL = 25;
 
-export type AutoLayoutPorts = {
-  /** Resizes complex objects such as library components. Return undefined to use the built-in resize. */
-  resize?: (element: Element, bounds: Bounds) => Element | undefined;
-};
-
 export function normalizeAutoLayout(value: Partial<AutoLayoutConfig> | undefined): AutoLayoutConfig {
   const clamp = (input: unknown, fallback: number) => typeof input === "number" && Number.isFinite(input) ? Math.max(0, Math.min(500, Math.round(input))) : fallback;
   return {
@@ -24,17 +19,15 @@ export function normalizeAutoLayout(value: Partial<AutoLayoutConfig> | undefined
   };
 }
 
-function resizeChild(element: Element, target: Bounds, ports: AutoLayoutPorts): Element {
-  const custom = ports.resize?.(element, target);
-  if (custom) return custom;
-  if (element.type === "group") return element.componentBounds ? resizeContainerWithChildren(element, target) : element;
+function resizeChild(element: Element, target: Bounds): Element {
+  if (element.type === "group") return element.bounds ? resizeContainerWithChildren(element, target) : element;
   if (element.type === "freehand" || element.type === "text" || !("w" in element) || !("h" in element)) return element;
   return { ...element, x: target.x, y: target.y, w: target.w, h: target.h } as Element;
 }
 
-function placeChild(element: Element, target: Bounds, ports: AutoLayoutPorts): Element {
+function placeChild(element: Element, target: Bounds): Element {
   let next = element; let current = elementBounds(element);
-  if (Math.abs(current.w - target.w) > EPSILON || Math.abs(current.h - target.h) > EPSILON) { next = resizeChild(element, target, ports); current = elementBounds(next); }
+  if (Math.abs(current.w - target.w) > EPSILON || Math.abs(current.h - target.h) > EPSILON) { next = resizeChild(element, target); current = elementBounds(next); }
   const dx = target.x - current.x; const dy = target.y - current.y;
   return Math.abs(dx) > EPSILON || Math.abs(dy) > EPSILON ? translateElement(next, dx, dy) : next;
 }
@@ -44,8 +37,8 @@ function placeChild(element: Element, target: Bounds, ports: AutoLayoutPorts): E
  * share leftover space on the main axis; `stretch` alignment fills the cross axis. A hugging frame
  * (auto-resize, not size-locked) grows or shrinks to its content from its top-left corner.
  */
-export function reflowAutoLayoutFrame(group: GroupElement, ports: AutoLayoutPorts = {}): GroupElement {
-  const config = group.container?.autoLayout; const frame = group.componentBounds;
+export function reflowAutoLayoutFrame(group: GroupElement): GroupElement {
+  const config = group.container?.autoLayout; const frame = group.bounds;
   if (!config || !frame) return group;
   const horizontal = config.direction === "horizontal";
   const hug = !!group.container?.autoResize && !group.container.lockedSize;
@@ -83,12 +76,12 @@ export function reflowAutoLayoutFrame(group: GroupElement, ports: AutoLayoutPort
         crossCursor += current.cross + gap;
       }
     }
-    children.forEach((child, index) => { const next = placeChild(child, targets[index], ports); if (next !== child) placed.set(child, next); });
+    children.forEach((child, index) => { const next = placeChild(child, targets[index]); if (next !== child) placed.set(child, next); });
     const nextChildren = group.elements.map(child => placed.get(child) ?? child); const visibleBounds = children.map(child => elementBounds(placed.get(child) ?? child));
     const content = { x: Math.min(...visibleBounds.map(box => box.x)), y: Math.min(...visibleBounds.map(box => box.y)), w: Math.max(...visibleBounds.map(box => box.x + box.w)) - Math.min(...visibleBounds.map(box => box.x)), h: Math.max(...visibleBounds.map(box => box.y + box.h)) - Math.min(...visibleBounds.map(box => box.y)) };
     const nextFrame = hug ? { x: frame.x, y: frame.y, w: Math.max(25, content.w + padding * 2), h: Math.max(25, content.h + padding * 2) } : frame;
     const changed = placed.size > 0 || Math.abs(nextFrame.w - frame.w) > EPSILON || Math.abs(nextFrame.h - frame.h) > EPSILON;
-    return changed ? { ...group, componentBounds: nextFrame, ...(placed.size ? { elements: nextChildren } : {}) } : group;
+    return changed ? { ...group, bounds: nextFrame, ...(placed.size ? { elements: nextChildren } : {}) } : group;
   }
   const mainOf = (box: Bounds) => horizontal ? box.w : box.h; const crossOf = (box: Bounds) => horizontal ? box.h : box.w;
   const boxes = children.map(elementBounds);
@@ -105,7 +98,7 @@ export function reflowAutoLayoutFrame(group: GroupElement, ports: AutoLayoutPort
     const targetCross = config.align === "stretch" ? crossSpace : crossOf(box);
     const offset = config.align === "center" ? (crossSpace - targetCross) / 2 : config.align === "end" ? crossSpace - targetCross : 0;
     const target: Bounds = horizontal ? { x: cursor, y: crossStart + offset, w: targetMain, h: targetCross } : { x: crossStart + offset, y: cursor, w: targetCross, h: targetMain };
-    const next = placeChild(child, target, ports);
+    const next = placeChild(child, target);
     if (next !== child) { placed.set(child, next); changed = true; }
     const actual = elementBounds(next);
     cursor += mainOf(actual) + config.gap; farthestCross = Math.max(farthestCross, crossOf(actual));
@@ -116,7 +109,7 @@ export function reflowAutoLayoutFrame(group: GroupElement, ports: AutoLayoutPort
     : frame;
   const frameChanged = Math.abs(nextFrame.w - frame.w) > EPSILON || Math.abs(nextFrame.h - frame.h) > EPSILON;
   if (!changed && !frameChanged) return group;
-  return { ...group, ...(frameChanged ? { componentBounds: nextFrame } : {}), elements: changed ? group.elements.map(child => placed.get(child) ?? child) : group.elements };
+  return { ...group, ...(frameChanged ? { bounds: nextFrame } : {}), elements: changed ? group.elements.map(child => placed.get(child) ?? child) : group.elements };
 }
 
 const autoLayoutPresenceCache = new WeakMap<Element, boolean>();
@@ -131,14 +124,14 @@ function subtreeHasAutoLayout(item: Element): boolean {
 }
 
 /** Re-flows every auto-layout frame, innermost first. Returns the same array when nothing moved. */
-export function reflowAutoLayoutFrames(items: Element[], ports: AutoLayoutPorts = {}): Element[] {
+export function reflowAutoLayoutFrames(items: Element[]): Element[] {
   let nextItems: Element[] | undefined;
   for (let index = 0; index < items.length; index++) {
     const item = items[index];
     if (item.type !== "group" || !subtreeHasAutoLayout(item)) continue;
-    const children = reflowAutoLayoutFrames(item.elements, ports);
+    const children = reflowAutoLayoutFrames(item.elements);
     const group = children === item.elements ? item : { ...item, elements: children };
-    const laidOut = group.container?.autoLayout ? reflowAutoLayoutFrame(group, ports) : group;
+    const laidOut = group.container?.autoLayout ? reflowAutoLayoutFrame(group) : group;
     if (laidOut !== item) (nextItems ??= items.slice())[index] = laidOut;
   }
   return nextItems ?? items;

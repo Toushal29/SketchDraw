@@ -7,7 +7,6 @@ import { themeInk } from "../canvas/rendering";
 import { stylusStrokeWidth } from "../canvas/freehand-rendering";
 import { strokeDashPattern } from "../canvas/stroke-style";
 import { drawNoteCard } from "../../notes";
-import { fitSchemaTableText, schemaTableColors, schemaTableContentInset, schemaTableMetrics, schemaTableRowHeight, schemaTableRowLayout } from "../diagrams/schema-table-layout";
 
 export type PdfRasterPage = { jpeg: Uint8Array; imageWidth: number; imageHeight: number; pageWidth: number; pageHeight: number; x: number; y: number; drawWidth: number; drawHeight: number; bleedPt: number; grayscale: boolean };
 
@@ -20,7 +19,6 @@ type PdfRenderPorts = {
   imageCache: Map<string, HTMLImageElement>;
   theme: () => Theme;
   isHidden?: (element: Element) => boolean;
-  simpleComponentElement: (element: Element) => Element;
   drawElement: (context: CanvasRenderingContext2D, element: Element, viewport?: Bounds, sourceItems?: Element[]) => void;
   drawNoteCard: typeof drawNoteCard;
 };
@@ -56,7 +54,7 @@ export function imagePdfPages(pages: PdfRasterPage[], options: Pick<PdfRenderPor
   }
 
 export async function makeVectorPdf(scenes: { items: Element[]; view: CanvasState; bounds?: Bounds; padding?: number; isHidden?: (element: Element) => boolean }[], output: { widthPt: number; heightPt: number }, marginMm: number, ports: PdfRenderPorts) {
-  const { pdfColorMode, pdfBleedMm, pdfHeader, pdfFooter, pdfCropMarks, imageCache, theme, simpleComponentElement, drawElement, drawNoteCard } = ports;
+  const { pdfColorMode, pdfBleedMm, pdfHeader, pdfFooter, pdfCropMarks, imageCache, theme, drawElement, drawNoteCard } = ports;
   const isHidden = ports.isHidden ?? (element => element.hidden === true);
   let textMeasureContext: CanvasRenderingContext2D | null | undefined;
     const { PDFDocument, StandardFonts, LineCapStyle, degrees, rgb, cmyk, pushGraphicsState, popGraphicsState, translate, rotateDegrees, rectangle, clip, endPath } = await import("pdf-lib");
@@ -99,7 +97,6 @@ export async function makeVectorPdf(scenes: { items: Element[]; view: CanvasStat
       };
       const drawItem = async (element: Element): Promise<void> => {
         if (isSceneHidden(element)) return;
-        element = simpleComponentElement(element);
         if (element.type === "group") {
           if (element.note) {
             try {
@@ -116,8 +113,8 @@ export async function makeVectorPdf(scenes: { items: Element[]; view: CanvasStat
             } catch { for (const child of element.elements) await drawItem(child); }
             return;
           }
-          if (element.container?.collapsed && element.componentBounds) {
-            const box = element.componentBounds; const left = x0 + box.x * scale; const top = paperH - (bleed + margin + (box.y - bounds.y) * scale); const width = box.w * scale; const height = box.h * scale;
+          if (element.container?.collapsed && element.bounds) {
+            const box = element.bounds; const left = x0 + box.x * scale; const top = paperH - (bleed + margin + (box.y - bounds.y) * scale); const width = box.w * scale; const height = box.h * scale;
             const center = { x: box.x + box.w / 2, y: box.y + box.h / 2 }; const rotated = !!element.rotation;
             if (rotated) page.pushOperators(pushGraphicsState(), translate(x0 + center.x * scale, paperH - (bleed + margin + (center.y - bounds.y) * scale)), rotateDegrees(-(element.rotation ?? 0)), translate(-(x0 + center.x * scale), -(paperH - (bleed + margin + (center.y - bounds.y) * scale))));
             page.drawRectangle({ x: left, y: top - height, width, height, color: pdfColor(element.container.background ?? (theme() === "dark" ? "#242a35" : "#f7f9fc"), pdfColorMode()), borderColor: pdfColor(themeInk(element.container.borderColor ?? "#77859a", theme()), pdfColorMode()), borderWidth: Math.max(.5, (element.container.borderThickness ?? 1.5) * scale) });
@@ -126,7 +123,7 @@ export async function makeVectorPdf(scenes: { items: Element[]; view: CanvasStat
             if (rotated) page.pushOperators(popGraphicsState());
             return;
           }
-          const containerBounds = element.container && !element.libraryComponent ? element.componentBounds ?? elementBounds(element) : undefined;
+          const containerBounds = element.container ? element.bounds ?? elementBounds(element) : undefined;
           if (element.container && containerBounds) {
             const box = containerBounds; const left = x0 + box.x * scale; const top = paperH - (bleed + margin + (box.y - bounds.y) * scale); const width = box.w * scale; const height = box.h * scale; const border = pdfColor(themeInk(element.container.borderColor ?? "#667085", theme()), pdfColorMode()); const borderWidth = (element.container.borderThickness ?? 1.5) * scale;
             if (element.container.background) page.drawRectangle({ x: left, y: top - height, width, height, color: pdfColor(element.container.background, pdfColorMode()) });
@@ -157,34 +154,6 @@ export async function makeVectorPdf(scenes: { items: Element[]; view: CanvasStat
             page.drawLine({ start: toPdf(start), end: toPdf(end), thickness: Math.max(.5, scale), color: pdfColor(themeInk(element.color, theme()), pdfColorMode()) });
           });
         } return; }
-        // Reuse canvas card metrics so PDF row positions match field-bound relationships.
-        if (element.type === "schemaTable") {
-          const { fontSize, titleHeight } = schemaTableMetrics(element.fontSize ?? 12); const rowHeight = schemaTableRowHeight(element.columns.length, element.h, fontSize); const contentInset = schemaTableContentInset(fontSize); const colors = schemaTableColors(theme()); const left = x0 + element.x * scale; const top = paperH - (bleed + margin + (element.y - bounds.y) * scale); const width = element.w * scale; const height = element.h * scale; const opacity = element.opacity ?? 1;
-          const centerX = left + width / 2; const centerY = top - height / 2; const rotated = !!element.rotation;
-          if (rotated) page.pushOperators(pushGraphicsState(), translate(centerX, centerY), rotateDegrees(-(element.rotation ?? 0)), translate(-centerX, -centerY));
-          page.drawRectangle({ x: left, y: top - height, width, height, color: pdfColor(colors.surface, pdfColorMode()), opacity });
-          page.drawRectangle({ x: left, y: top - titleHeight * scale, width, height: titleHeight * scale, color: pdfColor(colors.header, pdfColorMode()), opacity });
-          const line = (y: number, x1 = left, x2 = left + width, color = colors.divider, thickness = .7) => page.drawLine({ start: { x: x1, y: top - (y - element.y) * scale }, end: { x: x2, y: top - (y - element.y) * scale }, thickness: thickness * scale, color: pdfColor(color, pdfColorMode()), opacity });
-          line(element.y, left, left + width, colors.border, 1); line(element.y + element.h, left, left + width, colors.border, 1);
-          page.drawLine({ start: { x: left, y: top }, end: { x: left, y: top - height }, thickness: scale, color: pdfColor(colors.border, pdfColorMode()), opacity });
-          page.drawLine({ start: { x: left + width, y: top }, end: { x: left + width, y: top - height }, thickness: scale, color: pdfColor(colors.border, pdfColorMode()), opacity });
-          line(element.y + titleHeight, left, left + width, colors.border, 1);
-          drawText(fitSchemaTableText(element.name, element.w - contentInset * 2, fontSize * .96), element.x + contentInset, element.y + Math.max(4, (titleHeight - fontSize * .96) / 2), colors.title, fontSize * .96, "sans", true, false, opacity);
-          const rowsTop = element.y + titleHeight;
-          element.columns.forEach((column, index) => {
-            const rowY = rowsTop + index * rowHeight;
-            const unique = element.constraints?.some(constraint => constraint.kind === "unique" && constraint.columns?.some(name => name.toLowerCase() === column.name.toLowerCase())) ?? false;
-            const layout = schemaTableRowLayout(element.x, element.w, column, fontSize, unique);
-            layout.markers.forEach(marker => {
-              const ink = marker.kind === "primary" ? colors.primaryKey : marker.kind === "foreign" ? colors.foreignKey : colors.required;
-              drawText(marker.label, x0 + marker.x * scale, rowY + (rowHeight - Math.max(6, fontSize * .58)) / 2, ink, Math.max(6, fontSize * .58), "sans", true, false, opacity);
-            });
-            drawText(fitSchemaTableText(column.name, layout.fieldWidth, fontSize * .82), layout.fieldX, rowY + (rowHeight - fontSize * .82) / 2, colors.text, fontSize * .82, "mono", true, false, opacity);
-            drawText(fitSchemaTableText(column.dataType || "type", layout.typeWidth, fontSize * .7), layout.typeRight, rowY + (rowHeight - fontSize * .7) / 2, colors.muted, fontSize * .7, "mono", false, false, opacity, 0, undefined, "right");
-          });
-          if (rotated) page.pushOperators(popGraphicsState());
-          return;
-        }
         if (element.type === "freehand") {
           if (!element.points.length) return;
           const points = element.points;

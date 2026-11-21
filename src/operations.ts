@@ -1,12 +1,10 @@
-import type { Binding, ConnectionPoint, Element, GroupElement, ShapeElement, SchemaTableElement, TextElement, Point, Bounds, RelationshipType, ShapeLabel } from "./model";
-import { schemaTableMetrics, schemaTableRowHeight } from "./features/diagrams/schema-table-layout";
+import type { Binding, ConnectionPoint, Element, GroupElement, ShapeElement, TextElement, Point, Bounds, ShapeLabel } from "./model";
 import { shapePathData } from "./features/shapes/geometry";
 import { connectorPoint } from "./features/connectors/geometry";
-import { componentDefaultPorts, componentOutlinePath, componentPortStrategy } from "./features/components/component-geometry";
 
 export const isConnector = (element: Element): element is ShapeElement => element.type === "line" || element.type === "arrow";
 export const isLabelShape = (element: Element): element is ShapeElement => element.type === "rectangle" || element.type === "circle" || element.type === "diamond" || element.type === "triangle" || element.type === "flowchart" || element.type === "svgPath";
-export const isConnectable = (element: Element): element is ShapeElement | SchemaTableElement | TextElement | GroupElement => isLabelShape(element) || element.type === "schemaTable" || element.type === "text" || element.type === "group" && !!element.componentBounds && (!!element.container || !!element.libraryComponent || !!element.masterId);
+export const isConnectable = (element: Element): element is ShapeElement | TextElement | GroupElement => isLabelShape(element) || element.type === "text" || element.type === "group" && !!element.bounds && !!element.container;
 export const BOX_ANCHORS: readonly Point[] = [
   { x: .25, y: 0 }, { x: .5, y: 0 }, { x: .75, y: 0 },
   { x: 1, y: .25 }, { x: 1, y: .5 }, { x: 1, y: .75 },
@@ -95,35 +93,14 @@ function shapeOutlineGeometry(shape: ShapeElement): ShapeOutlineGeometry | undef
 }
 
 /** Default connector handles retain box-side spacing while following each shape's visible outline. */
-export function connectionAnchorsFor(shape: ShapeElement | SchemaTableElement | TextElement | GroupElement): Point[] {
+export function connectionAnchorsFor(shape: ShapeElement | TextElement | GroupElement): Point[] {
   const cached = connectionAnchorCache.get(shape);
   if (cached) return cached;
-  if (shape.type === "group" && shape.libraryComponent) {
-    const strategy = componentPortStrategy(shape.libraryComponent.kind);
-    const anchors = strategy.type === "outline-projected"
-      ? BOX_ANCHORS.map(anchor => projectComponentAnchor(shape, anchor))
-      : componentDefaultPorts(shape, (path, anchor) => projectComponentAnchor(shape, anchor, path)).map(port => port.anchor);
-    connectionAnchorCache.set(shape, anchors);
-    return anchors;
-  }
   const anchors = shape.type === "rectangle" || shape.type === "circle" || shape.type === "diamond" || shape.type === "triangle" || shape.type === "flowchart" || shape.type === "svgPath"
     ? shapeOutlineAnchors(shape)
     : [...BOX_ANCHORS];
   connectionAnchorCache.set(shape, anchors);
   return anchors;
-}
-
-const componentOutlineProxies = new WeakMap<GroupElement, ShapeElement>();
-function projectComponentAnchor(group: GroupElement, anchor: Point, path?: string): Point {
-  const bounds = group.componentBounds;
-  if (!bounds) return anchor;
-  const outline = path ?? componentOutlinePath(group.libraryComponent?.kind ?? "", bounds.w, bounds.h);
-  let proxy = componentOutlineProxies.get(group);
-  if (!proxy || proxy.pathData !== outline || proxy.w !== bounds.w || proxy.h !== bounds.h) {
-    proxy = { type: "svgPath", x: 0, y: 0, w: bounds.w, h: bounds.h, color: "currentColor", thickness: 1, pathData: outline, pathWidth: 100, pathHeight: 100, svgStroke: true };
-    componentOutlineProxies.set(group, proxy);
-  }
-  return closestOutlineAnchor(proxy, anchor);
 }
 
 function closestOutlineAnchor(shape: ShapeElement, anchor: Point): Point {
@@ -209,8 +186,7 @@ function ensureElementId(item: Element): Element {
   if (identifiedElements.has(item)) return item;
   const identified = item.id ? item : { ...item, id: crypto.randomUUID() } as Element;
   if (identified.type !== "group") { identifiedElements.add(identified); return identified; }
-  const sourceChildren = identified.libraryComponent?.kind === "uml-activation" ? identified.elements.filter(child => child.type !== "text") : identified.elements;
-  const children = ensureIds(sourceChildren);
+  const children = ensureIds(identified.elements);
   const result = children.length === identified.elements.length && children.every((child, index) => child === identified.elements[index]) ? identified : { ...identified, elements: children };
   identifiedElements.add(result);
   return result;
@@ -228,10 +204,7 @@ export function ensureIds(items: Element[]): Element[] {
 
 function validBindingPort(target: Element, binding: Binding | undefined): boolean {
   if (!binding?.portId) return true;
-  if (connectionPointsFor(target as ShapeElement | SchemaTableElement | TextElement | GroupElement).some(point => point.id === binding.portId)) return true;
-  // Older v2 files may bind decorative line components to the old cardinal box ports.
-  return target.type === "group" && !!target.libraryComponent && componentPortStrategy(target.libraryComponent.kind).type === "none"
-    && ["north", "east", "south", "west"].includes(binding.portId);
+  return connectionPointsFor(target as ShapeElement | TextElement | GroupElement).some(point => point.id === binding.portId);
 }
 
 export function flatten(items: Element[]): Element[] {
@@ -251,22 +224,18 @@ export function flatten(items: Element[]): Element[] {
 export function validReferences(items: Element[]): boolean {
   const all = flatten(items); const ids = new Map(all.map(item => [item.id, item]));
   if (ids.size !== all.length || all.some(item => !item.id)) return false;
-  const rowIds = all.flatMap(item => item.type === "schemaTable" ? item.columns.map(column => column.id) : []);
-  if (new Set(rowIds).size !== rowIds.length || rowIds.some(id => ids.has(id))) return false;
   return all.every(item => !isConnector(item) || [item.startBinding, item.endBinding, item.forkUpper?.endBinding, item.forkLower?.endBinding].every(binding => {
     if (!binding) return true;
     const target = ids.get(binding.elementId);
-    return !!target && isConnectable(target) && (target.type !== "schemaTable" || !binding.rowId || target.columns.some(column => column.id === binding.rowId)) && validBindingPort(target, binding);
+    return !!target && isConnectable(target) && validBindingPort(target, binding);
   }));
 }
 
-export function connectionPointsFor(shape: ShapeElement | SchemaTableElement | TextElement | GroupElement): ConnectionPoint[] {
+export function connectionPointsFor(shape: ShapeElement | TextElement | GroupElement): ConnectionPoint[] {
   const cached = connectionPointCache.get(shape);
   if (cached) return cached;
-  const custom = shape.type === "group" ? shape.connectionPoints ?? shape.libraryComponent?.connectionPoints ?? shape.container?.connectionPoints ?? [] : "connectionPoints" in shape ? shape.connectionPoints ?? [] : [];
-  const defaults = shape.type === "group" && shape.libraryComponent
-    ? componentDefaultPorts(shape, (path, anchor) => projectComponentAnchor(shape, anchor, path))
-    : shape.type === "rectangle" || shape.type === "circle" || shape.type === "diamond" || shape.type === "triangle" || shape.type === "flowchart" || shape.type === "svgPath"
+  const custom = shape.type === "group" ? shape.connectionPoints ?? shape.container?.connectionPoints ?? [] : "connectionPoints" in shape ? shape.connectionPoints ?? [] : [];
+  const defaults = shape.type === "rectangle" || shape.type === "circle" || shape.type === "diamond" || shape.type === "triangle" || shape.type === "flowchart" || shape.type === "svgPath"
     ? DEFAULT_CONNECTION_POINTS.map(port => ({ ...port, anchor: closestOutlineAnchor(shape, port.anchor) }))
     : [...DEFAULT_CONNECTION_POINTS];
   const points = [...defaults, ...custom.filter(point => !defaults.some(defaultPort => defaultPort.id === point.id))];
@@ -274,15 +243,15 @@ export function connectionPointsFor(shape: ShapeElement | SchemaTableElement | T
   return points;
 }
 
-function connectionBoundsNear(shape: ShapeElement | SchemaTableElement | TextElement | GroupElement, point: Point, threshold: number): boolean {
+function connectionBoundsNear(shape: ShapeElement | TextElement | GroupElement, point: Point, threshold: number): boolean {
   const bounds = shape.type === "group"
-    ? shape.componentBounds
+    ? shape.bounds
     : shape.type === "text" ? textElementBox(shape) : { x: shape.x, y: shape.y, w: shape.w, h: shape.h };
   if (!bounds) return false;
   const center = { x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h / 2 };
   let left = Math.min(bounds.x, bounds.x + bounds.w); let top = Math.min(bounds.y, bounds.y + bounds.h);
   let right = Math.max(bounds.x, bounds.x + bounds.w); let bottom = Math.max(bounds.y, bounds.y + bounds.h);
-  const custom = shape.type === "group" ? shape.connectionPoints ?? shape.libraryComponent?.connectionPoints ?? shape.container?.connectionPoints ?? [] : "connectionPoints" in shape ? shape.connectionPoints ?? [] : [];
+  const custom = shape.type === "group" ? shape.connectionPoints ?? shape.container?.connectionPoints ?? [] : "connectionPoints" in shape ? shape.connectionPoints ?? [] : [];
   for (const port of custom) {
     const portX = bounds.x + bounds.w * port.anchor.x; const portY = bounds.y + bounds.h * port.anchor.y;
     left = Math.min(left, portX); top = Math.min(top, portY); right = Math.max(right, portX); bottom = Math.max(bottom, portY);
@@ -295,27 +264,18 @@ function connectionBoundsNear(shape: ShapeElement | SchemaTableElement | TextEle
   return outsideX * outsideX + outsideY * outsideY <= threshold * threshold;
 }
 
-export function anchorPoint(shape: ShapeElement | SchemaTableElement | TextElement | GroupElement, anchor: Point, rowId?: string, portId?: string): Point {
-  const box = shape.type === "group" ? shape.componentBounds! : shape.type === "text" ? textElementBox(shape) : { x: shape.x, y: shape.y, w: shape.w, h: shape.h };
+export function anchorPoint(shape: ShapeElement | TextElement | GroupElement, anchor: Point, _rowId?: string, portId?: string): Point {
+  const box = shape.type === "group" ? shape.bounds! : shape.type === "text" ? textElementBox(shape) : { x: shape.x, y: shape.y, w: shape.w, h: shape.h };
   const cx = box.x + box.w / 2; const cy = box.y + box.h / 2;
   let normalized = (portId ? connectionPointsFor(shape).find(port => port.id === portId)?.anchor : undefined) ?? anchor;
-  if (!portId && shape.type === "group" && shape.libraryComponent) {
-    const currentAnchors = connectionAnchorsFor(shape);
-    normalized = currentAnchors.some(point => Math.abs(point.x - anchor.x) < .000001 && Math.abs(point.y - anchor.y) < .000001) ? anchor : projectComponentAnchor(shape, anchor);
-  } else if (!portId && (shape.type === "rectangle" || shape.type === "circle" || shape.type === "diamond" || shape.type === "triangle" || shape.type === "flowchart" || shape.type === "svgPath")) {
+  if (!portId && (shape.type === "rectangle" || shape.type === "circle" || shape.type === "diamond" || shape.type === "triangle" || shape.type === "flowchart" || shape.type === "svgPath")) {
     const currentAnchors = connectionAnchorsFor(shape);
     normalized = currentAnchors.some(point => Math.abs(point.x - anchor.x) < .000001 && Math.abs(point.y - anchor.y) < .000001)
       ? anchor
       : closestOutlineAnchor(shape, anchor);
   }
   let x = Math.min(box.x, box.x + box.w) + Math.abs(box.w) * normalized.x;
-  const rowIndex = shape.type === "schemaTable" && rowId ? shape.columns.findIndex(column => column.id === rowId) : -1;
-  // Use the card's shared metrics so row-bound connectors meet the rendered field center.
-  const { titleHeight } = shape.type === "schemaTable" ? schemaTableMetrics(shape.fontSize ?? 12) : { titleHeight: 0 };
-  const rowHeight = shape.type === "schemaTable" ? schemaTableRowHeight(shape.columns.length, shape.h, shape.fontSize ?? 12) : 0;
-  let y = shape.type === "schemaTable" && rowIndex >= 0
-    ? shape.y + titleHeight + rowIndex * rowHeight + rowHeight / 2
-    : Math.min(box.y, box.y + box.h) + Math.abs(box.h) * normalized.y;
+  let y = Math.min(box.y, box.y + box.h) + Math.abs(box.h) * normalized.y;
   if (shape.type === "circle" && shape.w !== 0 && shape.h !== 0) {
     const dx = (x - cx) / (Math.abs(box.w) / 2); const dy = (y - cy) / (Math.abs(box.h) / 2);
     const scale = Math.hypot(dx, dy) || 1;
@@ -326,23 +286,17 @@ export function anchorPoint(shape: ShapeElement | SchemaTableElement | TextEleme
 }
 
 /** Snap to visible outline points and project each stored anchor onto its current target. */
-export function nearestBinding(items: Element[], point: Point, threshold: number, eligible: (item: Element) => boolean = () => true, relationshipType?: RelationshipType): { binding: Binding; point: Point } | undefined {
+export function nearestBinding(items: Element[], point: Point, threshold: number, eligible: (item: Element) => boolean = () => true): { binding: Binding; point: Point } | undefined {
   let best: { binding: Binding; point: Point; distance: number } | undefined;
-  const blockedByTypedPort = (ports: ConnectionPoint[], anchor: Point) => !!relationshipType && ports.some(port => port.accepts?.length && Math.abs(port.anchor.x - anchor.x) < .0001 && Math.abs(port.anchor.y - anchor.y) < .0001 && !port.accepts.includes(relationshipType));
   const visit = (children: Element[]) => {
     for (let index = children.length - 1; index >= 0; index--) {
       const item = children[index];
       if (item.hidden || item.locked || !eligible(item)) continue;
       if (item.type === "group") {
-        const connectableGroup = item.componentBounds && (item.libraryComponent || item.container || item.masterId) && item.id;
+        const connectableGroup = item.bounds && item.container && item.id;
         if (connectableGroup && connectionBoundsNear(item, point, threshold)) {
           const ports = connectionPointsFor(item);
-          if (item.libraryComponent || item.masterId) for (const anchor of connectionAnchorsFor(item)) {
-            if (blockedByTypedPort(ports, anchor)) continue;
-            const port = anchorPoint(item, anchor); const distance = Math.hypot(point.x - port.x, point.y - port.y);
-            if (distance <= threshold && (!best || distance < best.distance)) best = { binding: { elementId: item.id!, anchor }, point: port, distance };
-          }
-          for (const custom of ports.filter(port => !port.accepts?.length || !relationshipType || port.accepts.includes(relationshipType))) {
+          for (const custom of ports) {
             const port = anchorPoint(item, custom.anchor, undefined, custom.id); const distance = Math.hypot(point.x - port.x, point.y - port.y);
             if (distance <= threshold && (!best || distance <= best.distance)) best = { binding: { elementId: item.id!, anchor: custom.anchor, portId: custom.id }, point: port, distance };
           }
@@ -350,19 +304,11 @@ export function nearestBinding(items: Element[], point: Point, threshold: number
         visit(item.elements); continue;
       }
       if (!isConnectable(item) || !item.id || !connectionBoundsNear(item, point, threshold)) continue;
-      const ports = connectionPointsFor(item);
-      if (item.type === "schemaTable") {
-        for (const column of item.columns) for (const anchor of [{ x: 1, y: .5 }, { x: 0, y: .5 }]) {
-          const port = anchorPoint(item, anchor, column.id); const distance = Math.hypot(point.x - port.x, point.y - port.y);
-          if (distance <= threshold && (!best || distance < best.distance)) best = { binding: { elementId: item.id, anchor, rowId: column.id }, point: port, distance };
-        }
-      }
       for (const anchor of connectionAnchorsFor(item)) {
-        if (blockedByTypedPort(ports, anchor)) continue;
         const port = anchorPoint(item, anchor); const distance = Math.hypot(point.x - port.x, point.y - port.y);
         if (distance <= threshold && (!best || distance < best.distance)) best = { binding: { elementId: item.id, anchor }, point: port, distance };
       }
-      if (item.type !== "schemaTable") for (const custom of ports.filter(port => !port.accepts?.length || !relationshipType || port.accepts.includes(relationshipType))) {
+      for (const custom of connectionPointsFor(item)) {
         const port = anchorPoint(item, custom.anchor, undefined, custom.id); const distance = Math.hypot(point.x - port.x, point.y - port.y);
         if (distance <= threshold && (!best || distance <= best.distance)) best = { binding: { elementId: item.id, anchor: custom.anchor, portId: custom.id }, point: port, distance };
       }
@@ -377,8 +323,7 @@ export function reattachDanglingConnectors(items: Element[], threshold: number, 
   const lookup = new Map(flatten(items).map(item => [item.id, item]));
   const endpointBinding = (binding: Binding | undefined) => {
     const target = binding ? lookup.get(binding.elementId) : undefined;
-    const rowExists = target?.type !== "schemaTable" || !binding?.rowId || target.columns.some(column => column.id === binding.rowId);
-    return binding && target && isConnectable(target) && rowExists && (!binding.portId || connectionPointsFor(target).some(port => port.id === binding.portId));
+    return binding && target && isConnectable(target) && (!binding.portId || connectionPointsFor(target).some(port => port.id === binding.portId));
   };
   const visit = (item: Element): Element => {
     if (item.type === "group") {
@@ -391,12 +336,12 @@ export function reattachDanglingConnectors(items: Element[], threshold: number, 
     let startBinding = item.startBinding; let endBinding = item.endBinding;
     let start = { x: item.x, y: item.y }; let end = { x: item.x + item.w, y: item.y + item.h };
     if (!endpointBinding(startBinding)) {
-      const match = nearestBinding(items, start, threshold, eligible, item.relationshipType);
+      const match = nearestBinding(items, start, threshold, eligible);
       if (match) { start = match.point; startBinding = match.binding; count++; }
       else startBinding = undefined;
     }
     if (!endpointBinding(endBinding)) {
-      const match = nearestBinding(items, end, threshold, eligible, item.relationshipType);
+      const match = nearestBinding(items, end, threshold, eligible);
       if (match) { end = match.point; endBinding = match.binding; count++; }
       else endBinding = undefined;
     }
@@ -437,8 +382,7 @@ export function resolveBindings(items: Element[]): Element[] {
     if (!isConnector(item)) return item;
     const resolve = (binding?: Binding) => {
       const target = binding ? lookup.get(binding.elementId) : undefined;
-      const rowExists = target?.type !== "schemaTable" || !binding?.rowId || target.columns.some(column => column.id === binding.rowId);
-      return target && isConnectable(target) && rowExists && (!binding?.portId || connectionPointsFor(target).some(port => port.id === binding.portId)) ? anchorPoint(target, binding!.anchor, binding!.rowId, binding!.portId) : undefined;
+      return target && isConnectable(target) && (!binding?.portId || connectionPointsFor(target).some(port => port.id === binding.portId)) ? anchorPoint(target, binding!.anchor, undefined, binding!.portId) : undefined;
     };
     const resolveBranch = (branch: ShapeElement["forkUpper"]) => {
       if (!branch) return undefined;
@@ -461,22 +405,15 @@ export function copyElements(items: Element[], dx = 24, dy = 24): Element[] {
   const allElements: Element[] = [];
   const collect = (item: Element) => {
     allElements.push(item);
-    if (item.type === "group") {
-      item.elements.forEach(collect);
-      item.stencilParameters?.template.forEach(collect);
-    }
+    if (item.type === "group") item.elements.forEach(collect);
   };
   items.forEach(collect);
   const remap = new Map(allElements.filter(item => item.id).map(item => [item.id!, crypto.randomUUID()]));
-  const componentRemap = new Map(allElements.flatMap(item => item.componentId ? [[item.componentId, crypto.randomUUID()] as const] : []));
-  const rowRemap = new Map(allElements.flatMap(item => item.type === "schemaTable" ? item.columns.map(column => [column.id, crypto.randomUUID()] as const) : []));
-  const diagramRemap = new Map(allElements.flatMap(item => item.type === "schemaTable" ? [[item.schemaDiagramId, crypto.randomUUID()] as const] : []));
-  const binding = (value?: Binding): Binding | undefined => value && remap.has(value.elementId) ? { ...value, elementId: remap.get(value.elementId)!, rowId: value.rowId ? rowRemap.get(value.rowId) ?? value.rowId : undefined } : undefined;
+  const binding = (value?: Binding): Binding | undefined => value && remap.has(value.elementId) ? { ...value, elementId: remap.get(value.elementId)! } : undefined;
   const visit = (item: Element): Element => {
-    const copy = { ...item, id: item.id ? remap.get(item.id) ?? crypto.randomUUID() : crypto.randomUUID(), componentId: item.componentId ? componentRemap.get(item.componentId) : undefined, locked: false };
-    if (copy.type === "group") return { ...copy, ...(copy.componentBounds ? { componentBounds: { ...copy.componentBounds, x: copy.componentBounds.x + dx, y: copy.componentBounds.y + dy } } : {}), elements: copy.elements.map(visit), ...(copy.stencilParameters ? { stencilParameters: { ...copy.stencilParameters, template: copy.stencilParameters.template.map(visit) } } : {}) };
+    const copy = { ...item, id: item.id ? remap.get(item.id) ?? crypto.randomUUID() : crypto.randomUUID(), locked: false };
+    if (copy.type === "group") return { ...copy, ...(copy.bounds ? { bounds: { ...copy.bounds, x: copy.bounds.x + dx, y: copy.bounds.y + dy } } : {}), elements: copy.elements.map(visit) };
     if (copy.type === "freehand") return { ...copy, points: copy.points.map(p => ({ ...p, x: p.x + dx, y: p.y + dy })) };
-    if (copy.type === "schemaTable") return { ...copy, schemaDiagramId: diagramRemap.get(copy.schemaDiagramId)!, columns: copy.columns.map(column => ({ ...column, id: rowRemap.get(column.id)! })), x: copy.x + dx, y: copy.y + dy };
     if (isConnector(copy)) {
       const shiftBranch = (branch: ShapeElement["forkUpper"]) => branch ? {
         ...branch,
@@ -484,7 +421,7 @@ export function copyElements(items: Element[], dx = 24, dy = 24): Element[] {
         routePoints: branch.routePoints?.map(p => ({ x: p.x + dx, y: p.y + dy })),
         endBinding: binding(branch.endBinding),
       } : undefined;
-      return { ...copy, schemaDiagramId: copy.schemaDiagramId ? diagramRemap.get(copy.schemaDiagramId) : undefined, x: copy.x + dx, y: copy.y + dy, startBinding: binding(copy.startBinding), endBinding: binding(copy.endBinding), routePoints: copy.routePoints?.map(p => ({ x: p.x + dx, y: p.y + dy })), forkUpper: shiftBranch(copy.forkUpper), forkLower: shiftBranch(copy.forkLower) };
+      return { ...copy, x: copy.x + dx, y: copy.y + dy, startBinding: binding(copy.startBinding), endBinding: binding(copy.endBinding), routePoints: copy.routePoints?.map(p => ({ x: p.x + dx, y: p.y + dy })), forkUpper: shiftBranch(copy.forkUpper), forkLower: shiftBranch(copy.forkLower) };
     }
     return { ...copy, x: copy.x + dx, y: copy.y + dy };
   };
@@ -534,8 +471,8 @@ export function textElementBox(element: TextElement): Bounds {
 }
 
 export function labelBox(shape: ShapeElement, labelOverride?: ShapeLabel) {
-  // Keep padding proportional only while a shape is small. A fixed inset can
-  // consume the entire label area on compact components such as UML lifelines.
+  // Keep padding proportional only while a shape is small so compact shapes
+  // still have enough room for readable labels.
   const width = Math.abs(shape.w); const height = Math.abs(shape.h);
   if (shape.type === "line" || shape.type === "arrow") {
     const label = labelOverride ?? shape.label;

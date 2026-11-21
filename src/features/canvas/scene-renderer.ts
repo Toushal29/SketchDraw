@@ -1,7 +1,6 @@
 import type { ArrowHead, Bounds, CanvasSnapGuides, CanvasSnapTarget, CanvasState, EdgeStyle, Element, FreehandElement, Point, Preview, ShapeElement, StrokePoint, StrokeStyle, Tool } from "../../model";
 import { anchorPoint, connectionAnchorsFor, isConnectable, isConnector } from "../../operations";
 import { elementBounds } from "./bounds";
-import { swimlaneDividerHandles } from "./swimlanes";
 import { ElementSpatialIndex, elementSpatialIndex } from "./spatial-index";
 import { SceneTileCache } from "./scene-tile-cache";
 import { shapeAdjustmentHandles } from "../shapes/geometry";
@@ -50,7 +49,6 @@ export type CanvasSceneRendererPorts = {
   laserTrail: () => { points: Point[]; opacity: number } | undefined;
   laserThickness: () => number;
   preview: () => Preview | undefined;
-  simulationTokenId?: () => string | undefined;
   currentPoints: () => StrokePoint[];
   lineStyle: () => StrokeStyle;
   edgeStyle: () => EdgeStyle;
@@ -286,11 +284,8 @@ export function createCanvasSceneRenderer(ports: CanvasSceneRendererPorts) {
       if (includeSelection && (isSelected || ports.hoveredIndex() === index) && isConnector(element)) {
         if (isSelected && selected.size === 1 && !ports.isLocked(element) && !ports.boardLocked()) for (const handle of ports.connectorHandles(element as ShapeElement)) { const routeHandle = handle.id.startsWith("route") || handle.id.startsWith("auto-route:") || handle.id.startsWith("waypoint:") || handle.id.includes(":route:"); ctx.beginPath(); ctx.fillStyle = routeHandle ? "#dbeafe" : "#ffffff"; ctx.arc(handle.x, handle.y, (routeHandle ? 4 : 6) / state.zoom, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
       } else if (includeSelection && (isSelected || ports.hoveredIndex() === index)) {
-        if (isSelected && !ports.isLocked(element) && selected.size === 1 && ports.tool() === "select" && (element.type !== "group" || !!element.note && !element.note.collapsed || !!element.libraryComponent || !!element.container) && element.type !== "freehand") {
-          drawTransformHandles(ctx, frame, state.zoom, element.type !== "group" || !!element.libraryComponent || !!element.container, rotation);
-          if (element.type === "group" && element.libraryComponent?.kind === "diagram-swimlane") for (const handle of swimlaneDividerHandles(element)) {
-            const size = 1 / state.zoom; ctx.beginPath(); ctx.roundRect(handle.point.x - 7 * size, handle.point.y - 3 * size, 14 * size, 6 * size, 3 * size); ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#3b82f6"; ctx.lineWidth = 1.5 * size; ctx.fill(); ctx.stroke();
-          }
+        if (isSelected && !ports.isLocked(element) && selected.size === 1 && ports.tool() === "select" && (element.type !== "group" || !!element.note && !element.note.collapsed || !!element.container) && element.type !== "freehand") {
+          drawTransformHandles(ctx, frame, state.zoom, element.type !== "group" || !!element.container, rotation);
           if (element.type === "flowchart") for (const handle of shapeAdjustmentHandles(element)) {
             ctx.beginPath(); ctx.arc(handle.x, handle.y, 4.5 / state.zoom, 0, Math.PI * 2);
             ctx.fillStyle = "#fff7d6"; ctx.strokeStyle = "#ba7400"; ctx.lineWidth = 1.5 / state.zoom; ctx.fill(); ctx.stroke();
@@ -371,24 +366,16 @@ export function createCanvasSceneRenderer(ports: CanvasSceneRendererPorts) {
       else { ctx.moveTo(endpointGuide.coordinate, viewport.y); ctx.lineTo(endpointGuide.coordinate, viewport.y + viewport.h); }
       ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(endpointGuide.point.x, endpointGuide.point.y, 3.5 / state.zoom, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     }
-    const tokenId = ports.simulationTokenId?.();
-    const token = tokenId ? sourceItems.find(item => item.id === tokenId && !ports.isHidden(item)) : undefined;
-    if (token) {
-      const tokenBounds = elementBounds(token); const tokenX = tokenBounds.x + tokenBounds.w / 2; const tokenY = tokenBounds.y + tokenBounds.h / 2;
-      ctx.save(); ctx.fillStyle = "#f59e0b"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2 / state.zoom;
-      ctx.beginPath(); ctx.arc(tokenX, tokenY, 8 / state.zoom, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.fillStyle = "#b45309"; ctx.arc(tokenX, tokenY, 3 / state.zoom, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    }
     if (includeSelection && (ports.tool() === "arrow" || ports.tool() === "line" || currentResize && isConnector(currentResize.original))) {
       const drawPorts = (items: Element[]) => { for (const item of items) {
         const moved = !!drag?.targets.has(item.id ?? ""); const bounds = elementBounds(item);
         const visibleBounds = moved ? { ...bounds, x: bounds.x + drag!.dx, y: bounds.y + drag!.dy } : bounds;
         if (ports.isHidden(item) || ports.isLocked(item) || !ports.intersectsBounds(viewport.x, viewport.y, viewport.x + viewport.w, viewport.y + viewport.h, visibleBounds)) continue;
         if (item.type === "group") {
-          if (item.componentBounds && (item.libraryComponent || item.container || item.masterId)) {
+          if (item.bounds && item.container) {
             if (moved) { ctx.save(); ctx.translate(drag!.dx, drag!.dy); }
             for (const anchor of connectionAnchorsFor(item)) { const point = anchorPoint(item, anchor); ctx.beginPath(); ctx.arc(point.x, point.y, 4 / state.zoom, 0, Math.PI * 2); ctx.fill(); }
-            for (const port of item.connectionPoints ?? item.libraryComponent?.connectionPoints ?? item.container?.connectionPoints ?? []) { const point = anchorPoint(item, port.anchor, undefined, port.id); ctx.beginPath(); ctx.arc(point.x, point.y, 5 / state.zoom, 0, Math.PI * 2); ctx.fill(); }
+            for (const port of item.connectionPoints ?? item.container?.connectionPoints ?? []) { const point = anchorPoint(item, port.anchor, undefined, port.id); ctx.beginPath(); ctx.arc(point.x, point.y, 5 / state.zoom, 0, Math.PI * 2); ctx.fill(); }
             if (moved) ctx.restore();
           }
           drawPorts(item.elements); continue;
@@ -398,7 +385,6 @@ export function createCanvasSceneRenderer(ports: CanvasSceneRendererPorts) {
         const anchors: { anchor: Point; rowId?: string; portId?: string }[] = [
           ...connectionAnchorsFor(item).map(anchor => ({ anchor })),
           ...(("connectionPoints" in item ? item.connectionPoints : undefined) ?? []).map(port => ({ anchor: port.anchor, portId: port.id })),
-          ...(item.type === "schemaTable" ? item.columns.flatMap(column => [{ anchor: { x: 0, y: .5 }, rowId: column.id }, { anchor: { x: 1, y: .5 }, rowId: column.id }]) : []),
         ];
         for (const { anchor, rowId, portId } of anchors) { const point = anchorPoint(item, anchor, rowId, portId); ctx.beginPath(); ctx.arc(point.x, point.y, portId ? 5 / state.zoom : 4 / state.zoom, 0, Math.PI * 2); ctx.fill(); }
         if (moved) ctx.restore();

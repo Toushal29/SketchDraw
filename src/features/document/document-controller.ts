@@ -31,7 +31,6 @@ type DocumentControllerPorts = {
   commitTextDraft: () => void;
   rememberFile: (path: string) => void;
   onOpened: (path: string, viewOnly: boolean) => void;
-  onMigrationRequired?: (path: string) => void;
   restoreOpenedView: (path: string, pageId: string) => void;
   canCheckForUpdates: () => boolean;
   shouldKeepDocumentDirtyAfterUpdate?: (remote: SketchFile) => boolean;
@@ -127,7 +126,7 @@ export function createDocumentController(ports: DocumentControllerPorts) {
       if (!supportsSketch(path)) throw new Error("Only .sketch documents are supported.");
       if (!await ports.beforeReplace()) { report("idle"); return false; }
       const opened = await openSketchDocument(path);
-      const { path: authorizedPath, rawText, snapshot, needsMigration } = opened;
+      const { path: authorizedPath, rawText, snapshot } = opened;
       ports.applySnapshot(snapshot, authorizedPath, rawText);
       ports.setReadOnly(viewOnly);
       ports.onOpened(authorizedPath, viewOnly);
@@ -147,7 +146,6 @@ export function createDocumentController(ports: DocumentControllerPorts) {
         } catch { /* Ignore malformed recovery data and leave the source file untouched. */ }
       }
       baselineRaw = rawText;
-      if (needsMigration && !viewOnly) ports.onMigrationRequired?.(authorizedPath);
       report("idle");
       return true;
     } catch (cause) {

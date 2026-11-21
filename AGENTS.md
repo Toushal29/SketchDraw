@@ -1,114 +1,49 @@
 # SketchDraw coding-agent instructions
 
-This file is the project-specific working guide for AI coding agents. Read it before changing source files. Keep it current when the project's purpose or working rules change.
-
-- SketchDraw is a local-first Windows desktop app. Preserve compatible `.sketch`, `.sdplan`, and `.sdui` files. Mobile and other desktop platform builds are outside this codebase for now. Live collaboration is out of scope.
-- Preserve unrelated work and existing `.sketch` data. Inspect shared geometry, rendering, input, and export paths together before changing canvas behavior.
-- Prefer small fixes and existing helpers. Keep platform styles in their owning folders and follow `src/platform/AGENTS.md` for platform-specific code.
-- Keep README.md current when user-visible behavior changes.
-- **Bug / defect:** existing or directly requested behavior fails. **Visual / layout defect:** content is clipped, misaligned, unreadable, inconsistently spaced, or obscured. **Regression:** a previously working behavior breaks. **Execution / build defect:** parse, type, build, import, runtime, save, or export errors block a workflow. **Enhancement:** a new capability; do not report it as a defect.
-- Run `npm run typecheck` and `npm run build` for source changes when possible. Run `npm run test:canvas` when tests or verification are requested. Report only checks that actually ran.
-- If the ignored local `LOCAL_SESSION_NOTES.md` file exists, read it for recent uncommitted work and next-session handoff details. Keep its contents local; do not force-add it to Git.
-
-## Project scope
-
-Canvas, Planning, and UI Design are three independent top-level workspaces in the shared app shell. Keep UI Design distinct from Canvas's diagram-oriented Design view. The UI Design workspace owns its components, model, DOM renderer, geometry, editor interactions, history, preview behavior, and `.sdui` persistence. Its format remains separate from `.sketch` and `.sdplan`. Share only generic application-shell and platform file-access infrastructure; do not build the UI editor on Canvas or Planning feature code. See [the UI Design implementation and development plan](docs/ui-design-development-plan.md).
-
-SketchDraw is a local-first Windows drawing and design application. Its primary work happens on a canvas: sketching, general diagrams, software and cloud architecture, network diagrams, BPMN, and related modeling. Keep sketch files portable and backward-compatible where practical.
-
-Windows desktop is the only supported development target in this repository. Keep pen and touch input that serves Windows hardware. There is no live collaboration feature or planned live-collaboration scope.
-
-## Working rules
-
-- Read the relevant source and nearby helpers before changing behavior. Prefer a small, targeted fix over a broad rewrite.
-- Preserve unrelated user changes. The working tree may already contain intentional edits; never reset or replace files just to simplify a change.
-- Reuse the app's existing canvas geometry, rendering, file, and history helpers. Avoid introducing parallel implementations of the same behavior.
-- Keep canvas rendering, hit testing, selection bounds, snapping, and export geometry consistent. When changing one path, inspect the others that represent the same feature.
-- Keep `.component-editor-dock` on a solid `--theme-surface-elevated` background with a subtle outline so it stays readable over the canvas. Keep its contents visually plain, like `.component-editor-content`: no nested card surfaces, decorative borders, or shadows. Use compact type and spacing; reserve simple borders for editable fields and clear control states.
-- Preserve existing `.sketch` documents and their references when editing file or model code. Validate old data at import boundaries rather than silently discarding it.
-- Keep styles scoped to the owning component or Windows platform. Follow `src/platform/AGENTS.md` for platform-specific work.
-- Keep README.md accurate when user-visible features or workflows change.
-- Do not add live collaboration, planning, or notebook behavior to the canvas application unless the user explicitly changes project scope.
-- Do not run external communication, publish, deploy, or release actions unless explicitly requested.
-
-## What counts as broken
-
-Use these labels when reporting issues so behavior defects stay distinct from new feature requests:
-
-- **Bug / defect:** The app behaves differently from its existing contract or the user's direct action, such as a control that does nothing, navigation that cannot reach an available target, or saving that loses valid canvas data.
-- **Visual / layout defect:** Content is clipped, misaligned, hard to read, obscured by the theme, spaced inconsistently, or placed incorrectly at a supported screen size.
-- **Regression:** A behavior that worked before a change no longer works, including file compatibility or interactions on another platform.
-- **Execution / build defect:** A parse, type, build, import, runtime, save, or export failure prevents an expected workflow from completing.
-- **Enhancement:** A capability or workflow that was not previously promised. Record it as an improvement request rather than calling it a defect.
-
-## Change and verification workflow
-
-1. Identify the owner modules and check for existing project or platform instructions.
-2. Reproduce or trace the reported behavior, then fix the cause at the narrowest shared layer that is correct.
-3. Review linked paths such as pointer input, rendering, hit testing, resizing, serialization, and export where relevant.
-4. Update README.md for visible workflow changes.
-5. Run `npm run typecheck` and `npm run build` for source changes when the environment permits. Run the browser canvas audit (`npm run test:canvas`) when the user asks for tests or verification, or when the task specifically adds or repairs that audit.
-6. Report what changed and which checks actually ran. Do not claim a test passed if it was not run.
-
-## Repository map
-
-- `src/App.tsx`: application state and canvas interaction wiring.
-- `src/features/canvas/`: rendering, geometry, pointer input, selection, snapping, and history.
-- `src/features/diagrams/`: import/export formats, modeling, layout, routing, and validation.
-- `src/features/files/` and `src/features/document/`: Sketch file handling and document lifecycle.
-- `src/platform/windows/`: Windows-specific UI and behavior.
-- `scripts/canvas-performance.browser.ts`: browser-based canvas and interaction checks, run through `npm run test:canvas`.
-
-
-# SketchDraw repository guide
-
-This guide is the short map for coding agents working in SketchDraw. Read it with `AGENTS.md` before changing source.
+Read this guide before changing source files. Keep it aligned with the product's current scope.
 
 ## Product scope
 
-The UI Design workspace is a separate third top-level workspace with its own interface-design editor and `.sdui` files. Keep it independent of Canvas and Planning feature code and distinct from Canvas's existing diagram-oriented Design view. Keep its UI, model, session, persistence, and styles under `src/features/ui-design/`; only the app shell and native file access may be shared. See `docs/ui-design-development-plan.md` for current capabilities and follow-up scope.
+SketchDraw is a local-first Windows desktop drawing application. The canvas is the main workspace for freehand sketching, text, images, common shapes, lines, arrows, flowcharts, notes, and general diagrams. Keep Windows pen and touch input.
 
-SketchDraw is a local-first Windows desktop drawing and design app. Its canvas supports freehand sketching, general diagrams, software and cloud architecture, network diagrams, BPMN, and related modeling. Canvas documents use the portable `.sketch` format; separate Planning files use `.sdplan` and UI Design files use `.sdui`. Live collaboration is out of scope.
+Canvas documents use the `.sketch` extension and version 4 format. Version 4 is the only supported format; do not add migration or compatibility support for older file versions. Planning, UI Design, component libraries, modeling-specific palettes, and the former Design viewport are outside the product scope.
+
+Keep the Live Diagram Editor for Mermaid, PlantUML, and D2. Generated objects should remain editable and use `src/features/diagrams/auto-layout.ts` for arrangement. Keep Excalidraw and draw.io interchange in `src/features/diagrams/interchange.ts`.
+
+## Working rules
+
+- Preserve unrelated edits and existing user work. Inspect `git status` before changing files; never reset or replace files to simplify a task.
+- Read the owning code and nearby helpers before changing behavior. Prefer targeted fixes and existing shared geometry, rendering, file, and history helpers.
+- When changing canvas behavior, keep rendering, hit testing, selection bounds, snapping, resizing, serialization, and export geometry consistent.
+- Keep styles with their owning component or Windows platform code. Follow `src/platform/AGENTS.md` for platform-specific changes.
+- Keep README.md accurate when user-visible behavior or supported formats change.
+- Do not add component-modeling workflows, planning workspaces, UI Design, alternate canvas viewports, or live collaboration.
+- Do not publish, deploy, send external communications, or release unless explicitly requested.
+- If `LOCAL_SESSION_NOTES.md` exists, read it for recent uncommitted work; keep its contents local and do not force-add it to Git.
 
 ## Issue labels
 
 - **Bug / defect:** Existing or directly requested behavior fails.
-- **Visual / layout defect:** Content is clipped, misaligned, unreadable, inconsistently spaced, or obscured.
-- **Regression:** Previously working behavior breaks, including across supported platforms or file versions.
-- **Execution / build defect:** A parse, type, build, import, runtime, save, or export error blocks an expected workflow.
-- **Enhancement:** A new capability or workflow that was not already promised.
+- **Visual / layout defect:** Content is clipped, misaligned, hard to read, obscured, or inconsistently spaced.
+- **Regression:** Previously working behavior breaks, including file, input, or export behavior.
+- **Execution / build defect:** A parse, type, import, runtime, save, or export error blocks a workflow.
+- **Enhancement:** A new capability that was not already promised.
 
-Use these labels in audits and release reports so defects stay distinct from feature requests.
+## Change and verification workflow
+
+1. Identify the owner modules and read applicable project or platform instructions.
+2. Reproduce or trace the behavior, then fix it at the narrowest shared layer that is correct.
+3. Review related input, rendering, hit testing, persistence, and export paths where relevant.
+4. Update README.md for user-visible changes.
+5. Run `npm run typecheck` when source changes or verification is requested. Run `npm run test:canvas` only when tests or canvas verification are requested. Run a build only when the user requests one.
+6. Report only checks that actually ran.
 
 ## Repository map
 
-- `src/App.tsx`: application state and canvas interaction wiring.
-- `src/features/canvas/`: rendering, geometry, pointer input, selection, snapping, and history.
-- `src/features/components/`: canvas component and chart rendering.
-- `src/features/diagrams/`: modeling, import/export formats, layout, routing, and validation.
-- `src/features/diagrams/config.ts`: shared Flowchart and General shape catalogs. Keep menu shapes separate from `ALL_FLOWCHART_SHAPES`, which validates legacy serialized values.
-- `src/features/diagram-guides/`: authored guide definitions and editable guide builder. The lazy-loaded gallery UI and its scoped stylesheet live in `gallery/`; keep previews and inserted examples driven by the same guide definitions.
-- `src/features/files/` and `src/features/document/`: Sketch file parsing, serialization, and document lifecycle.
-- `src/features/project/`: separate `.sdplan` planning workflows.
-- `src/features/ui-design/`: independent UI Design workspace, document model/session, `.sdui` codec/file store, and scoped editor styles; see `docs/ui-design-development-plan.md`.
-- `src/platform/windows/`: Windows-specific UI and behavior. Follow `src/platform/AGENTS.md` for platform changes.
-- `src-tauri/`: native Windows configuration and code.
-- `scripts/canvas-performance.browser.ts`: optional browser-based canvas interaction checks.
-
-## Change workflow
-
-1. Read `AGENTS.md` and any nearby platform instructions. Check the working tree and preserve unrelated edits.
-2. Trace the owning code and shared geometry, rendering, input, history, persistence, and export paths before changing canvas behavior.
-3. Fix the cause at the narrowest shared layer. Validate older file data at import boundaries; do not silently discard valid content.
-4. Keep styles in their owning component or Windows platform folders.
-5. Update `README.md` when user-visible behavior changes. Update release notes and all platform version fields for releases.
-6. Run `npm run typecheck` and `npm run build` for source changes when possible. Run `npm run test:canvas` when requested or when changing that audit; report only checks that actually ran.
-7. Do not publish, deploy, send external communications, or release unless the user explicitly requests it.
-
-## Canvas consistency
-
-When changing a canvas feature, keep rendering, hit testing, selection bounds, snapping, resize behavior, and export geometry consistent. Use existing shared helpers instead of creating parallel implementations. Preserve pen and stylus smoothness while optimizing rendering.
-
--------------
-
-*.tauri contains the keys for signing*
+- `src/App.tsx`: app shell, canvas state, toolbar, and interaction wiring.
+- `src/model.ts` and `src/operations.ts`: v4 document types and shared object operations.
+- `src/features/canvas/`: drawing, rendering, geometry, pointer input, selection, snapping, and history.
+- `src/features/diagrams/`: Mermaid, PlantUML, and D2 code-to-diagram, layout, and interchange.
+- `src/features/files/` and `src/features/document/`: v4 `.sketch` parsing, serialization, and document lifecycle.
+- `src/platform/windows/`: Windows-specific UI and behavior.
+- `scripts/canvas-performance.browser.ts`: optional browser-based canvas audit; run only when requested.

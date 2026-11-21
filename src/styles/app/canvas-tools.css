@@ -573,15 +573,15 @@
     min-height: 30px;
 }
 
-.style-pane.quick-style-mode:not(.schema-editor-active) .quick-text-size,
-.style-pane.quick-style-mode:not(.schema-editor-active) .quick-text-format {
+.style-pane.quick-style-mode .quick-text-size,
+.style-pane.quick-style-mode .quick-text-format {
     height: auto;
     flex-direction: column;
     gap: 1px;
     padding: 3px;
 }
 
-.style-pane.quick-style-mode:not(.schema-editor-active) .quick-text-size output {
+.style-pane.quick-style-mode .quick-text-size output {
     display: grid;
     width: 34px;
     min-width: 0;

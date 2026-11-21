@@ -228,28 +228,32 @@ export function parseMermaidSequence(source: string): MermaidSequence {
 export function layoutMermaidSequence(diagram: MermaidSequence, center: Point): Element[] {
   const spacing = 220; const width = 154; const height = Math.max(280, 110 + diagram.messages.length * 58);
   const firstX = center.x - (diagram.participants.length - 1) * spacing / 2 - width / 2;
-  const participantGroups = diagram.participants.map((participant, index) => ({
-    type: "group" as const,
-    id: `mermaid-sequence-participant:${participant.id}`,
-    elements: [],
-    componentBounds: { x: firstX + index * spacing, y: center.y - height / 2, w: width, h: height },
-    libraryComponent: { kind: "uml-lifeline", label: participant.label },
-    ...(participant.kind === "actor" ? { componentRole: "actor" } : {}),
+  const top = center.y - height / 2;
+  const participants: ShapeElement[] = diagram.participants.map((participant, index) => ({
+    type: "rectangle", id: `mermaid-sequence-participant:${participant.id}`,
+    x: firstX + index * spacing, y: top, w: width, h: 34,
+    color: "#617a92", thickness: 1.5, fillColor: "#f7fafc",
+    label: { text: participant.label, color: "#33495d", fontSize: 12, fontFamily: "sans", bold: true, italic: false, underline: false, textAlign: "center", listType: "none", verticalAlign: "middle" },
   }));
-  const byId = new Map(diagram.participants.map((item, index) => [item.id, participantGroups[index]]));
+  const lifelines: ShapeElement[] = participants.map(participant => ({
+    type: "line", id: `${participant.id}:lifeline`,
+    x: participant.x + width / 2, y: top + 34, w: 0, h: height - 34,
+    color: "#91a0ae", thickness: 1, lineStyle: "dashed", lineRoute: "straight",
+  }));
+  const byId = new Map(diagram.participants.map((item, index) => [item.id, participants[index]]));
   const messages: ShapeElement[] = diagram.messages.map((message, index) => {
     const from = byId.get(message.from)!; const to = byId.get(message.to)!;
-    const startX = from.componentBounds!.x + width / 2; const endX = to.componentBounds!.x + width / 2;
-    const y = center.y - height / 2 + 74 + index * 58;
+    const startX = from.x + width / 2; const endX = to.x + width / 2;
+    const y = top + 74 + index * 58;
     const async = message.operator.startsWith("--") || message.operator.includes("x") || message.operator.includes(")");
     return {
       type: "arrow", id: `mermaid-sequence-message:${index + 1}`, x: startX, y, w: endX - startX, h: 0,
       color: "#617a92", thickness: 1.6, lineStyle: async ? "dashed" : "solid",
       startHead: "none", endHead: message.operator.includes("x") ? "bar" : message.operator.includes(")") ? "open" : "solid",
-      startBinding: { elementId: from.id!, anchor: { x: .5, y: (y - from.componentBounds!.y) / height } },
-      endBinding: { elementId: to.id!, anchor: { x: .5, y: (y - to.componentBounds!.y) / height } },
+      startBinding: { elementId: `${from.id}:lifeline`, anchor: { x: .5, y: (y - (top + 34)) / (height - 34) } },
+      endBinding: { elementId: `${to.id}:lifeline`, anchor: { x: .5, y: (y - (top + 34)) / (height - 34) } },
       label: { text: message.label, color: "#40556a", fontSize: 11, fontFamily: "sans", bold: false, italic: false, underline: false, textAlign: "center", listType: "none", verticalAlign: "top" },
     };
   });
-  return [...participantGroups, ...messages];
+  return [...participants, ...lifelines, ...messages];
 }

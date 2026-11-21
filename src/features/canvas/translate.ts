@@ -7,7 +7,7 @@ import { isConnector } from "../../operations";
  */
 export function translateElement(element: Element, dx: number, dy: number, canMove: (element: Element) => boolean = () => true): Element {
   if (!canMove(element)) return element;
-  if (element.type === "group") return { ...element, ...(element.componentBounds ? { componentBounds: { ...element.componentBounds, x: element.componentBounds.x + dx, y: element.componentBounds.y + dy } } : {}), elements: element.elements.map(child => translateElement(child, dx, dy, canMove)) };
+  if (element.type === "group") return { ...element, ...(element.bounds ? { bounds: { ...element.bounds, x: element.bounds.x + dx, y: element.bounds.y + dy } } : {}), elements: element.elements.map(child => translateElement(child, dx, dy, canMove)) };
   if (element.type === "freehand") return { ...element, points: element.points.map(point => ({ ...point, x: point.x + dx, y: point.y + dy })) };
   if (isConnector(element)) {
     const shiftBranch = (branch: ShapeElement["forkUpper"]) => branch ? { ...branch, end: branch.end ? { x: branch.end.x + dx, y: branch.end.y + dy } : undefined, routePoints: branch.routePoints?.map(point => ({ x: point.x + dx, y: point.y + dy })) } : undefined;

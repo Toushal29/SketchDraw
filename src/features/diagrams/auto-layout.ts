@@ -102,7 +102,7 @@ export async function autoLayoutElements(elements: Element[], selectedIndices: n
       if (item.type === "group") {
         return {
           ...item,
-          ...(item.componentBounds ? { componentBounds: { ...item.componentBounds, x: item.componentBounds.x + dx, y: item.componentBounds.y + dy } } : {}),
+          ...(item.bounds ? { bounds: { ...item.bounds, x: item.bounds.x + dx, y: item.bounds.y + dy } } : {}),
           elements: item.elements.map(move),
         };
       }

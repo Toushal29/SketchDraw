@@ -5,7 +5,7 @@ use tauri::Manager;
 use tauri_plugin_fs::FsExt;
 
 static SAVE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
-const CURRENT_SKETCH_FORMAT_VERSION: u64 = 3;
+const CURRENT_SKETCH_FORMAT_VERSION: u64 = 4;
 
 fn validate_document(contents: &str, extension: &str) -> Result<(), String> {
     let document: serde_json::Value = serde_json::from_str(contents).map_err(|e| e.to_string())?;
@@ -14,14 +14,6 @@ fn validate_document(contents: &str, extension: &str) -> Result<(), String> {
             document.get("format").and_then(serde_json::Value::as_str) == Some("SketchDraw")
                 && document.get("version").and_then(serde_json::Value::as_u64)
                     == Some(CURRENT_SKETCH_FORMAT_VERSION)
-        }
-        "sdplan" => {
-            document.get("format").and_then(serde_json::Value::as_str) == Some("SketchDrawPlanning")
-                && document.get("version").and_then(serde_json::Value::as_u64) == Some(1)
-        }
-        "sdui" => {
-            document.get("format").and_then(serde_json::Value::as_str) == Some("SketchDrawUIDesign")
-                && document.get("version").and_then(serde_json::Value::as_u64) == Some(1)
         }
         _ => false,
     };
@@ -57,25 +49,6 @@ async fn atomic_save_sketch(
 }
 
 #[tauri::command]
-async fn atomic_save_planning(
-    app: tauri::AppHandle,
-    path: String,
-    contents: String,
-    expected: Option<String>,
-) -> Result<(), String> {
-    atomic_save_document(app, path, contents, expected).await
-}
-
-#[tauri::command]
-async fn atomic_save_ui_design(
-    app: tauri::AppHandle,
-    path: String,
-    contents: String,
-    expected: Option<String>,
-) -> Result<(), String> {
-    atomic_save_document(app, path, contents, expected).await
-}
-
 fn save_document_atomic(
     app: tauri::AppHandle,
     path: String,
@@ -88,7 +61,7 @@ fn save_document_atomic(
         .and_then(|ext| ext.to_str())
         .map(str::to_ascii_lowercase);
     if !target.is_absolute()
-        || !matches!(extension.as_deref(), Some("sketch" | "sdplan" | "sdui"))
+        || extension.as_deref() != Some("sketch")
         || !app.fs_scope().is_allowed(&target)
     {
         return Err(
@@ -175,56 +148,6 @@ fn authorize_sketch_file(app: tauri::AppHandle, path: String) -> Result<String, 
         .into_os_string()
         .into_string()
         .map_err(|_| "The selected sketch path is not valid Unicode.".into())
-}
-
-#[tauri::command]
-fn authorize_planning_file(app: tauri::AppHandle, path: String) -> Result<String, String> {
-    let candidate = std::path::PathBuf::from(path);
-    if !candidate
-        .extension()
-        .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("sdplan"))
-    {
-        return Err("Only .sdplan files can be opened as Planning documents.".into());
-    }
-    let canonical = candidate
-        .canonicalize()
-        .map_err(|error| format!("Could not access the selected Planning file: {error}"))?;
-    if !canonical.is_file() {
-        return Err("The selected Planning document is not a file.".into());
-    }
-    app.fs_scope().allow_file(&canonical).map_err(|error| {
-        format!("Could not grant access to the selected Planning file: {error}")
-    })?;
-    canonical
-        .into_os_string()
-        .into_string()
-        .map_err(|_| "The selected Planning path is not valid Unicode.".into())
-}
-
-#[tauri::command]
-fn authorize_ui_design_file(app: tauri::AppHandle, path: String) -> Result<String, String> {
-    let candidate = std::path::PathBuf::from(path);
-    if !candidate
-        .extension()
-        .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("sdui"))
-    {
-        return Err("Only .sdui files can be opened as UI Design documents.".into());
-    }
-    let canonical = candidate
-        .canonicalize()
-        .map_err(|error| format!("Could not access the selected UI Design file: {error}"))?;
-    if !canonical.is_file() {
-        return Err("The selected UI Design document is not a file.".into());
-    }
-    app.fs_scope().allow_file(&canonical).map_err(|error| {
-        format!("Could not grant access to the selected UI Design file: {error}")
-    })?;
-    canonical
-        .into_os_string()
-        .into_string()
-        .map_err(|_| "The selected UI Design path is not valid Unicode.".into())
 }
 
 #[tauri::command]
@@ -379,7 +302,7 @@ pub fn run() {
                 .skip(1)
                 .filter(|argument| {
                     let argument = argument.to_lowercase();
-                    argument.ends_with(".sketch") || argument.ends_with(".sdplan") || argument.ends_with(".sdui")
+                    argument.ends_with(".sketch")
                 })
                 .collect(),
         )))
@@ -399,12 +322,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             take_startup_files,
             authorize_sketch_file,
-            authorize_planning_file,
-            authorize_ui_design_file,
             rename_sketch_file,
             atomic_save_sketch,
-            atomic_save_planning,
-            atomic_save_ui_design,
             load_recent_sketches,
             save_recent_sketches,
         ])
@@ -418,40 +337,17 @@ mod tests {
     use super::validate_document;
 
     #[test]
-    fn accepts_current_v3_sketch_format() {
+    fn accepts_current_v4_sketch_format() {
         assert!(validate_document(
-            r#"{"format":"SketchDraw","version":3,"canvas":{"activePageId":"page-1","pages":[]}}"#,
+            r#"{"format":"SketchDraw","version":4,"canvas":{"activePageId":"page-1","pages":[]}}"#,
             "sketch"
         )
         .is_ok());
     }
 
     #[test]
-    fn accepts_current_ui_design_format_for_sdui_files() {
-        assert!(validate_document(
-            r#"{"format":"SketchDrawUIDesign","version":1,"pages":[]}"#,
-            "sdui"
-        )
-        .is_ok());
-    }
-
-    #[test]
-    fn rejects_other_workspace_content_for_sdui_files() {
-        for contents in [
-            r#"{"format":"SketchDraw","version":3}"#,
-            r#"{"format":"SketchDrawPlanning","version":1}"#,
-            r#"{"format":"SketchDrawUIDesign","version":2}"#,
-        ] {
-            assert_eq!(
-                validate_document(contents, "sdui").unwrap_err(),
-                "The document content does not match its file type."
-            );
-        }
-    }
-
-    #[test]
     fn rejects_legacy_sketch_formats_for_new_saves() {
-        for version in [2, 9, 10] {
+        for version in [1, 2, 3, 9, 10] {
             let contents = format!(r#"{{"format":"SketchDraw","version":{version}}}"#);
             let error = validate_document(&contents, "sketch").unwrap_err();
             assert_eq!(error, "The document content does not match its file type.");

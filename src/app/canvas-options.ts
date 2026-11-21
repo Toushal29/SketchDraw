@@ -1,4 +1,4 @@
-import type { ArrowHead, ArrowRoute, FontFamily, LineRoute, RelationshipType } from "../model";
+import type { ArrowHead, ArrowRoute, FontFamily, LineRoute } from "../model";
 
 export const FONT_FAMILY_CHOICES: ReadonlyArray<{ value: FontFamily; label: string }> = [
   { value: "sans", label: "Sans" },
@@ -48,9 +48,4 @@ export const LINE_ROUTES: { value: LineRoute; label: string; path: string }[] = 
 export const ARROW_HEADS: { value: ArrowHead; label: string }[] = [
   { value: "none", label: "None" }, { value: "open", label: "Open" }, { value: "solid", label: "Solid" }, { value: "hollow", label: "Hollow triangle" },
   { value: "thick", label: "Thick" }, { value: "dot", label: "Dot" }, { value: "diamond", label: "Diamond" }, { value: "open-diamond", label: "Open diamond" }, { value: "bar", label: "Bar" }, { value: "crow", label: "Crow's foot" },
-];
-export const RELATIONSHIP_TYPES: { value: RelationshipType; label: string }[] = [
-  { value: "association", label: "Association" }, { value: "dependency", label: "Dependency" }, { value: "data-flow", label: "Data flow" },
-  { value: "inheritance", label: "Inheritance" }, { value: "aggregation", label: "Aggregation" }, { value: "composition", label: "Composition" },
-  { value: "sequence", label: "Sequence" }, { value: "network", label: "Network" }, { value: "other", label: "Other" },
 ];

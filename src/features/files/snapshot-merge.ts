@@ -1,8 +1,8 @@
 import { SKETCH_FORMAT_VERSION } from "../../model";
-import type { Element, PersonalLibraryData, SketchFile, SketchPage, WindowsSyncMetadata } from "../../model";
+import type { Element, SketchFile, SketchPage, WindowsSyncMetadata } from "../../model";
 
 const same = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
-const pageFields = (page: SketchPage) => ({ name: page.name, canvasState: page.canvasState, ...(page.layers?.length ? { layers: page.layers } : {}), ...(page.visibilityPresets?.length ? { visibilityPresets: page.visibilityPresets } : {}), ...(page.componentMasters?.length ? { componentMasters: page.componentMasters } : {}), ...(page.styleLibrary ? { styleLibrary: page.styleLibrary } : {}), ...(page.bookmarks?.length ? { bookmarks: page.bookmarks } : {}), ...(page.prototypeVariables?.length ? { prototypeVariables: page.prototypeVariables } : {}), ...(page.dataSources?.length ? { dataSources: page.dataSources } : {}), ...(page.comments?.length ? { comments: page.comments } : {}) });
+const pageFields = (page: SketchPage) => ({ name: page.name, canvasState: page.canvasState, ...(page.layers?.length ? { layers: page.layers } : {}), ...(page.visibilityPresets?.length ? { visibilityPresets: page.visibilityPresets } : {}), ...(page.styleLibrary ? { styleLibrary: page.styleLibrary } : {}), ...(page.bookmarks?.length ? { bookmarks: page.bookmarks } : {}), ...(page.comments?.length ? { comments: page.comments } : {}) });
 const emptySyncMetadata = (): WindowsSyncMetadata => ({ version: 1, updatedAt: 0, deviceId: "", clocks: {}, tombstones: {} });
 
 function liveStamp(document: SketchFile, key: string): number {
@@ -40,10 +40,6 @@ function latestMap(left: Record<string, number>, right: Record<string, number>) 
   const result: Record<string, number> = { ...left };
   for (const [key, value] of Object.entries(right)) result[key] = Math.max(result[key] ?? 0, value);
   return result;
-}
-
-function emptyLibrary(): PersonalLibraryData {
-  return { quickNotes: [], studyNotes: [], studyCards: [], wikiArticles: [], journalEntries: [], writingDrafts: [], researchSources: [], mediaEntries: [] };
 }
 
 /** Merges document records using their edit clocks and tombstones. */
@@ -91,36 +87,6 @@ export function mergeLatestSnapshots(left: SketchFile, right: SketchFile): Sketc
     : leftMeta.updatedAt > rightMeta.updatedAt ? leftMeta : rightMeta;
   const preferredActivePage = newerDocument === leftMeta ? left.activePageId : right.activePageId;
   const activePageId = pages.some(page => page.id === preferredActivePage) ? preferredActivePage : pages[0]?.id ?? left.activePageId;
-  const mergeWorkspaceItems = <T extends { id: string }>(prefix: string, leftItems: T[], rightItems: T[]) => {
-    const leftItemsById = new Map(leftItems.map(item => [item.id, item]));
-    const rightItemsById = new Map(rightItems.map(item => [item.id, item]));
-    const merged: T[] = [];
-    for (const id of new Set([...leftItemsById.keys(), ...rightItemsById.keys()])) {
-      const key = `w:${prefix}:${id}`;
-      const selected = chooseEntity(left, right, key, leftItemsById.get(id), rightItemsById.get(id));
-      if (selected) {
-        merged.push(selected);
-        clocks[key] = Math.max(leftItemsById.has(id) ? liveStamp(left, key) : 0, rightItemsById.has(id) ? liveStamp(right, key) : 0);
-        delete tombstones[key];
-      } else {
-        const deletedAt = Math.max(deletionStamp(left, key) ?? 0, deletionStamp(right, key) ?? 0);
-        if (deletedAt) { tombstones[key] = deletedAt; delete clocks[key]; }
-      }
-    }
-    return merged;
-  };
-  const leftLibrary = left.library ?? emptyLibrary();
-  const rightLibrary = right.library ?? emptyLibrary();
-  const library: PersonalLibraryData = {
-    quickNotes: mergeWorkspaceItems("quick-note", leftLibrary.quickNotes, rightLibrary.quickNotes),
-    studyNotes: mergeWorkspaceItems("sn", leftLibrary.studyNotes, rightLibrary.studyNotes),
-    studyCards: mergeWorkspaceItems("sc", leftLibrary.studyCards, rightLibrary.studyCards),
-    wikiArticles: mergeWorkspaceItems("wiki", leftLibrary.wikiArticles, rightLibrary.wikiArticles),
-    journalEntries: mergeWorkspaceItems("journal", leftLibrary.journalEntries, rightLibrary.journalEntries),
-    writingDrafts: mergeWorkspaceItems("writing", leftLibrary.writingDrafts, rightLibrary.writingDrafts),
-    researchSources: mergeWorkspaceItems("research", leftLibrary.researchSources, rightLibrary.researchSources),
-    mediaEntries: mergeWorkspaceItems("media", leftLibrary.mediaEntries, rightLibrary.mediaEntries),
-  };
   const windowsSync: WindowsSyncMetadata = {
     version: 1,
     updatedAt: Math.max(leftMeta.updatedAt, rightMeta.updatedAt),
@@ -128,5 +94,5 @@ export function mergeLatestSnapshots(left: SketchFile, right: SketchFile): Sketc
     clocks,
     tombstones,
   };
-  return { format: "SketchDraw", version: SKETCH_FORMAT_VERSION, activePageId, pages, library, windowsSync };
+  return { format: "SketchDraw", version: SKETCH_FORMAT_VERSION, activePageId, pages, windowsSync };
 }

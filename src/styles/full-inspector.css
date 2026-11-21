@@ -4,33 +4,38 @@
   box-sizing: border-box;
   z-index: 70;
   display: flex;
-  width: 256px;
+  width: 272px;
+  min-width: 0;
   max-width: calc(100vw - 16px);
   max-height: calc(100dvh - 72px);
   flex-direction: column;
   overflow: hidden;
   padding: 0;
-  border: 0;
-  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--theme-border) 76%, transparent);
+  border-radius: 12px;
   color: var(--theme-text-primary);
-  background: color-mix(in srgb, var(--theme-surface-elevated) 82%, transparent);
-  backdrop-filter: blur(40px) saturate(1.6);
-  -webkit-backdrop-filter: blur(40px) saturate(1.6);
-  box-shadow:
-    0 0 0 0.5px color-mix(in srgb, var(--theme-text-primary) 8%, transparent),
-    0 2px 8px color-mix(in srgb, var(--theme-text-primary) 8%, transparent),
-    0 12px 32px color-mix(in srgb, var(--theme-text-primary) 12%, transparent);
+  background: var(--theme-surface-elevated);
+  box-shadow: 0 10px 32px color-mix(in srgb, var(--theme-text-primary) 13%, transparent);
+  transition: width 180ms ease, border-radius 180ms ease, box-shadow 180ms ease;
 }
 
 :root[data-theme="light"] .style-pane.full-style-mode {
   border: 1px solid var(--theme-border);
-  background: var(--theme-surface);
-  box-shadow:
-    0 2px 8px color-mix(in srgb, var(--theme-text-primary) 8%, transparent),
-    0 12px 40px color-mix(in srgb, var(--theme-text-primary) 12%, transparent);
+  background: var(--theme-surface-elevated);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--theme-text-primary) 11%, transparent);
 }
 
 .style-pane.full-style-mode > .quick-style-panel { display: none; }
+
+.style-pane.full-style-mode.inspector-collapsed {
+  width: 44px;
+  border-radius: 10px;
+  box-shadow: 0 5px 18px color-mix(in srgb, var(--theme-text-primary) 12%, transparent);
+}
+
+.style-pane.full-style-mode.inspector-collapsed .full-inspector > .pane-section {
+  display: none;
+}
 
 /* ── Scroll body ── */
 
@@ -49,7 +54,7 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  font: 12px/1.4 var(--font-ui);
+  font: 12px/1.45 var(--font-ui);
 }
 
 /* ── Header ── */
@@ -59,48 +64,82 @@
   z-index: 1;
   top: 0;
   display: flex;
+  min-height: 48px;
   align-items: center;
   justify-content: space-between;
-  padding: 7px 10px;
-  border-bottom: 1px solid color-mix(in srgb, var(--theme-border) 60%, transparent);
-  background: color-mix(in srgb, var(--theme-surface-elevated) 70%, transparent);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  gap: 8px;
+  padding: 7px 9px 7px 12px;
+  border-bottom: 1px solid var(--theme-border);
+  background: var(--theme-surface-elevated);
 }
+
+.full-inspector-heading { display: grid; min-width: 0; gap: 1px; }
 
 .full-inspector-header strong {
+  overflow: hidden;
+  color: var(--theme-text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 650;
+  letter-spacing: -.015em;
 }
 
-.full-inspector-header .full-inspector-close {
+.full-inspector-header small {
+  overflow: hidden;
+  color: var(--theme-text-tertiary);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.full-inspector-header .full-inspector-toggle {
   display: grid;
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
   place-items: center;
   padding: 0;
-  border: 0;
-  border-radius: 6px;
-  color: var(--theme-text-tertiary);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--theme-text-secondary);
   background: transparent;
   cursor: pointer;
-  transition: color 140ms ease, background-color 140ms ease;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
 }
-.full-inspector-header .full-inspector-close:hover {
+.full-inspector-header .full-inspector-toggle:hover {
   color: var(--theme-text-primary);
-  background: color-mix(in srgb, var(--theme-text-primary) 8%, transparent);
+  border-color: var(--theme-border);
+  background: var(--theme-surface-hover);
 }
-.full-inspector-header .full-inspector-close:active {
-  background: color-mix(in srgb, var(--theme-text-primary) 12%, transparent);
+.full-inspector-header .full-inspector-toggle:focus-visible {
+  border-color: var(--ui-accent);
+  outline: 2px solid color-mix(in srgb, var(--ui-accent) 28%, transparent);
+  outline-offset: 1px;
 }
-.full-inspector-header .full-inspector-close svg {
-  width: 12px;
-  height: 12px;
+.full-inspector-header .full-inspector-toggle:active { background: var(--theme-surface-hover); }
+.full-inspector-header .full-inspector-toggle svg {
+  width: 16px;
+  height: 16px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 1.8;
   stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 180ms ease;
+}
+.inspector-collapsed .full-inspector-header {
+  justify-content: center;
+  padding: 7px;
+  border-bottom: 0;
+}
+.inspector-collapsed .full-inspector-heading { display: none; }
+.inspector-collapsed .full-inspector-header .full-inspector-toggle svg { transform: rotate(180deg); }
+.inspector-collapsed .full-inspector-header .full-inspector-toggle {
+  width: 30px;
+  height: 34px;
+  border-color: var(--theme-border);
+  background: var(--theme-surface);
 }
 
 /* ── Containment ── */
@@ -125,8 +164,8 @@
 /* ── Sections ── */
 
 .full-inspector .pane-section {
-  padding: 8px 12px 10px;
-  border-bottom: 1px solid color-mix(in srgb, var(--theme-separator) 50%, transparent);
+  padding: 10px 12px 11px;
+  border-bottom: 1px solid color-mix(in srgb, var(--theme-border) 70%, transparent);
 }
 .full-inspector .pane-section:last-child { border-bottom: 0; }
 
@@ -138,6 +177,18 @@
   letter-spacing: .05em;
   text-transform: uppercase;
 }
+
+.full-inspector .property-label.property-checkbox {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.full-inspector .property-label.property-checkbox input { width: 15px; height: 15px; margin: 0; accent-color: var(--ui-accent); }
+.style-pane-inline-controls { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.style-pane-inline-controls button { min-height: 28px; padding: 4px 8px; border: 1px solid var(--theme-border); border-radius: 7px; color: var(--theme-text-secondary); background: var(--theme-surface-input); font: inherit; cursor: pointer; }
+.style-pane-inline-controls button:hover { background: var(--theme-surface-hover); }
+.style-pane-inline-controls button.active { border-color: var(--ui-accent-border); color: var(--ui-accent-ink); background: var(--ui-accent-soft); }
 
 /* ── Property rows ── */
 
@@ -184,6 +235,14 @@
   outline: none;
   accent-color: var(--ui-accent);
 }
+.full-inspector .inspector-laser-settings > .property-label input[type="color"] {
+  width: 38px;
+  height: 28px;
+  justify-self: start;
+  padding: 3px;
+  border-radius: 7px;
+  cursor: pointer;
+}
 
 .full-inspector select,
 .full-inspector input,
@@ -194,21 +253,21 @@
 
 /* ── Toggle switches ── */
 
-.full-inspector .component-state-control {
+.full-inspector .inspector-state-control {
   min-height: 26px;
   margin: 2px 0;
   gap: 8px;
   font-size: 11px;
 }
 
-.full-inspector .component-state-control > span:not(.component-switch) {
+.full-inspector .inspector-state-control > span:not(.inspector-switch) {
   flex: 0 0 16px;
   width: 16px;
   height: 16px;
   border-radius: 4px;
 }
 
-.full-inspector .component-state-control > span.component-switch {
+.full-inspector .inspector-state-control > span.inspector-switch {
   flex-basis: 34px;
   width: 34px;
   height: 20px;
@@ -217,11 +276,11 @@
   transition: background-color 200ms cubic-bezier(.2, .7, .4, 1);
 }
 
-.full-inspector .component-state-control input:checked + span.component-switch {
+.full-inspector .inspector-state-control input:checked + span.inspector-switch {
   background: var(--ui-accent);
 }
 
-.full-inspector .component-state-control > span.component-switch::after {
+.full-inspector .inspector-state-control > span.inspector-switch::after {
   width: 16px;
   height: 16px;
   inset: 2px auto 2px 2px;
@@ -231,16 +290,16 @@
   transition: transform 200ms cubic-bezier(.2, .7, .4, 1);
 }
 
-.full-inspector .component-state-control input:checked + span.component-switch::after {
+.full-inspector .inspector-state-control input:checked + span.inspector-switch::after {
   transform: translateX(14px);
 }
 
-.full-inspector .component-state-control input {
+.full-inspector .inspector-state-control input {
   width: 18px;
   height: 18px;
 }
 
-.full-inspector .component-state-control > strong {
+.full-inspector .inspector-state-control > strong {
   font-size: 11px;
   font-weight: 500;
 }

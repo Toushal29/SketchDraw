@@ -4,9 +4,6 @@
 @import "./styles/app/theme.css";
 @import "./styles/themes/dark.css";
 @import "./styles/themes/system.css";
-@import "./styles/themes/ai.css";
-@import "./styles/themes/minimalist.css";
-@import "./styles/themes/custom.css";
 @import "./styles/app/foundation.css";
 
 /* Canvas and tools */
@@ -18,9 +15,7 @@
 
 /* Inspector and properties */
 @import "./styles/app/inspector.css";
-@import "./styles/property-panel-redesign.css";
 @import "./styles/full-inspector.css";
-@import "./styles/schema-editor.css";
 
 /* Menus, toolbar, and popovers */
 @import "./styles/app/menus.css";
@@ -32,17 +27,10 @@
 /* Dialogs and overlays */
 @import "./styles/app/dialogs.css";
 @import "./styles/app/export-pages.css";
-@import "./styles/app/note-cards.css";
 
 /* Home and settings */
 @import "./styles/app/home.css";
 @import "./styles/app-settings.css";
-
-/* Workspace */
-@import "./styles/workspace-view-panel.css";
-@import "./features/workspace/workspace-shell.css";
-@import "./features/workspace/database-workspace.css";
-@import "./features/project/project-workspace.css";
 
 /* Platform: Windows desktop */
 @import "./platform/windows/windows.css";
